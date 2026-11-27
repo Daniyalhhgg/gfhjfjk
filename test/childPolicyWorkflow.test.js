@@ -16,9 +16,9 @@ const policyMenu = {
   childPolicy: { enabled: true, ageLimit: 5, maxFreeChildren: null, requiresGuardian: false },
 };
 
-async function checkReply({ output, userMessage, recentChat = [], menu = policyMenu }) {
+async function checkReply({ output, userMessage, recentChat = [], bookings = [], menu = policyMenu }) {
   const nodes = {
-    "Load customer bookings and payments": { data: { recentChat } },
+    "Load customer bookings and payments": { data: { bookings, recentChat } },
     "Build menu knowledge for AI": { menuContext: JSON.stringify([menu]) },
     "Final customer message": { userMessage },
   };
@@ -50,6 +50,186 @@ test("the workflow injects a child count answered in the previous chat turn", as
   });
 
   assert.deepEqual(JSON.parse(result.output).order.childrenUnderAge, 3);
+});
+
+test("the workflow keeps a Roman Urdu child count through the final booking confirmation", async () => {
+  const action = JSON.stringify({ action: "create_booking", order: { category: "Hi-Tea Buffet", persons: 6 } });
+  const result = await checkReply({
+    output: action,
+    userMessage: "Thik ha",
+    recentChat: [
+      { customerMessage: "Thik ha", botReply: "Aapke 6 guests mein se kitne bachay 5 saal se chhotay hain?" },
+      { customerMessage: "Han 2 bachy hai 4 Saal k", botReply: "Total Rs 9,596 banta hai. Confirm karun?" },
+      { customerMessage: "6", botReply: "In 6 logon mein se koi bachay bhi hain jo 5 saal se kam umar ke hon?" },
+    ],
+  });
+
+  assert.deepEqual(JSON.parse(result.output).order.childrenUnderAge, 2);
+});
+
+test("zero-child answers are not treated as declining the booking", async () => {
+  const recentChat = [
+    { customerMessage: "6", botReply: "In 6 logon mein se koi bachay bhi hain jo 5 saal se kam umar ke hon?" },
+    { customerMessage: "Hi tea ki booking kal 7 se 9, 6 persons", botReply: "Aap kis date aur slot mein aana chahenge?" },
+  ];
+  for (const userMessage of ["No", "No one", "1 bhi nahi", "5 saal sy bary hai sary"]) {
+    const result = await checkReply({
+      output: "Theek hai Daniyal, koi masla nahi. Agar aap future mein booking karwana chahein to batayein.",
+      userMessage,
+      recentChat,
+    });
+
+    assert.equal(result.childPolicyGuarded, true, userMessage);
+    assert.match(result.output, /booking aage barhaun/);
+    assert.doesNotMatch(result.output, /future|booking nahi karwana/i);
+  }
+});
+
+test("zero-child Roman Urdu variants are injected as zero on booking actions", async () => {
+  const action = JSON.stringify({ action: "create_booking", order: { category: "Hi-Tea Buffet", persons: 6 } });
+  const answers = [
+    "No",
+    "No one",
+    "1 bhi nahi",
+    "ek bhi nahi",
+    "Nahi mera Matlab tha 5 saal sy koi bhi chota nahi",
+    "5 saal sy bary hai sary",
+  ];
+
+  for (const userMessage of answers) {
+    const result = await checkReply({
+      output: action,
+      userMessage,
+      recentChat: [{ customerMessage: "6", botReply: "Aapke 6 guests mein se kitne bachay 5 saal se chhotay hain?" }],
+    });
+
+    assert.equal(JSON.parse(result.output).order.childrenUnderAge, 0, userMessage);
+  }
+});
+
+test("the safety guard accepts the AI's context-based count when phrasing is outside the parser", async () => {
+  const action = JSON.stringify({
+    action: "create_booking",
+    order: { category: "Hi-Tea Buffet", persons: 6, childrenUnderAge: 0 },
+  });
+  const result = await checkReply({
+    output: action,
+    userMessage: "The youngest is already five",
+    recentChat: [{ customerMessage: "6 guests", botReply: "How many are younger than 5?" }],
+  });
+
+  assert.equal(JSON.parse(result.output).order.childrenUnderAge, 0);
+});
+
+test("an affirmative after the child-adjusted quote does not ask the child count again", async () => {
+  const quote = "Theek hai Daniyal! Hi-Tea Buffet, 6 guests. Total Rs 13,710. Confirm karun?";
+  const result = await checkReply({
+    output: "Aapke 6 guests mein se kitne bachay 5 saal se chhotay hain?",
+    userMessage: "G thik ha",
+    recentChat: [
+      { customerMessage: "5 saal sy bary hai sary", botReply: quote },
+      { customerMessage: "1 bhi nahi", botReply: "Theek hai, samajh gaya." },
+      { customerMessage: "6", botReply: "Aapke 6 guests mein se kitne bachay 5 saal se chhotay hain?" },
+    ],
+  });
+
+  assert.equal(result.childPolicyContextRestored, true);
+  assert.equal(result.output, quote);
+});
+
+test("a success claim is rejected unless a matching child-policy booking exists", async () => {
+  const quote = "Saturday, 28 November, 7:00 PM to 9:00 PM, Hi-Tea Buffet for 6 adults. Total Rs 13,710. Confirm karun?";
+  const recentChat = [
+    { customerMessage: "5 saal sy bary hai sary", botReply: quote },
+    { customerMessage: "1 bhi nahi", botReply: "Theek hai, samajh gaya." },
+    { customerMessage: "6", botReply: "Aapke 6 guests mein se kitne bachay 5 saal se chhotay hain?" },
+  ];
+  const successClaim = "Aapki booking Saturday ke liye successfully process ho chuki hai.";
+
+  const noBooking = await checkReply({
+    output: successClaim,
+    userMessage: "5 saal sy bary hai sary",
+    recentChat,
+  });
+  assert.equal(noBooking.guarded, true);
+  assert.match(noBooking.output, /booking CRM mein save nahi hui|could not save that booking/i);
+
+  const unrelatedBooking = await checkReply({
+    output: successClaim,
+    userMessage: "5 saal sy bary hai sary",
+    recentChat,
+    bookings: [{
+      status: "pending",
+      category: "Dinner Buffet",
+      date: "2026-11-28",
+      time: "19:00",
+      guests: 2,
+    }],
+  });
+  assert.equal(unrelatedBooking.guarded, true);
+  assert.match(unrelatedBooking.output, /booking CRM mein save nahi hui|could not save that booking/i);
+
+  const matchingBooking = await checkReply({
+    output: successClaim,
+    userMessage: "5 saal sy bary hai sary",
+    recentChat,
+    bookings: [{
+      status: "pending",
+      category: "Hi-Tea Buffet",
+      date: "2026-11-28",
+      time: "19:00",
+      guests: 6,
+    }],
+  });
+  assert.equal(matchingBooking.guarded, false);
+  assert.equal(matchingBooking.output, successClaim);
+});
+
+test("the safety guard does not claim payment details were sent when none appear in chat", async () => {
+  const quote = "Saturday, 28 November, 7:00 PM to 9:00 PM, Hi-Tea Buffet for 6 adults. Total Rs 13,710. Confirm karun?";
+  const result = await checkReply({
+    output: "Aapki booking save ho gayi hai. System ki taraf se advance payment ki details mil gayi hongi. Please 10% advance pay karke screenshot bhej dein.",
+    userMessage: "Next",
+    recentChat: [{ customerMessage: "G thik ha", botReply: quote }],
+    bookings: [{
+      status: "pending",
+      category: "Hi-Tea Buffet",
+      date: "2026-11-28",
+      time: "19:00",
+      guests: 6,
+    }],
+  });
+
+  assert.equal(result.guarded, true);
+  assert.match(result.output, /payment details have not been shared/i);
+  assert.doesNotMatch(result.output, /mil gayi hongi|10% advance pay karke screenshot/i);
+});
+
+test("the workflow does not request payment proof before the child-policy booking is saved", async () => {
+  const quote = "Hi-Tea Buffet for 6 guests, including 2 under-five children. Total Rs 9,596. Confirm karun?";
+  const recentChat = [
+    { customerMessage: "Han bus booking hi karwani", botReply: "Zaroor! Aap kis service ya restaurant ke liye booking karwana chahte hain?" },
+    { customerMessage: "2", botReply: "Theek hai! Aur koi sawal ya madad chahiye?" },
+    { customerMessage: "Thik ha", botReply: "Aapke 6 guests mein se kitne bachay 5 saal se chhotay hain?" },
+    { customerMessage: "Han 2 bachy hai 4 Saal k", botReply: quote },
+  ];
+  const proofRequest = await checkReply({
+    output: "I cannot see a payment screenshot linked to your booking yet. Please resend it here.",
+    userMessage: "Ye meri confirm kar do",
+    recentChat,
+  });
+
+  assert.equal(proofRequest.childPolicyContextRestored, true);
+  assert.doesNotMatch(proofRequest.output, /screenshot|payment proof/i);
+  assert.match(proofRequest.output, /Hi-Tea Buffet for 6 guests/);
+
+  const serviceRestart = await checkReply({
+    output: "Zaroor! Aap kis service ya restaurant ke liye booking karwana chahte hain?",
+    userMessage: "Han bus booking hi karwani",
+    recentChat,
+  });
+  assert.equal(serviceRestart.childPolicyContextRestored, true);
+  assert.doesNotMatch(serviceRestart.output, /kis service|which service/i);
 });
 
 test("guardian-required policies ask a follow-up and preserve a later yes/no answer", async () => {
@@ -98,4 +278,32 @@ test("disabled policies preserve booking actions and over-total child counts are
   });
   assert.equal(excessive.childPolicyGuarded, true);
   assert.match(excessive.output, /cannot exceed the total guests/);
+});
+
+test("the safety node never exposes internal media-handling text to customers", async () => {
+  const nodes = {
+    "Load customer bookings and payments": {
+      data: {
+        bookings: [{ status: "pending", paymentProofOnFile: true }],
+        recentChat: [],
+      },
+    },
+    "Build menu knowledge for AI": { menuContext: JSON.stringify([policyMenu]) },
+    "Final customer message": { userMessage: "Ye lo screen shot" },
+  };
+  const getNode = (name) => ({ first: () => ({ json: nodes[name] || {} }) });
+  const result = await runSafety({
+    first: () => ({ json: { output: "(The system handles media uploads automatically. I should not respond to this message.)" } }),
+  }, getNode);
+
+  assert.doesNotMatch(result[0].json.output, /system handles media uploads automatically|should not respond/i);
+  assert.match(result[0].json.output, /screenshot mil gaya hai/i);
+});
+
+test("the workflow tells the AI to reason from age and context before using the safety fallback", () => {
+  const prompt = workflow.nodes.find((node) => node.name === "AI Agent (the brain)").parameters.options.systemMessage;
+
+  assert.match(prompt, /by meaning and conversation context, not only exact keyword matches/i);
+  assert.match(prompt, /the youngest is already five/i);
+  assert.match(prompt, /genuinely ambiguous, ask one short clarification/i);
 });

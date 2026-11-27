@@ -23,6 +23,7 @@ const {
   calculateAdvanceAmount,
   setPaymentDeadline,
 } = require("../services/bookingPaymentPolicy");
+const { isRecentPaymentProofRequest, mediaUnreadableReply } = require("../services/whatsappMediaIntent");
 
 const DEFAULT_PAYMENT_BANK_NAME = "Meezan Bank";
 
@@ -1198,13 +1199,25 @@ exports.capturePaymentScreenshot = async (req, res) => {
     const phone = String(customerPhone || "").replace(/\D/g, "");
     if (phone.length < 7) return res.status(400).json({ success: false, message: "A valid customerPhone is required" });
     const paymentProofType = ["image", "document"].includes(mediaType);
+    let latestChat;
+    let proofWasRequested = Boolean(req.params.id);
+    if (paymentProofType && !saveOnly && !req.params.id) {
+      const phoneTail = phone.slice(-7);
+      const phonePattern = new RegExp(phoneTail.split("").join("[^0-9]*") + "$");
+      latestChat = await Chat.findOne({
+        restaurantId,
+        customerPhone: { $regex: phonePattern },
+        botReply: { $ne: "" },
+      }).sort({ createdAt: -1 }).select("customerMessage botReply createdAt").lean();
+      proofWasRequested = isRecentPaymentProofRequest(latestChat?.botReply, latestChat?.createdAt);
+    }
     let booking;
     let weddingBooking;
     let corporateBooking;
     if (paymentProofType && !saveOnly && req.params.id) {
       if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid booking id" });
       booking = await Booking.findOne({ _id: req.params.id, restaurantId });
-    } else if (paymentProofType && !saveOnly) {
+    } else if (paymentProofType && !saveOnly && proofWasRequested) {
       const [candidates, weddingCandidates, corporateCandidates] = await Promise.all([
         Booking.find({ restaurantId, status: { $in: ["pending", "pending_payment_verification"] } }).sort({ createdAt: -1 }).limit(100),
         WeddingBooking.find({ restaurantId, bookingType: "wedding", paymentVerified: false, stage: { $in: ["proposal", "advance_payment", "agreement", "cs_verification"] } }).sort({ createdAt: -1 }).limit(100),
@@ -1378,7 +1391,11 @@ exports.capturePaymentScreenshot = async (req, res) => {
       const io = req.app.get("io");
       if (io) io.to("chat-admins").emit("corporate_booking_updated", { bookingId: corporateBooking._id, restaurantId, booking: corporateBooking });
     }
-    const language = detectLanguage(caption, attachedBooking?.customerLanguage || "en");
+    const previousMessage = latestChat?.customerMessage || latestChat?.botReply || "";
+    const language = detectLanguage(
+      caption,
+      attachedBooking?.customerLanguage || detectLanguage(previousMessage, "en"),
+    );
     let csWarning = "";
     let csNotificationSkipped = false;
     if (attachedBooking) {
@@ -1398,29 +1415,39 @@ exports.capturePaymentScreenshot = async (req, res) => {
         console.error(csWarning);
       }
     }
+    let humanSupportAvailable = false;
+    if (!saveOnly && !attachedBooking) {
+      try {
+        const settings = await getSupportSettings(restaurantId);
+        humanSupportAvailable = isSupportTypeAvailable(settings, "human_request");
+      } catch (error) {
+        console.error("Could not check human-support availability for media reply:", error.message);
+      }
+    }
     const customerReply = attachedBooking
       ? (csWarning
         ? customerCsNotifyFailureText(language)
         : csNotificationSkipped ? proofSavedForSupportHoursText(language) : proofReceivedText(language))
-      : language === "ur"
-        ? "آپ کی فائل موصول ہو گئی ہے اور ٹیم کے لیے محفوظ کر لی گئی ہے۔"
-        : language === "roman"
-          ? "Aapki file mil gayi hai aur team ke liye save kar di gayi hai."
-          : "We received your file and saved it for our team to review.";
-    if (attachedBooking) {
-      // Keep the bot's answer visible in Chat History next to the customer's screenshot.
+      : saveOnly
+        ? language === "ur"
+          ? "آپ کی فائل موصول ہو گئی ہے اور ٹیم کے لیے محفوظ کر لی گئی ہے۔"
+          : language === "roman"
+            ? "Aapki file mil gayi hai aur team ke liye save kar di gayi hai."
+            : "We received your file and saved it for our team to review."
+        : mediaUnreadableReply(language, mediaType, humanSupportAvailable);
+    if (!saveOnly) {
       await Chat.create({
         restaurantId,
-        customerPhone: attachedBooking.customerPhone || phone,
-        customerName: attachedBooking.customerName || "WhatsApp Customer",
+        customerPhone: attachedBooking?.customerPhone || phone,
+        customerName: attachedBooking?.customerName || "WhatsApp Customer",
         botReply: customerReply,
         sender: "bot",
         direction: "bot_to_customer",
-        source: "payment_proof_received",
+        source: attachedBooking ? "payment_proof_received" : "whatsapp_media_unreadable",
         status: "sent",
-        isBookingRelated: true,
+        isBookingRelated: Boolean(attachedBooking),
         bookingId: booking?._id || null,
-      }).catch((error) => console.error("Payment proof reply log failed:", error.message));
+      }).catch((error) => console.error("Customer media reply log failed:", error.message));
     }
     res.json({
       success: true,
@@ -1751,11 +1778,13 @@ exports.getCustomerBookingContext = async (req, res) => {
       WeddingBooking.find({ restaurantId, customerPhone: { $regex: phonePattern } }).sort({ createdAt: -1 }).limit(100).lean(),
       getBookingPaymentPolicy(restaurantId),
       Chat.find({ restaurantId, customerPhone: { $regex: phonePattern }, createdAt: { $gte: new Date(Date.now() - 24 * 60 * 60 * 1000) } })
-        .sort({ createdAt: -1 }).limit(8).select("customerPhone customerMessage botReply createdAt").lean(),
+        .sort({ createdAt: -1 }).limit(20).select("customerPhone customerMessage botReply messageType createdAt").lean(),
     ]);
     const recentChat = chatHistory.filter((item) => matchPhone(item.customerPhone, phone)).map((item) => ({
       customerMessage: String(item.customerMessage || "").slice(0, 500),
       botReply: String(item.botReply || "").slice(0, 700),
+      messageType: item.messageType || "text",
+      hasMedia: ["image", "video", "audio", "document"].includes(item.messageType),
       createdAt: item.createdAt,
     }));
     const bookings = standard.filter((item) => matchPhone(item.customerPhone, phone)).slice(0, 8).map((item) => ({

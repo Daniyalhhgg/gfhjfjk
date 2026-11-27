@@ -52,6 +52,18 @@ exports.upsertMenu = async (req, res) => {
     const allowed = ["title", "subtitle", "badge", "closingLine", "description", "dishes", "menuTimeSlots", "menuSections", "buffetDefaultsVersion", "price", "priceNote", "extraPrices", "weddingPackages", "weddingVenues", "weddingSaladOptions", "weddingDessertOptions", "weddingDefaultsVersion", "grandestOffer", "weddingTaxPercent", "corporateMeals", "corporateMenuPreferences", "corporateTaxPercent", "corporateDefaultsVersion", "corporatePackages", "corporatePackageDefaultsVersion", "roomPriceBasis", "roomCheckInTime", "roomCheckOutTime", "roomStayDurationHours", "roomDefaultsVersion", "restaurantDeals", "restaurantItemPricing", "restaurantPriceBasis", "restaurantDefaultsVersion", "auditoriumOfferVariants", "auditoriumMinimumGuests", "auditoriumPriceBasis", "auditoriumStartingFrom", "auditoriumDefaultsVersion", "auditoriumHighlights", "media", "captionAfterImage", "isActive", "loyalty"];
     const set = { updatedBy: req.admin._id };
     for (const key of allowed) if (req.body[key] !== undefined) set[key] = req.body[key];
+    if (set.media?.imageOrder !== undefined) {
+      const imageUrls = set.media.imageUrls;
+      const imageOrder = set.media.imageOrder;
+      if (!Array.isArray(imageUrls) || !Array.isArray(imageOrder) || imageOrder.length !== imageUrls.length) {
+        return res.status(400).json({ success: false, message: "imageOrder must contain a send number for each menu picture." });
+      }
+      const normalizedOrder = imageOrder.map(Number);
+      if (normalizedOrder.some((order) => !Number.isInteger(order) || order < 1) || new Set(normalizedOrder).size !== normalizedOrder.length) {
+        return res.status(400).json({ success: false, message: "Picture send numbers must be unique positive whole numbers." });
+      }
+      set.media = { ...set.media, imageOrder: normalizedOrder };
+    }
     if (set.price !== undefined && (!Number.isFinite(Number(set.price)) || Number(set.price) < 0)) {
       return res.status(400).json({ success: false, message: "price must be a non-negative number" });
     }

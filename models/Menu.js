@@ -152,6 +152,7 @@ const menuSchema = new mongoose.Schema({
   auditoriumHighlights: { type: [String], default: [] },
   media: {
     imageUrls: { type: [String], default: [] },
+    imageOrder: { type: [Number], default: [] },
     pdfUrls: { type: [String], default: [] },
     videoUrl: { type: String, default: "", trim: true },
     voiceNoteUrl: { type: String, default: "", trim: true },

@@ -16,8 +16,13 @@ const workflowPrompt = workflow.nodes.find((node) => node.name === "AI Agent (th
 
 test("the default prompt asks the AI to understand replies from the conversation context", () => {
   assert.match(defaultPrompt, /immediately preceding question/i);
+  assert.match(defaultPrompt, /latest unanswered question/i);
+  assert.match(defaultPrompt, /do not reveal private reasoning/i);
   assert.match(defaultPrompt, /instead of requiring exact keywords/i);
   assert.match(defaultPrompt, /do not treat every "no" as a booking refusal/i);
+  assert.match(defaultPrompt, /"nahi" or "sab 5 saal se baray hain".*means zero/i);
+  assert.match(defaultPrompt, /carry the exact range from your latest availability reply through the quote and booking JSON/i);
+  assert.match(defaultPrompt, /booking most recently created or discussed in the immediate conversation as active/i);
   assert.match(defaultPrompt, /unless the CRM workflow confirms it/i);
 });
 

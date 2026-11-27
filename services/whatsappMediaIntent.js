@@ -8,10 +8,20 @@ const isRecentPaymentProofRequest = (message, createdAt, now = Date.now()) => {
   const requestAction = /(?:send|share|upload|attach|resend|bhej|بھیج)/i;
   const proofTerm = /(?:payment|advance|screenshot|screen\s*shot|receipt|proof|slip|ادائیگی|ایڈوانس|رسید|اسکرین\s*شاٹ)/i;
   const text = String(message);
-  return (
+  const explicitRequest = (
     (requestAction.test(text) && proofTerm.test(text))
     && /(?:send|share|upload|attach|resend|bhej|بھیج).{0,120}(?:payment|advance|screenshot|screen\s*shot|receipt|proof|slip|ادائیگی|ایڈوانس|رسید|اسکرین\s*شاٹ)|(?:payment|advance|screenshot|screen\s*shot|receipt|proof|slip|ادائیگی|ایڈوانس|رسید|اسکرین\s*شاٹ).{0,120}(?:send|share|upload|attach|resend|bhej|بھیج)/is.test(text)
   );
+  const awaitingProofToConfirmBooking = proofTerm.test(text)
+    && (
+      /(?:payment|advance|screenshot|screen\s*shot|receipt|proof|slip).{0,100}(?:milne|milnay|receive|received|verify|verification)/i.test(text)
+      || /(?:ادائیگی|ایڈوانس|اسکرین\s*شاٹ|ثبوت|رسید).{0,100}(?:موصول|تصدیق)/u.test(text)
+    )
+    && (
+      /(?:booking|reservation).{0,80}(?:will be confirmed|confirmed only after|confirm hogi|confirm hone ke baad)/i.test(text)
+      || /بکنگ.{0,80}کنفرم.{0,40}(?:ہوگی|ہو جائے گی|ہوئے گی)/u.test(text)
+    );
+  return explicitRequest || awaitingProofToConfirmBooking;
 };
 
 const mediaUnreadableReply = (language, mediaType, humanSupportAvailable = false) => {

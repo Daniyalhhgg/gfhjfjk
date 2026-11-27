@@ -13,6 +13,8 @@ const runSafety = new AsyncFunction("$input", "$", safetyCode);
 const policyMenu = {
   category: "Hi-Tea Buffet",
   title: "Hi-Tea Buffet",
+  price: 2285,
+  priceNote: "+ Tax",
   childPolicy: { enabled: true, ageLimit: 5, maxFreeChildren: null, requiresGuardian: false },
 };
 
@@ -69,19 +71,43 @@ test("the workflow keeps a Roman Urdu child count through the final booking conf
 
 test("zero-child answers are not treated as declining the booking", async () => {
   const recentChat = [
-    { customerMessage: "6", botReply: "In 6 logon mein se koi bachay bhi hain jo 5 saal se kam umar ke hon?" },
-    { customerMessage: "Hi tea ki booking kal 7 se 9, 6 persons", botReply: "Aap kis date aur slot mein aana chahenge?" },
+    { customerMessage: "6", botReply: "Aapke 6 guests mein se kitne bachay 5 saal se chhotay hain?" },
+    { customerMessage: "Hi tea ki booking kal 7 se 9, 6 persons", botReply: "Kal, 28 November (Saturday), 7:00 PM to 9:00 PM ke slots available hain." },
   ];
   for (const userMessage of ["No", "No one", "1 bhi nahi", "5 saal sy bary hai sary"]) {
     const result = await checkReply({
-      output: "Theek hai Daniyal, koi masla nahi. Agar aap future mein booking karwana chahein to batayein.",
+      output: "Theek hai, 5 saal se chhotay koi bachay nahi hain. Kya main Hi-Tea Buffet ki booking aage barhaun?",
       userMessage,
       recentChat,
     });
 
-    assert.equal(result.childPolicyGuarded, true, userMessage);
-    assert.match(result.output, /booking aage barhaun/);
+    assert.equal(result.childPolicyQuoteGenerated, true, userMessage);
+    assert.match(result.output, /Hi-Tea Buffet.*28 November.*7:00 PM to 9:00 PM.*6 guests/s);
+    assert.match(result.output, /Rs 13,710.*advance Rs 2,742/s);
+    assert.doesNotMatch(result.output, /booking aage barhaun/);
     assert.doesNotMatch(result.output, /future|booking nahi karwana/i);
+  }
+});
+
+test("affirmatives after an unpriced continue question produce one priced quote instead of repeating it", async () => {
+  const unpricedPrompt = "Theek hai, 5 saal se chhotay koi bachay nahi hain. Kya main Hi-Tea Buffet ki booking aage barhaun?";
+  const recentChat = [
+    { customerMessage: "Nahi", botReply: unpricedPrompt },
+    { customerMessage: "12", botReply: "Aapke 12 guests mein se kitne bachay 5 saal se chhotay hain?" },
+    { customerMessage: "Kal wali last slots kar do", botReply: "Kal, 28 November (Saturday), 7:00 PM to 9:00 PM ka slot available hai." },
+  ];
+
+  for (const userMessage of ["Gg han", "Yes barhao", "Yes proceed please"]) {
+    const result = await checkReply({
+      output: unpricedPrompt,
+      userMessage,
+      recentChat,
+    });
+
+    assert.equal(result.childPolicyQuoteGenerated, true, userMessage);
+    assert.match(result.output, /28 November.*7:00 PM to 9:00 PM.*12 guests/s, userMessage);
+    assert.match(result.output, /Rs 27,420.*advance Rs 5,484/s, userMessage);
+    assert.doesNotMatch(result.output, /Kya main .*booking aage barhaun|Would you like me to continue/i, userMessage);
   }
 });
 
@@ -302,8 +328,10 @@ test("the safety node never exposes internal media-handling text to customers", 
 
 test("the workflow tells the AI to reason from age and context before using the safety fallback", () => {
   const prompt = workflow.nodes.find((node) => node.name === "AI Agent (the brain)").parameters.options.systemMessage;
+  const defaultPrompt = JSON.parse(fs.readFileSync(path.join(__dirname, "../config/defaultAgentPrompt.json"), "utf8")).prompt;
 
   assert.match(prompt, /by meaning and conversation context, not only exact keyword matches/i);
   assert.match(prompt, /the youngest is already five/i);
   assert.match(prompt, /genuinely ambiguous, ask one short clarification/i);
+  assert.match(defaultPrompt, /never ask an unpriced generic.*continue/i);
 });

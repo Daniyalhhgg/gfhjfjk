@@ -23,6 +23,41 @@ test("recognizes an explicit recent request for a payment screenshot", () => {
   );
 });
 
+test("recognizes the booking confirmation's implicit request to send payment proof", () => {
+  assert.equal(
+    isRecentPaymentProofRequest(
+      "Aapki booking request pending hai. Advance 10% yani Rs 3,024 hai. Payment screenshot milne aur verify hone ke baad booking confirm hogi.",
+      new Date(now - 60_000),
+      now,
+    ),
+    true,
+  );
+  assert.equal(
+    isRecentPaymentProofRequest(
+      "Your payment screenshot has been received. Our team is verifying it.",
+      new Date(now - 60_000),
+      now,
+    ),
+    false,
+  );
+  assert.equal(
+    isRecentPaymentProofRequest(
+      "Your payment proof was received and your booking is confirmed.",
+      new Date(now - 60_000),
+      now,
+    ),
+    false,
+  );
+  assert.equal(
+    isRecentPaymentProofRequest(
+      "آپ کی بکنگ کی درخواست موصول ہو گئی ہے اور ابھی زیرِ التوا ہے۔ ادائیگی کا ثبوت موصول ہونے اور تصدیق کے بعد بکنگ کنفرم ہوگی۔",
+      new Date(now - 60_000),
+      now,
+    ),
+    true,
+  );
+});
+
 test("does not treat unrelated, stale, or future bot messages as proof requests", () => {
   assert.equal(isRecentPaymentProofRequest("What date would you like to book?", new Date(now - 60_000), now), false);
   assert.equal(

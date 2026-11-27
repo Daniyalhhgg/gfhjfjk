@@ -332,6 +332,7 @@ async function notifyCsTeam({
     } catch (error) {
       if (!mediaUrl || error.response?.status !== 400) throw error;
       console.warn("WhatsApp CS media alert was rejected; trying text alert with proof link.", {
+        restaurantId,
         recipientType,
         recipientLastFour: digitsOnly(csNumber).slice(-4),
         error: error.response?.data?.error?.message || error.message,
@@ -343,6 +344,7 @@ async function notifyCsTeam({
         text: { body: `${caption}\n\nScreenshot: ${mediaUrl}` },
       }, options);
       console.info("WhatsApp CS text fallback accepted by Meta", {
+        restaurantId,
         recipientType,
         recipientLastFour: digitsOnly(csNumber).slice(-4),
         messageId: response.data?.messages?.[0]?.id || null,
@@ -350,6 +352,7 @@ async function notifyCsTeam({
       return "";
     }
     console.info("WhatsApp CS alert accepted by Meta", {
+      restaurantId,
       recipientType,
       recipientLastFour: digitsOnly(csNumber).slice(-4),
       messageId: response.data?.messages?.[0]?.id || null,
@@ -1407,6 +1410,7 @@ exports.capturePaymentScreenshot = async (req, res) => {
           mediaFilename,
           restaurantId,
           scheduleType: "payment_alert",
+          alertType: "payment_alert",
         });
         csNotificationSkipped = notifyResult === null;
         csWarning = notifyResult || "";

@@ -245,7 +245,7 @@ Rooms use a separate nightly inventory flow; do not use the fixed buffet/event t
 
 `GET /api/rooms/types/public?restaurantId=restaurant-1`
 
-Returns active room types, including their MongoDB `_id` (use as `roomTypeId`), name, nightly `baseRate`, total room count, optional `maxGuestsPerRoom`, description, and amenities. This endpoint accepts the configured `N8N_API_KEY`.
+Returns active room types, including their MongoDB `_id` (use as `roomTypeId`), name, nightly `baseRate`, total room count, optional `maxGuestsPerRoom`, description, amenities, and `imageUrls`. When a customer asks for room details, the WhatsApp workflow sends the first configured photo for each room type with a caption containing its name, rate, description, and amenities. Add room photos in CRM → Availability → Rooms. This endpoint accepts the configured `N8N_API_KEY`.
 
 ### Check a stay before booking
 

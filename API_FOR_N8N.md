@@ -33,6 +33,8 @@ The editable workflow export is stored in the [`n8n-workflows`](./n8n-workflows)
 
 Import the workflow JSON into n8n, assign credentials in n8n, and test the workflow before activating it. Keep credentials in n8n's credential store rather than adding API keys to these files. Menus and prices are managed in the CRM; uploaded menu media is stored in Cloudinary and its URL is saved with the CRM menu. The WhatsApp workflow's AI Agent fetches its live system prompt and menu context from the CRM; after importing this updated workflow, make sure the `N8N_API_KEY` environment variable is available to n8n and matches the backend.
 
+For service-detail replies, the workflow selects the exact category from the customer's latest message or recent customer messages, then sends that CRM menu's `whatsappText`, all of that category's configured images, PDFs, videos, and voice notes, plus images and voice notes from that category's currently active offers. It does not use AI-generated menu details or media markers to guess a category, and routes only to the first matching menu branch. If the service is still unclear, it asks the customer which menu they mean and sends no service media.
+
 The backend also needs `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` to upload CRM menu assets and archive incoming WhatsApp images, videos, and PDFs. Configure `N8N_API_KEY` both in the backend and as an n8n environment variable; the workflow reads it from `$env.N8N_API_KEY`. Configure the WhatsApp Cloud API credential in n8n for sending replies and menu media.
 
 ## Buffet menus and live time slots
@@ -72,7 +74,7 @@ The workflow node `Get live AI Agent prompt` calls:
 
 `GET /api/settings/agent-prompt/public?restaurantId=restaurant-1`
 
-It sends `x-api-key: $env.N8N_API_KEY`. This endpoint always requires a configured backend `N8N_API_KEY`; without it the request fails closed. The returned live prompt appends authoritative rules for service-specific offers/media, child-count interpretation, priced booking confirmation, payment-pending state, and the current assigned customer-facing agent name. These rules apply to saved custom prompts and are refreshed on each workflow run. The CRM editor endpoints are authenticated:
+It sends `x-api-key: $env.N8N_API_KEY`. This endpoint always requires a configured backend `N8N_API_KEY`; without it the request fails closed. The returned live prompt appends authoritative rules for exact service-category menu details, offers and media (no cross-category fallback), child-count interpretation, priced booking confirmation, payment-pending state, and the current assigned customer-facing agent name. These rules apply to saved custom prompts and are refreshed on each workflow run. The CRM editor endpoints are authenticated:
 
 The CRM's **Hotel Setup → Hotel Information** page stores the hotel address and Google Maps share link in the restaurant settings record. Staff can update either value without editing or re-importing the workflow. The authenticated CRM endpoints are `GET /api/settings/hotel-info` and `PUT /api/settings/hotel-info` with `{ "address": "...", "mapUrl": "https://maps.app.goo.gl/..." }`. The workflow loads the current values for each AI execution using `GET /api/settings/hotel-info/public?restaurantId=restaurant-1` with `x-api-key: $env.N8N_API_KEY`; only verified values entered by staff are shared with customers. If location details are blank, the AI says it does not have the verified address and sends the existing private CRM missing-information alert.
 

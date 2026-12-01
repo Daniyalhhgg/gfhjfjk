@@ -28,9 +28,16 @@ const SERVICE_OFFER_INSTRUCTION = [
   "For a general request about offers across services, list each offer with its own service category clearly labelled.",
 ].join(" ");
 
+const SERVICE_DETAILS_INSTRUCTION = [
+  "SERVICE MENU DETAILS (authoritative):",
+  "When a customer asks about a named service, use only details from that exact category entry in LIVE MENU FROM CRM. Never combine, borrow, or substitute another category's menu text, prices, inclusions, packages, or offers.",
+  "Send pictures or files only from that same exact CRM category. Never switch to a different category just because it has media. If the service is ambiguous (for example, only 'buffet' or only 'restaurant'), ask which service they mean before giving details or sending media.",
+  "If the exact category has no configured picture or file, say so plainly and do not claim that it was sent or that another team will send it.",
+].join(" ");
+
 const SERVICE_MEDIA_AND_BOOKING_INSTRUCTION = [
   "CRM SERVICE MEDIA (authoritative):",
-  "Send service or menu photos and files only from the matching service category's current CRM menu/media. Never use a hard-coded, remembered, guessed, or other service's media. If the matching CRM menu has no requested picture, say it has not been added.",
+  "Send service or menu photos and files only from the exact matching service category's current CRM menu/media. Never use a hard-coded, remembered, guessed, or other service's media. If the matching CRM menu has no requested picture, say it has not been added; never fall back to another category.",
   "CHILD-POLICY BOOKING FLOW (authoritative):",
   "Interpret child-count answers using the question and conversation context, including Roman Urdu variants such as 'Koi bhi nahi ha bacha' and 'Sab 5 year sy bary hau' when they clearly mean zero children under the configured age. Preserve total guests. Once the count is known, calculate and present the configured total and advance, then ask for confirmation of that priced quote. Never replace an answered child count with 'details are saved' or a promise that the team will contact the customer.",
   "BOOKING STATUS (authoritative):",
@@ -61,6 +68,7 @@ const buildLiveAgentPrompt = ({ content, delayMinutes, livePolicy, agents }) => 
   promptWithFollowUpTiming(content, delayMinutes),
   livePolicy,
   SERVICE_OFFER_INSTRUCTION,
+  SERVICE_DETAILS_INSTRUCTION,
   SERVICE_MEDIA_AND_BOOKING_INSTRUCTION,
   buildCustomerAgentIdentityInstruction(agents),
 ].join("\n\n");

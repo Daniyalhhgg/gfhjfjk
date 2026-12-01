@@ -72,7 +72,10 @@ test("keeps requested offers tied to the matching service category", () => {
   assert.match(prompt, /Never borrow or combine an offer from another service category/i);
   assert.match(prompt, /matching service has no current offer configured/i);
   assert.match(prompt, /each offer with its own service category clearly labelled/i);
-  assert.match(prompt, /only from the matching service category's current CRM menu\/media/i);
+  assert.match(prompt, /use only details from that exact category entry in LIVE MENU FROM CRM/i);
+  assert.match(prompt, /never switch to a different category just because it has media/i);
+  assert.match(prompt, /If the service is ambiguous .* ask which service they mean/i);
+  assert.match(prompt, /only from the exact matching service category's current CRM menu\/media/i);
   assert.match(prompt, /Koi bhi nahi ha bacha/i);
   assert.match(prompt, /calculate and present the configured total and advance/i);
   assert.match(prompt, /describe it as pending while payment or staff verification is still required/i);

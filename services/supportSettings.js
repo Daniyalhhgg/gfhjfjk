@@ -157,6 +157,11 @@ const normalizeWhatsappAlertNumbers = (input) => {
   return { value };
 };
 
+const getLegacyServerFallbackNumber = (value = process.env.WHATSAPP_CS_TEAM_NUMBER) => {
+  const digits = String(value || "").replace(/\D/g, "");
+  return digits.length >= 7 && digits.length <= 15 ? `+${digits}` : "";
+};
+
 module.exports = {
   getSupportSettings,
   getSupportAvailability,
@@ -166,5 +171,6 @@ module.exports = {
   SCHEDULE_TYPES,
   WHATSAPP_ALERT_TYPES,
   normalizeWhatsappAlertNumbers,
+  getLegacyServerFallbackNumber,
   DEFAULT_SCHEDULE,
 };

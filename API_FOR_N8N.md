@@ -56,7 +56,7 @@ Authenticated CRM endpoints:
 - `GET /api/agent-requests/keywords`
 - `PUT /api/agent-requests/keywords` with `{ "words": ["please call me"] }`
 
-The WhatsApp workflow uses `POST /api/agent-requests/evaluate` with `x-api-key` and `{ "restaurantId": "restaurant-1", "phone": "...", "message": "..." }`. It returns whether an enabled built-in/custom phrase matched, whether a human agent is currently available under the human-support schedule, the configured handoff message, the configured initial human-request WhatsApp recipient, and the first escalation contact. A matching request routes to request creation only when human support is available; it does not switch the customer to human mode. An agent must explicitly take over. If the evaluation endpoint fails, the workflow must not infer schedule availability or initiate a human handoff.
+The WhatsApp workflow uses `POST /api/agent-requests/evaluate` with `x-api-key` and `{ "restaurantId": "restaurant-1", "phone": "...", "message": "..." }`. It returns whether an enabled built-in/custom phrase matched, whether a human agent is currently available under the human-support schedule, the configured handoff message, and the CRM-configured initial human-request WhatsApp recipient. If that field is blank, it returns the normalized `WHATSAPP_CS_TEAM_NUMBER` legacy server fallback; the workflow has no hardcoded recipient. A matching request routes to request creation only when human support is available; it does not switch the customer to human mode. An agent must explicitly take over. If the evaluation endpoint fails, the workflow must not infer schedule availability or initiate a human handoff.
 
 When the AI cannot answer a question because requested hotel/menu details are missing from live CRM data and approved inquiry learning, it replies plainly that the details are unavailable and includes an internal marker. The workflow strips that marker from the customer reply and chat history, then calls `POST /api/agent-requests/information-needed` with `x-api-key`, `restaurantId`, `phone`, `customerMessage`, `botReply`, and the WhatsApp `sourceMessageId`. This creates an idempotent **Customer asked for unavailable information** dashboard alert for CS; it does not create an Agent Request, transfer the customer to human mode, or send an extra customer-facing message. These alerts are not suppressed by human-support hours. Configure the same `N8N_API_KEY` in n8n and the backend.
 
@@ -72,7 +72,7 @@ The workflow node `Get live AI Agent prompt` calls:
 
 `GET /api/settings/agent-prompt/public?restaurantId=restaurant-1`
 
-It sends `x-api-key: $env.N8N_API_KEY`. This endpoint always requires a configured backend `N8N_API_KEY`; without it the request fails closed. The CRM editor endpoints are authenticated:
+It sends `x-api-key: $env.N8N_API_KEY`. This endpoint always requires a configured backend `N8N_API_KEY`; without it the request fails closed. The returned live prompt appends authoritative rules for service-specific offers/media, child-count interpretation, priced booking confirmation, payment-pending state, and the current assigned customer-facing agent name. These rules apply to saved custom prompts and are refreshed on each workflow run. The CRM editor endpoints are authenticated:
 
 The CRM's **Hotel Setup → Hotel Information** page stores the hotel address and Google Maps share link in the restaurant settings record. Staff can update either value without editing or re-importing the workflow. The authenticated CRM endpoints are `GET /api/settings/hotel-info` and `PUT /api/settings/hotel-info` with `{ "address": "...", "mapUrl": "https://maps.app.goo.gl/..." }`. The workflow loads the current values for each AI execution using `GET /api/settings/hotel-info/public?restaurantId=restaurant-1` with `x-api-key: $env.N8N_API_KEY`; only verified values entered by staff are shared with customers. If location details are blank, the AI says it does not have the verified address and sends the existing private CRM missing-information alert.
 
@@ -80,7 +80,7 @@ The CRM's **Hotel Setup → Hotel Information** page stores the hotel address an
 - `PUT /api/settings/agent-prompt` with `{ "content": "..." }`
 - `POST /api/settings/agent-prompt/reset`
 
-After deploying the backend and frontend, import/update `n8n-workflows/restaurant-whatsapp-ai-bot.json` in n8n and activate the updated workflow. The prompt is fetched for each workflow execution, while service closures, live menus, and room type context continue to be appended from the CRM. A failed prompt request stops that AI execution instead of silently running an outdated prompt.
+The prompt is fetched for each workflow execution, while service closures, live menus, and room type context continue to be appended from the CRM. A prompt-only backend update does not require resetting the saved prompt or re-importing the workflow. When the workflow itself changes, import/update `n8n-workflows/Hotel d'GATES - WhatsApp AI Booking Bot.json` in n8n and activate it. A failed prompt request stops that AI execution instead of silently running an outdated prompt.
 
 ## Automatic and manual follow-up reminders
 
@@ -147,7 +147,7 @@ Optional query parameters:
 - `category`: `Hi-Tea Buffet`, `Dinner Buffet`, `Wedding Package`, `Pool/Gym`, `Rooms`, `D'Fusion Revolving Restaurant: A La Carte Menu`, `À la carte / Restaurant Reservation`, or `Auditorium / Movie Night + Hi-Tea`
 - `restaurantId`: tenant identifier
 
-Without `category`, `data` is an array. With `category`, `data` is one menu object or `null`. Each menu includes `activeOffers`, `hasActiveOffer`, and `whatsappText`; offers outside their active date range are excluded from `activeOffers`. The `Wedding Package` menu can also include `weddingPackages` (per-person prices and inclusions) and `weddingVenues` (hall capacity and rental charges); active wedding packages and venues are included in `whatsappText` for customer replies.
+Without `category`, `data` is an array. With `category`, `data` is one menu object or `null`. Each menu includes `activeOffers`, `hasActiveOffer`, and `whatsappText`; offers outside their active date range are excluded from `activeOffers`. For WhatsApp offer questions, the bot uses offers from the matching service category only; it does not substitute offers from another category. The `Wedding Package` menu can also include `weddingPackages` (per-person prices and inclusions) and `weddingVenues` (hall capacity and rental charges); active wedding packages and venues are included in `whatsappText` for customer replies.
 
 ```bash
 curl -H "x-api-key: YOUR_N8N_API_KEY" \
@@ -426,7 +426,7 @@ When a new WhatsApp booking is saved as pending, the backend sends an English st
 
 ## Attach a payment screenshot
 
-`POST /api/bookings/payment-screenshot` accepts either a trusted HTTP(S) `url` or an incoming WhatsApp `mediaId`, plus `customerPhone`, `mediaType`, optional `caption`, and `restaurantId`. The backend links payment images/PDFs to the newest matching pending standard, wedding, or corporate booking and stores the media in CRM. If a booking ID is known, the standard-booking endpoint also accepts `POST /api/bookings/{bookingId}/payment-screenshot`.
+`POST /api/bookings/payment-screenshot` accepts either a trusted HTTP(S) `url` or an incoming WhatsApp `mediaId`, plus `customerPhone`, `mediaType`, optional `caption`, and `restaurantId`. When recent chat shows that the bot requested proof, the backend links payment images/PDFs to the newest matching pending standard, wedding, or corporate booking and stores the media in CRM. The workflow may set `saveOnly: true` while a human agent has taken over; this suppresses an automated customer reply but does not suppress matching a recently requested payment proof, updating the booking, or alerting the CRM payment-alert recipient. If a booking ID is known, the standard-booking endpoint also accepts `POST /api/bookings/{bookingId}/payment-screenshot`.
 
 ```bash
 curl -X POST "https://YOUR_API_HOST/api/bookings/payment-screenshot" \

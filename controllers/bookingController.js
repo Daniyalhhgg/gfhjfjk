@@ -1204,7 +1204,8 @@ exports.capturePaymentScreenshot = async (req, res) => {
     const paymentProofType = ["image", "document"].includes(mediaType);
     let latestChat;
     let proofWasRequested = Boolean(req.params.id);
-    if (paymentProofType && !saveOnly && !req.params.id) {
+    if (paymentProofType && !req.params.id) {
+      // saveOnly suppresses bot replies; a requested payment proof must still be matched and alerted.
       const phoneTail = phone.slice(-7);
       const phonePattern = new RegExp(phoneTail.split("").join("[^0-9]*") + "$");
       latestChat = await Chat.findOne({
@@ -1220,7 +1221,7 @@ exports.capturePaymentScreenshot = async (req, res) => {
     if (paymentProofType && !saveOnly && req.params.id) {
       if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid booking id" });
       booking = await Booking.findOne({ _id: req.params.id, restaurantId });
-    } else if (paymentProofType && !saveOnly && proofWasRequested) {
+    } else if (paymentProofType && proofWasRequested) {
       const [candidates, weddingCandidates, corporateCandidates] = await Promise.all([
         Booking.find({ restaurantId, status: { $in: ["pending", "pending_payment_verification"] } }).sort({ createdAt: -1 }).limit(100),
         WeddingBooking.find({ restaurantId, bookingType: "wedding", paymentVerified: false, stage: { $in: ["proposal", "advance_payment", "agreement", "cs_verification"] } }).sort({ createdAt: -1 }).limit(100),

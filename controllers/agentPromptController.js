@@ -18,6 +18,53 @@ const promptWithFollowUpTiming = (content, delayMinutes) => {
     .replace("saying we will follow up in 24 hours", `stating that we will follow up in ${timing}, in the customer's language`);
 };
 
+const FALLBACK_CUSTOMER_AGENT_NAME = "Ava";
+const SERVICE_OFFER_INSTRUCTION = [
+  "SERVICE-SPECIFIC OFFERS (authoritative):",
+  "For an offer, discount, or deal question, identify the requested service from the latest message and relevant chat context.",
+  "Use only offer and promotion details listed under that same service category in LIVE MENU FROM CRM, especially its activeOffers. Never borrow or combine an offer from another service category.",
+  "Present the matching service's offer title, discount, and description in the customer's language without changing its terms.",
+  "If the service is unclear, ask which service they mean. If the matching service has no current offer configured, say so clearly and do not invent or substitute another service's offer.",
+  "For a general request about offers across services, list each offer with its own service category clearly labelled.",
+].join(" ");
+
+const SERVICE_MEDIA_AND_BOOKING_INSTRUCTION = [
+  "CRM SERVICE MEDIA (authoritative):",
+  "Send service or menu photos and files only from the matching service category's current CRM menu/media. Never use a hard-coded, remembered, guessed, or other service's media. If the matching CRM menu has no requested picture, say it has not been added.",
+  "CHILD-POLICY BOOKING FLOW (authoritative):",
+  "Interpret child-count answers using the question and conversation context, including Roman Urdu variants such as 'Koi bhi nahi ha bacha' and 'Sab 5 year sy bary hau' when they clearly mean zero children under the configured age. Preserve total guests. Once the count is known, calculate and present the configured total and advance, then ask for confirmation of that priced quote. Never replace an answered child count with 'details are saved' or a promise that the team will contact the customer.",
+  "BOOKING STATUS (authoritative):",
+  "Create a booking only after the customer confirms the priced quote and all required details are known. After the workflow saves it, describe it as pending while payment or staff verification is still required. Never claim the booking is confirmed until the CRM/workflow reports that status.",
+].join(" ");
+
+const buildCustomerAgentIdentityInstruction = (agents) => {
+  const inquiryAgents = (Array.isArray(agents) ? agents : [])
+    .filter((agent) => agent && Array.isArray(agent.pages) && agent.pages.includes("inquiries"));
+  const queryHandlingAgent = inquiryAgents.find(
+    (agent) => String(agent.role || "").trim().toLocaleLowerCase() === "query handling"
+  );
+  const selectedAgent = queryHandlingAgent || inquiryAgents[0];
+  const assignedName = typeof selectedAgent?.name === "string" ? selectedAgent.name.trim() : "";
+  const activeName = assignedName || FALLBACK_CUSTOMER_AGENT_NAME;
+  const assignment = assignedName
+    ? `The agent currently assigned to the Customer Inquiries page is ${JSON.stringify(activeName)}.`
+    : `No agent is assigned to the Customer Inquiries page; use the fallback name ${JSON.stringify(activeName)}.`;
+
+  return [
+    "CUSTOMER-FACING BOT IDENTITY (authoritative):",
+    assignment,
+    `When a customer asks your name or who they are speaking with, identify yourself as ${JSON.stringify(activeName)} in the customer's language. Use this identity for regular customer questions and bookings. Do not use another agent's name or invent a different name.`,
+  ].join(" ");
+};
+
+const buildLiveAgentPrompt = ({ content, delayMinutes, livePolicy, agents }) => [
+  promptWithFollowUpTiming(content, delayMinutes),
+  livePolicy,
+  SERVICE_OFFER_INSTRUCTION,
+  SERVICE_MEDIA_AND_BOOKING_INSTRUCTION,
+  buildCustomerAgentIdentityInstruction(agents),
+].join("\n\n");
+
 const MAX_HISTORY = 20;
 const MAX_PROMPT_LENGTH = 50000;
 
@@ -179,7 +226,12 @@ exports.getPublicAgentPrompt = async (req, res) => {
     res.json({
       success: true,
       data: {
-        prompt: `${promptWithFollowUpTiming(setting.agentPrompt.content, delayMinutes)}\n\n${livePolicy}`,
+        prompt: buildLiveAgentPrompt({
+          content: setting.agentPrompt.content,
+          delayMinutes,
+          livePolicy,
+          agents: setting.aiAgents,
+        }),
         revision: setting.agentPrompt.revision,
         bookingPaymentPolicy: policy,
       },
@@ -191,3 +243,5 @@ exports.getPublicAgentPrompt = async (req, res) => {
 };
 
 exports.promptWithFollowUpTiming = promptWithFollowUpTiming;
+exports.buildCustomerAgentIdentityInstruction = buildCustomerAgentIdentityInstruction;
+exports.buildLiveAgentPrompt = buildLiveAgentPrompt;

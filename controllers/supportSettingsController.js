@@ -6,6 +6,7 @@ const {
   DEFAULT_RESTAURANT,
   SCHEDULE_TYPES,
   normalizeWhatsappAlertNumbers,
+  getLegacyServerFallbackNumber,
 } = require("../services/supportSettings");
 const { detectHumanRequest } = require("../services/handoffDetection");
 const { getCustomHandoffKeywords } = require("../services/handoffKeywords");
@@ -224,6 +225,9 @@ exports.evaluateHandoff = async (req, res) => {
       })
       : null;
     const supportAvailability = getSupportAvailability(settings);
+    const humanRequestWhatsappNumber = settings.whatsappAlertNumbers?.human_request
+      ? `+${settings.whatsappAlertNumbers.human_request}`
+      : "";
     res.json({
       success: true,
       matched: Boolean(match),
@@ -233,9 +237,8 @@ exports.evaluateHandoff = async (req, res) => {
       keyword: match?.keyword || "",
       aiHandoffEnabled: settings.aiHandoffEnabled,
       handoffMessage: settings.handoffMessage,
-      humanRequestWhatsappNumber: settings.whatsappAlertNumbers?.human_request
-        ? `+${settings.whatsappAlertNumbers.human_request}`
-        : "",
+      humanRequestWhatsappNumber,
+      legacyServerFallbackNumber: humanRequestWhatsappNumber ? "" : getLegacyServerFallbackNumber(),
       firstEscalationPhone: settings.escalationLevels[0]?.recipientPhone
         ? `+${settings.escalationLevels[0].recipientPhone}`
         : "",

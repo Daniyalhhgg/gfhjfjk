@@ -74,7 +74,15 @@ test("zero-child answers are not treated as declining the booking", async () => 
     { customerMessage: "6", botReply: "Aapke 6 guests mein se kitne bachay 5 saal se chhotay hain?" },
     { customerMessage: "Hi tea ki booking kal 7 se 9, 6 persons", botReply: "Kal, 28 November (Saturday), 7:00 PM to 9:00 PM ke slots available hain." },
   ];
-  for (const userMessage of ["No", "No one", "1 bhi nahi", "5 saal sy bary hai sary"]) {
+  for (const userMessage of [
+    "No",
+    "No one",
+    "1 bhi nahi",
+    "5 saal sy bary hai sary",
+    "Koi bhi nahi ha bacha",
+    "Koi bacha nahi hai",
+    "Sab 5 year sy bary hau",
+  ]) {
     const result = await checkReply({
       output: "Theek hai, 5 saal se chhotay koi bachay nahi hain. Kya main Hi-Tea Buffet ki booking aage barhaun?",
       userMessage,

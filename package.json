@@ -16,7 +16,7 @@
   "author": "Your Name",
   "license": "ISC",
   "dependencies": {
-    "axios": "^1.15.2",
+    "axios": "^1.21.1",
     "bcryptjs": "^3.0.3",
     "bull": "^4.16.5",
     "cloudinary": "^2.11.0",
@@ -28,9 +28,10 @@
     "form-data": "^4.0.5",
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.3",
-    "mongoose": "^9.5.0",
+    "mongoose": "^9.13.1",
     "multer": "^2.1.1",
-    "socket.io": "^4.8.3",
+    "proxy-addr": "^2.0.8",
+    "socket.io": "^4.8.4",
     "ws": "^8.20.1"
   },
   "devDependencies": {

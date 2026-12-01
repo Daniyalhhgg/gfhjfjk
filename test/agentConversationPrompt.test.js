@@ -29,7 +29,7 @@ test("the default prompt asks the AI to understand replies from the conversation
 test("the default prompt keeps service media, offers and room photos scoped", () => {
   assert.match(defaultPrompt, /named service's details or menu.*exact service's configured media automatically/i);
   assert.match(defaultPrompt, /question only about an offer gets only that service's current offer, not the full menu/i);
-  assert.match(defaultPrompt, /send one room photo with details by default and all room photos only when explicitly requested/i);
+  assert.match(defaultPrompt, /send one photo for each room type with its matching details by default/i);
   assert.match(defaultPrompt, /if it has no matching media, do not claim it was sent or say the team will share it/i);
 });
 

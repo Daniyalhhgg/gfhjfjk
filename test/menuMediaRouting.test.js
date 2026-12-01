@@ -648,7 +648,7 @@ test("room details and picture requests route to the room media branch, but book
   assert.equal(getSwitchResult(2, "Hello!", "Hi"), false);
 });
 
-test("room detail replies send only the first configured photo with room details", async () => {
+test("room detail replies send one configured photo for every room type with matching details", async () => {
   const roomTypes = [
     {
       name: "Standard Room",
@@ -680,10 +680,14 @@ test("room detail replies send only the first configured photo with room details
   const sentAssets = await collect({ first: () => ({ json: prepared }) }, getNode);
   assert.deepEqual(sentAssets.map((item) => item.json.url), [
     "https://cdn.example/standard.jpg",
+    "https://cdn.example/deluxe.jpg",
   ]);
   assert.match(sentAssets[0].json.caption, /Standard Room/);
   assert.match(sentAssets[0].json.caption, /Rs 13,800/);
   assert.match(sentAssets[0].json.caption, /Queen bed with standing shower/);
+  assert.match(sentAssets[1].json.caption, /Deluxe Room/);
+  assert.match(sentAssets[1].json.caption, /Rs 16,500/);
+  assert.match(sentAssets[1].json.caption, /private jacuzzi/);
 
   const historyExpression = saveNode.parameters.jsonBody
     .replace(/^=\{\{\s*/, "")
@@ -692,6 +696,7 @@ test("room detail replies send only the first configured photo with room details
   const chatRecord = saveHistory(prepared, getNode);
   assert.deepEqual(chatRecord.botMedia.map((item) => item.url), [
     "https://cdn.example/standard.jpg",
+    "https://cdn.example/deluxe.jpg",
   ]);
 });
 

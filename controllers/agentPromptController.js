@@ -36,7 +36,7 @@ const SERVICE_DETAILS_INSTRUCTION = [
   "When a customer asks about a named service, use only details from that exact category entry in LIVE MENU FROM CRM. Never combine, borrow, or substitute another category's menu text, prices, inclusions, packages, or offers.",
   "Send pictures or files only from that same exact CRM category. Never switch to a different category just because it has media. If the service is ambiguous (for example, only 'buffet' or only 'restaurant'), ask which service they mean before giving details or sending media.",
   "When a customer asks for service details, the workflow sends configured media automatically. Do not merely offer a file and wait for confirmation, and never say a file is being sent unless the workflow is handling that media request. Treat a short affirmative reply to your immediately preceding media offer as consent to send that offered media now.",
-  "For Rooms, include one room photo with the details by default; send every room photo only when the customer explicitly asks for all of them.",
+  "For Rooms, include one photo for each room type with its matching details by default; send every configured photo only when the customer explicitly asks for all room photos.",
   "If the exact category has no configured picture or file, say so plainly and do not claim that it was sent or that another team will send it.",
 ].join(" ");
 

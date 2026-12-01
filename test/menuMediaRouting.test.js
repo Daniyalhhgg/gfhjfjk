@@ -41,13 +41,14 @@ const prepareServiceMedia = async ({ userMessage, output, menus = [], roomTypes 
   );
   return { prepared: result[0].json, getNode: nodeLookup(values) };
 };
-const getSwitchResult = (ruleIndex, output, userMessage) => {
+const getSwitchResult = (ruleIndex, output, userMessage, recentChat = []) => {
   const expression = route.parameters.rules.values[ruleIndex].conditions.conditions[0].leftValue
     .replace(/^=\{\{\s*/, "")
     .replace(/\s*\}\}$/, "");
   const evaluate = new Function("$json", "$", `return (${expression});`);
   return evaluate({ output }, nodeLookup({
     "Final customer message": { userMessage },
+    "Load customer bookings and payments": { data: { recentChat } },
   }));
 };
 
@@ -244,6 +245,72 @@ test("requested service sends only its CRM media and active offer attachments", 
   });
 });
 
+test("offer-only questions return and send only active offers for the selected service", async () => {
+  const { prepared, getNode } = await prepareServiceMedia({
+    userMessage: "Hi-Tea Buffet offer lagi ha koi?",
+    output: "Wrong full menu reply",
+    menus: [
+      {
+        category: "Hi-Tea Buffet",
+        whatsappText: "FULL HI-TEA MENU\nDaily Offer — Buy 5 Get 1 Free",
+        media: {
+          imageUrls: ["https://cdn.example/hi-tea-menu.jpg"],
+          pdfUrls: ["https://cdn.example/hi-tea-menu.pdf"],
+          videoUrl: "https://cdn.example/hi-tea-menu.mp4",
+          voiceNoteUrl: "https://cdn.example/hi-tea-menu.ogg",
+        },
+        activeOffers: [{
+          title: "Hi-Tea Daily Offer",
+          discountText: "Buy 5 Get 1 Free",
+          imageUrl: "https://cdn.example/hi-tea-offer.jpg",
+          voiceNoteUrl: "https://cdn.example/hi-tea-offer.ogg",
+        }],
+      },
+      {
+        category: "Dinner Buffet",
+        whatsappText: "Dinner menu",
+        activeOffers: [{
+          title: "Dinner Offer",
+          discountText: "Wrong service offer",
+          imageUrl: "https://cdn.example/dinner-offer.jpg",
+        }],
+      },
+    ],
+  });
+
+  assert.equal(prepared.category, "Hi-Tea Buffet");
+  assert.equal(prepared.mediaMode, "offers");
+  assert.match(prepared.output, /Hi-Tea Daily Offer - Buy 5 Get 1 Free/);
+  assert.doesNotMatch(prepared.output, /FULL HI-TEA MENU|Dinner Offer/);
+  const collect = new AsyncFunction("$input", "$", collectNode.parameters.jsCode);
+  const assets = await collect({ first: () => ({ json: prepared }) }, getNode);
+  assert.deepEqual(assets.map(({ json }) => json.url), [
+    "https://cdn.example/hi-tea-offer.jpg",
+    "https://cdn.example/hi-tea-offer.ogg",
+  ]);
+});
+
+test("offer-only questions do not substitute another service when none is active", async () => {
+  const { prepared, getNode } = await prepareServiceMedia({
+    userMessage: "Hi-Tea Buffet offer?",
+    output: "Dinner has a great offer",
+    menus: [
+      { category: "Hi-Tea Buffet", whatsappText: "Full Hi-Tea menu", activeOffers: [] },
+      {
+        category: "Dinner Buffet",
+        activeOffers: [{ title: "Dinner offer", discountText: "Buy 5 Get 1 Free", imageUrl: "https://cdn.example/dinner.jpg" }],
+      },
+    ],
+  });
+
+  assert.equal(prepared.category, "Hi-Tea Buffet");
+  assert.equal(prepared.mediaMode, "offers");
+  assert.match(prepared.output, /no current active offer for Hi-Tea Buffet/i);
+  assert.doesNotMatch(prepared.output, /Full Hi-Tea menu|Dinner offer/);
+  const collect = new AsyncFunction("$input", "$", collectNode.parameters.jsCode);
+  assert.deepEqual(await collect({ first: () => ({ json: prepared }) }, getNode), []);
+});
+
 test("generic menu-picture requests do not use a service guessed by the AI", async () => {
   const { prepared, getNode } = await prepareServiceMedia({
     userMessage: "Menu picture",
@@ -279,6 +346,90 @@ test("generic menu-picture follow-ups use the most recent customer-requested ser
   const collect = new AsyncFunction("$input", "$", collectNode.parameters.jsCode);
   const assets = await collect({ first: () => ({ json: prepared }) }, getNode);
   assert.deepEqual(assets.map((item) => item.json.url), ["https://cdn.example/hi-tea.jpg"]);
+});
+
+test("vague service-detail follow-ups infer the latest service and send its matching media", async () => {
+  const recentChat = [{ customerMessage: "Please share Hi-Tea Buffet details" }];
+  const userMessage = "Is mein kya kya milta hai?";
+  const menus = [
+    { category: "Hi-Tea Buffet", whatsappText: "Hi-Tea menu details", media: { imageUrls: ["https://cdn.example/hi-tea.jpg"] } },
+    { category: "Dinner Buffet", whatsappText: "Dinner menu details", media: { imageUrls: ["https://cdn.example/dinner.jpg"] } },
+  ];
+
+  assert.equal(getSwitchResult(2, "Here is what is included.", userMessage, recentChat), true);
+  const { prepared, getNode } = await prepareServiceMedia({ userMessage, output: "Here is what is included.", menus, recentChat });
+
+  assert.equal(prepared.category, "Hi-Tea Buffet");
+  assert.equal(prepared.output, "Hi-Tea menu details");
+  const collect = new AsyncFunction("$input", "$", collectNode.parameters.jsCode);
+  const assets = await collect({ first: () => ({ json: prepared }) }, getNode);
+  assert.deepEqual(assets.map(({ json }) => json.url), ["https://cdn.example/hi-tea.jpg"]);
+});
+
+test("vague offer questions infer the latest service but return only its active offer", async () => {
+  const recentChat = [{ customerMessage: "Please share Hi-Tea Buffet details" }];
+  const { prepared } = await prepareServiceMedia({
+    userMessage: "Aur koi offer lagi hai?",
+    output: "Here is the complete menu",
+    recentChat,
+    menus: [
+      {
+        category: "Hi-Tea Buffet",
+        whatsappText: "Full Hi-Tea menu",
+        activeOffers: [{ title: "Hi-Tea offer", discountText: "10% off", imageUrl: "https://cdn.example/hi-tea-offer.jpg" }],
+      },
+      {
+        category: "Dinner Buffet",
+        activeOffers: [{ title: "Dinner offer", discountText: "Buy 5 Get 1 Free" }],
+      },
+    ],
+  });
+
+  assert.equal(prepared.category, "Hi-Tea Buffet");
+  assert.equal(prepared.mediaMode, "offers");
+  assert.equal(prepared.output, "Hi-Tea offer - 10% off");
+});
+
+test("affirming a bot media offer sends the exact service media from recent context", async () => {
+  const recentChat = [
+    {
+      customerMessage: "Voice picture video kaha ha?",
+      botReply: "A voice note is available. Agar aap sunna chahen to bataiye ga.",
+    },
+    {
+      customerMessage: "Hi tea buffet details share karna",
+      botReply: "Hi-Tea menu details",
+    },
+  ];
+
+  assert.equal(getSwitchResult(2, "The voice note is on its way.", "G send kro", recentChat), true);
+  assert.equal(getSwitchResult(2, "Sure.", "G", [
+    { customerMessage: "Hi tea buffet details", botReply: "Would you like to book Hi-Tea?" },
+  ]), false);
+
+  const { prepared, getNode } = await prepareServiceMedia({
+    userMessage: "G send kro",
+    output: "The voice note is on its way.",
+    recentChat,
+    menus: [
+      {
+        category: "Hi-Tea Buffet",
+        whatsappText: "Hi-Tea details",
+        media: {
+          imageUrls: ["https://cdn.example/hi-tea.jpg"],
+          videoUrl: "https://cdn.example/hi-tea.mp4",
+          voiceNoteUrl: "https://cdn.example/hi-tea.ogg",
+        },
+      },
+      { category: "Dinner Buffet", whatsappText: "Dinner details", media: { voiceNoteUrl: "https://cdn.example/dinner.ogg" } },
+    ],
+  });
+
+  assert.equal(prepared.category, "Hi-Tea Buffet");
+  assert.equal(prepared.mediaMode, "types");
+  const collect = new AsyncFunction("$input", "$", collectNode.parameters.jsCode);
+  const assets = await collect({ first: () => ({ json: prepared }) }, getNode);
+  assert.deepEqual(assets.map(({ json }) => json.url), ["https://cdn.example/hi-tea.ogg"]);
 });
 
 test("A La Carte menu does not borrow media from the restaurant-reservation category", async () => {
@@ -497,7 +648,7 @@ test("room details and picture requests route to the room media branch, but book
   assert.equal(getSwitchResult(2, "Hello!", "Hi"), false);
 });
 
-test("room detail replies send every configured photo with each room type's details", async () => {
+test("room detail replies send only the first configured photo with room details", async () => {
   const roomTypes = [
     {
       name: "Standard Room",
@@ -529,14 +680,10 @@ test("room detail replies send every configured photo with each room type's deta
   const sentAssets = await collect({ first: () => ({ json: prepared }) }, getNode);
   assert.deepEqual(sentAssets.map((item) => item.json.url), [
     "https://cdn.example/standard.jpg",
-    "https://cdn.example/standard-extra.jpg",
-    "https://cdn.example/deluxe.jpg",
   ]);
   assert.match(sentAssets[0].json.caption, /Standard Room/);
   assert.match(sentAssets[0].json.caption, /Rs 13,800/);
   assert.match(sentAssets[0].json.caption, /Queen bed with standing shower/);
-  assert.equal(sentAssets[1].json.caption, "");
-  assert.match(sentAssets[2].json.caption, /Deluxe Room/);
 
   const historyExpression = saveNode.parameters.jsonBody
     .replace(/^=\{\{\s*/, "")
@@ -544,6 +691,25 @@ test("room detail replies send every configured photo with each room type's deta
   const saveHistory = new Function("$json", "$", `return (${historyExpression});`);
   const chatRecord = saveHistory(prepared, getNode);
   assert.deepEqual(chatRecord.botMedia.map((item) => item.url), [
+    "https://cdn.example/standard.jpg",
+  ]);
+});
+
+test("all room photos are sent only when the customer asks for all", async () => {
+  const roomTypes = [
+    { name: "Standard Room", imageUrls: ["https://cdn.example/standard.jpg", "https://cdn.example/standard-extra.jpg"] },
+    { name: "Deluxe Room", imageUrls: ["https://cdn.example/deluxe.jpg"] },
+  ];
+  const { prepared, getNode } = await prepareServiceMedia({
+    userMessage: "Please send all room pictures",
+    output: "Here are room details",
+    roomTypes,
+  });
+
+  assert.equal(prepared.sendAllRoomImages, true);
+  const collect = new AsyncFunction("$input", "$", collectNode.parameters.jsCode);
+  const assets = await collect({ first: () => ({ json: prepared }) }, getNode);
+  assert.deepEqual(assets.map(({ json }) => json.url), [
     "https://cdn.example/standard.jpg",
     "https://cdn.example/standard-extra.jpg",
     "https://cdn.example/deluxe.jpg",

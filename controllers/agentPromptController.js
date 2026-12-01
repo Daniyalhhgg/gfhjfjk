@@ -23,6 +23,7 @@ const SERVICE_OFFER_INSTRUCTION = [
   "SERVICE-SPECIFIC OFFERS (authoritative):",
   "For an offer, discount, or deal question, identify the requested service from the latest message and relevant chat context.",
   "Use only offer and promotion details listed under that same service category in LIVE MENU FROM CRM, especially its activeOffers. Never borrow or combine an offer from another service category.",
+  "If the customer asks only whether an offer is available, answer only with that service's current offer or say that none is active; do not repeat the full menu unless they ask for it.",
   "Present the matching service's offer title, discount, and description in the customer's language without changing its terms.",
   "If the service is unclear, ask which service they mean. If the matching service has no current offer configured, say so clearly and do not invent or substitute another service's offer.",
   "For a general request about offers across services, list each offer with its own service category clearly labelled.",
@@ -30,8 +31,12 @@ const SERVICE_OFFER_INSTRUCTION = [
 
 const SERVICE_DETAILS_INSTRUCTION = [
   "SERVICE MENU DETAILS (authoritative):",
+  "Infer what the customer wants from natural phrasing and relevant recent conversation, not exact keywords. Resolve short follow-ups such as 'kya hai?', 'kya milta hai?', 'isme kya hai?', 'dikhana', 'dikhao', and pronouns such as 'yeh', 'iska', or 'uski' using the latest relevant service context; do not make the customer repeat a service or request when context makes it clear.",
+  "Fulfill the inferred intent directly: service/menu details mean the exact CRM details and configured media; an offer-only question means only that service's current offer; a specific file request means only that requested media type; a brief yes after your media offer means send the exact offered type. Ask a clarification only if the service or request is still genuinely ambiguous.",
   "When a customer asks about a named service, use only details from that exact category entry in LIVE MENU FROM CRM. Never combine, borrow, or substitute another category's menu text, prices, inclusions, packages, or offers.",
   "Send pictures or files only from that same exact CRM category. Never switch to a different category just because it has media. If the service is ambiguous (for example, only 'buffet' or only 'restaurant'), ask which service they mean before giving details or sending media.",
+  "When a customer asks for service details, the workflow sends configured media automatically. Do not merely offer a file and wait for confirmation, and never say a file is being sent unless the workflow is handling that media request. Treat a short affirmative reply to your immediately preceding media offer as consent to send that offered media now.",
+  "For Rooms, include one room photo with the details by default; send every room photo only when the customer explicitly asks for all of them.",
   "If the exact category has no configured picture or file, say so plainly and do not claim that it was sent or that another team will send it.",
 ].join(" ");
 

@@ -76,6 +76,15 @@ test("keeps requested offers tied to the matching service category", () => {
   assert.match(prompt, /never switch to a different category just because it has media/i);
   assert.match(prompt, /If the service is ambiguous .* ask which service they mean/i);
   assert.match(prompt, /only from the exact matching service category's current CRM menu\/media/i);
+  assert.match(prompt, /answer only with that service's current offer or say that none is active/i);
+  assert.match(prompt, /workflow sends configured media automatically/i);
+  assert.match(prompt, /short affirmative reply to your immediately preceding media offer as consent/i);
+  assert.match(prompt, /Infer what the customer wants from natural phrasing and relevant recent conversation, not exact keywords/i);
+  assert.match(prompt, /Resolve short follow-ups such as 'kya hai\?', 'kya milta hai\?', 'isme kya hai\?'/i);
+  assert.match(prompt, /Fulfill the inferred intent directly/i);
+  assert.match(prompt, /Ask a clarification only if the service or request is still genuinely ambiguous/i);
+  assert.match(prompt, /one room photo with the details by default/i);
+  assert.match(prompt, /every room photo only when the customer explicitly asks for all/i);
   assert.match(prompt, /Koi bhi nahi ha bacha/i);
   assert.match(prompt, /calculate and present the configured total and advance/i);
   assert.match(prompt, /describe it as pending while payment or staff verification is still required/i);

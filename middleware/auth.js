@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const Admin = require('../models/Admin');
+const { AUTH_COOKIE_NAME } = require('../utils/authCookie');
 
 const auth = async (req, res, next) => {
   try {
@@ -8,23 +9,13 @@ const auth = async (req, res, next) => {
     console.log(`\n🔐 Auth Middleware:`);
     console.log(`   URL: ${req.originalUrl}`);
 
-    // Extract token from Authorization header
-    if (
-      req.headers.authorization &&
-      req.headers.authorization.startsWith("Bearer")
-    ) {
-      token = req.headers.authorization.split(" ")[1];
-      console.log(`   Token found: ✅ Yes`);
-    } else {
-      console.warn(`   Token found: ❌ No`);
-    }
+    token = req.cookies?.[AUTH_COOKIE_NAME];
 
     // No token provided
     if (!token) {
       return res.status(401).json({
         success: false,
-        message: "No token provided",
-        hint: "Include Authorization: Bearer YOUR_TOKEN"
+        message: "Authentication required"
       });
     }
 

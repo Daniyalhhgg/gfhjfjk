@@ -1,5 +1,7 @@
 const Admin = require('../models/Admin');
 const jwt = require('jsonwebtoken');
+const { setAuthCookie, clearAuthCookie } = require('../utils/authCookie');
+const JWT_EXPIRE = () => process.env.JWT_EXPIRE || '7d';
 
 // ======================
 // GENERATE TOKEN (FIXED)
@@ -13,7 +15,7 @@ const generateToken = (admin) => {
     },
     process.env.JWT_SECRET,
     {
-      expiresIn: process.env.JWT_EXPIRE || '7d',
+      expiresIn: JWT_EXPIRE(),
     }
   );
 };
@@ -46,13 +48,13 @@ exports.register = async (req, res) => {
     await admin.save();
 
     const token = generateToken(admin);
+    setAuthCookie(res, token);
 
     console.log(`✅ Admin registered: ${email}`);
 
     res.status(201).json({
       success: true,
       message: 'Admin registered successfully',
-      token,
       admin: {
         id: admin._id,
         name: admin.name,
@@ -116,6 +118,7 @@ exports.login = async (req, res) => {
 
     // 🔥 Generate token with restaurantId
     const token = generateToken(admin);
+    setAuthCookie(res, token);
 
     console.log(`✅ Login successful: ${email}`);
     console.log(`   Restaurant: ${admin.restaurantId}`);
@@ -123,7 +126,6 @@ exports.login = async (req, res) => {
     res.status(200).json({
       success: true,
       message: 'Login successful',
-      token,
       admin: {
         id: admin._id,
         name: admin.name,
@@ -178,6 +180,7 @@ exports.getCurrentAdmin = async (req, res) => {
 exports.logout = async (req, res) => {
   try {
     console.log(`👋 Logout: ${req.admin.email}`);
+    clearAuthCookie(res);
 
     res.status(200).json({
       success: true,

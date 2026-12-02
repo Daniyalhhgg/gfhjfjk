@@ -72,6 +72,8 @@ The backend's actual `.env` file contains secrets. Never paste its contents into
 
 ## Notes for this release
 
+Admin login JWTs are now held in an `HttpOnly` cookie instead of being returned to or stored by the frontend. Protected admin routes no longer accept legacy `Authorization: Bearer` tokens. Production cookies use `Secure` and `SameSite=None` so the current separately hosted frontend and API can communicate; state-changing browser requests are also checked against `ALLOWED_ORIGINS`. Browsers that block third-party cookies may not retain this cross-site session, so using frontend and API hostnames under the same site is recommended. On first load after deployment, the frontend removes any legacy `crm_token` from local storage and staff should sign in again.
+
 | Variable | Notes |
 |---|---|
 | `WHATSAPP_ACCESS_TOKEN` (or `WHATSAPP_TOKEN`) | Either name works now; the backend uses whichever is set everywhere. If the CRM shows "Message was NOT delivered ... access token", the token has expired: create a new permanent System User token in Meta Business settings. |

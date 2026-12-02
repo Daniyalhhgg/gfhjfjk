@@ -117,7 +117,7 @@
     },
     {
       "parameters": {
-        "url": "={{ 'https://magenta-yak-337378.hostingersite.com/api/human-mode/check/' + $('Read message details').first().json.fromNumber }}",
+        "url": "={{ 'https://api.upsellerai.com/api/human-mode/check/' + $('Read message details').first().json.fromNumber }}",
         "options": {
           "response": {
             "response": {
@@ -208,7 +208,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://magenta-yak-337378.hostingersite.com/api/bookings/payment-screenshot",
+        "url": "https://api.upsellerai.com/api/bookings/payment-screenshot",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
@@ -276,7 +276,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://magenta-yak-337378.hostingersite.com/api/agent-requests/evaluate",
+        "url": "https://api.upsellerai.com/api/agent-requests/evaluate",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
@@ -342,7 +342,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://magenta-yak-337378.hostingersite.com/api/bookings/payment-screenshot",
+        "url": "https://api.upsellerai.com/api/bookings/payment-screenshot",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
@@ -429,7 +429,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://magenta-yak-337378.hostingersite.com/api/bookings/payment-screenshot",
+        "url": "https://api.upsellerai.com/api/bookings/payment-screenshot",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
@@ -550,7 +550,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://magenta-yak-337378.hostingersite.com/api/agent-requests/from-whatsapp",
+        "url": "https://api.upsellerai.com/api/agent-requests/from-whatsapp",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
@@ -637,7 +637,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://magenta-yak-337378.hostingersite.com/api/chats/whatsapp",
+        "url": "https://api.upsellerai.com/api/chats/whatsapp",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ { fromNumber: $('Final customer message').first().json.fromNumber, customerMessage: $('Final customer message').first().json.userMessage || '', botReply: String($node[\"Reply: connecting you to a person\"].parameter.textBody || ''), restaurantId: 'restaurant-1' } }}",
@@ -1114,7 +1114,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://magenta-yak-337378.hostingersite.com/api/reminders/customer-replied",
+        "url": "https://api.upsellerai.com/api/reminders/customer-replied",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
@@ -1150,7 +1150,7 @@
     },
     {
       "parameters": {
-        "url": "={{ 'https://magenta-yak-337378.hostingersite.com/api/human-mode/check/' + $('Final customer message').first().json.fromNumber }}",
+        "url": "={{ 'https://api.upsellerai.com/api/human-mode/check/' + $('Final customer message').first().json.fromNumber }}",
         "options": {
           "response": {
             "response": {
@@ -1208,7 +1208,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://magenta-yak-337378.hostingersite.com/api/agent-requests/evaluate",
+        "url": "https://api.upsellerai.com/api/agent-requests/evaluate",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
@@ -1278,7 +1278,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://magenta-yak-337378.hostingersite.com/api/chats/whatsapp",
+        "url": "https://api.upsellerai.com/api/chats/whatsapp",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ { customerId: $('Read message details').first().json.fromNumber, customerMessage: $('Read message details').first().json.userMessage || '', botReply: '', fromNumber: $('Read message details').first().json.fromNumber, phone: $('Read message details').first().json.fromNumber, direction: 'customer', source: 'whatsapp', restaurantId: 'restaurant-1' } }}",
@@ -1304,7 +1304,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://magenta-yak-337378.hostingersite.com/api/bookings/decline-advance",
+        "url": "https://api.upsellerai.com/api/bookings/decline-advance",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
@@ -1399,7 +1399,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://magenta-yak-337378.hostingersite.com/api/chats/whatsapp",
+        "url": "https://api.upsellerai.com/api/chats/whatsapp",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
@@ -1432,7 +1432,7 @@
     },
     {
       "parameters": {
-        "url": "https://magenta-yak-337378.hostingersite.com/api/menus/public?restaurantId=restaurant-1",
+        "url": "https://api.upsellerai.com/api/menus/public?restaurantId=restaurant-1",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "options": {
@@ -1461,7 +1461,7 @@
     },
     {
       "parameters": {
-        "url": "https://magenta-yak-337378.hostingersite.com/api/rooms/types/public?restaurantId=restaurant-1",
+        "url": "https://api.upsellerai.com/api/rooms/types/public?restaurantId=restaurant-1",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "options": {
@@ -1490,7 +1490,7 @@
     },
     {
       "parameters": {
-        "url": "={{ 'https://magenta-yak-337378.hostingersite.com/api/settings/service-closures/status?restaurantId=' + encodeURIComponent($('Final customer message').first().json.resturantId || 'restaurant-1') }}",
+        "url": "={{ 'https://api.upsellerai.com/api/settings/service-closures/status?restaurantId=' + encodeURIComponent($('Final customer message').first().json.resturantId || 'restaurant-1') }}",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "options": {
@@ -1532,7 +1532,7 @@
     },
     {
       "parameters": {
-        "url": "https://magenta-yak-337378.hostingersite.com/api/settings/agent-prompt/public?restaurantId=restaurant-1",
+        "url": "https://api.upsellerai.com/api/settings/agent-prompt/public?restaurantId=restaurant-1",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "options": {
@@ -1563,7 +1563,7 @@
     },
     {
       "parameters": {
-        "url": "https://magenta-yak-337378.hostingersite.com/api/inquiry-learning/public?restaurantId=restaurant-1",
+        "url": "https://api.upsellerai.com/api/inquiry-learning/public?restaurantId=restaurant-1",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "options": {
@@ -1592,7 +1592,7 @@
     },
     {
       "parameters": {
-        "url": "={{ 'https://magenta-yak-337378.hostingersite.com/api/bookings/customer-context?restaurantId=restaurant-1&phone=' + encodeURIComponent($('Build menu knowledge for AI').first().json.fromNumber) }}",
+        "url": "={{ 'https://api.upsellerai.com/api/bookings/customer-context?restaurantId=restaurant-1&phone=' + encodeURIComponent($('Build menu knowledge for AI').first().json.fromNumber) }}",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "options": {
@@ -1621,7 +1621,7 @@
     },
     {
       "parameters": {
-        "url": "=https://magenta-yak-337378.hostingersite.com/api/slots/availability/upcoming?restaurantId=restaurant-1&days=14",
+        "url": "=https://api.upsellerai.com/api/slots/availability/upcoming?restaurantId=restaurant-1&days=14",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "options": {
@@ -2013,7 +2013,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const booking = $input.first().json;\nconst toQuery = (o) => Object.keys(o).map((k) => encodeURIComponent(k) + '=' + encodeURIComponent(o[k])).join('&');\nconst order = booking.order || {};\nconst packageName = String(order.package || '').trim();\nlet category = String(order.category || '').trim();\nif (!category) {\nif (/hi[\\s-]?tea|hitea/i.test(packageName)) category = 'Hi-Tea Buffet';\nelse if (/dinner|buffet/i.test(packageName)) category = 'Dinner Buffet';\nelse if (/pool|gym|swim/i.test(packageName)) category = 'Pool/Gym';\nelse if (/wedding|shaadi|shadi|nikah|walima|mehndi/i.test(packageName)) category = 'Wedding';\nelse if (/room|accommodation|suite/i.test(packageName)) category = 'Rooms';\nelse if (/movie\\s*night|auditorium/i.test(packageName)) category = 'Auditorium / Movie Night + Hi-Tea';\nelse if (/a\\s*la\\s*carte|alacarte|restaurant|table/i.test(packageName)) category = '\\u00c0 la carte / Restaurant Reservation';\nelse if (/corporate|conference|meeting/i.test(packageName)) category = 'Corporate';\nelse throw new Error('Choose a configured booking category from the live CRM menu.');\n}\nif (category === 'Wedding Package') category = 'Wedding';\nif (category === 'A la carte / Restaurant Reservation') category = '\\u00c0 la carte / Restaurant Reservation';\n\nconst date = String(order.date || '').slice(0, 10);\nconst parsedDate = new Date(date + 'T00:00:00.000Z');\nif (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== date) throw new Error('Check-in date must be a valid YYYY-MM-DD date.');\nconst persons = Number(order.persons);\nif (!Number.isInteger(persons) || persons < 1) throw new Error('Guest count must be a positive whole number.');\nif (category === 'Rooms') {\n  const checkOutDate = String(order.checkOutDate || '').slice(0, 10);\n  const parsedCheckOut = new Date(checkOutDate + 'T00:00:00.000Z');\n  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(checkOutDate) || Number.isNaN(parsedCheckOut.getTime()) || parsedCheckOut.toISOString().slice(0, 10) !== checkOutDate || checkOutDate <= date) throw new Error('Room check-out must be a valid date after check-in.');\n  if (!/^[a-f0-9]{24}$/i.test(String(order.roomTypeId || ''))) throw new Error('Choose a configured room type from the live CRM room list.');\n  const rooms = Number(order.numberOfRooms || 1);\n  if (!Number.isInteger(rooms) || rooms < 1 || rooms > 100) throw new Error('Room count must be a whole number from 1 to 100.');\n  const query = toQuery({ restaurantId: 'restaurant-1', checkInDate: date, checkOutDate, roomTypeId: String(order.roomTypeId), rooms: String(rooms), guests: String(persons) });\n  return [{ json: { ...booking, availabilityUrl: 'https://magenta-yak-337378.hostingersite.com/api/rooms/availability/check?' + query } }];\n}\nconst timeMatch = String(order.time || '').trim().match(/^(\\d{1,2})(?::(\\d{2}))?\\s*(AM|PM)?/i);\nif (!timeMatch) throw new Error('Booking time must be a valid time such as 7:00 PM.');\nlet hour = Number(timeMatch[1]);\nconst minute = Number(timeMatch[2] || 0);\nif (minute > 59 || hour > 23 || (timeMatch[3] && (hour < 1 || hour > 12))) throw new Error('Booking time is invalid.');\nif (timeMatch[3]) hour = hour % 12 + (timeMatch[3].toUpperCase() === 'PM' ? 12 : 0);\nconst time = ('0' + hour).slice(-2) + ':' + ('0' + minute).slice(-2);\nif (category === 'Corporate') return [{ json: { ...booking, availabilityNotRequired: true } }];\nconst query = toQuery({ restaurantId: 'restaurant-1', date, time, persons: String(persons), category });\nreturn [{ json: { ...booking, availabilityUrl: 'https://magenta-yak-337378.hostingersite.com/api/slots/availability?' + query } }];"
+        "jsCode": "const booking = $input.first().json;\nconst toQuery = (o) => Object.keys(o).map((k) => encodeURIComponent(k) + '=' + encodeURIComponent(o[k])).join('&');\nconst order = booking.order || {};\nconst packageName = String(order.package || '').trim();\nlet category = String(order.category || '').trim();\nif (!category) {\nif (/hi[\\s-]?tea|hitea/i.test(packageName)) category = 'Hi-Tea Buffet';\nelse if (/dinner|buffet/i.test(packageName)) category = 'Dinner Buffet';\nelse if (/pool|gym|swim/i.test(packageName)) category = 'Pool/Gym';\nelse if (/wedding|shaadi|shadi|nikah|walima|mehndi/i.test(packageName)) category = 'Wedding';\nelse if (/room|accommodation|suite/i.test(packageName)) category = 'Rooms';\nelse if (/movie\\s*night|auditorium/i.test(packageName)) category = 'Auditorium / Movie Night + Hi-Tea';\nelse if (/a\\s*la\\s*carte|alacarte|restaurant|table/i.test(packageName)) category = '\\u00c0 la carte / Restaurant Reservation';\nelse if (/corporate|conference|meeting/i.test(packageName)) category = 'Corporate';\nelse throw new Error('Choose a configured booking category from the live CRM menu.');\n}\nif (category === 'Wedding Package') category = 'Wedding';\nif (category === 'A la carte / Restaurant Reservation') category = '\\u00c0 la carte / Restaurant Reservation';\n\nconst date = String(order.date || '').slice(0, 10);\nconst parsedDate = new Date(date + 'T00:00:00.000Z');\nif (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== date) throw new Error('Check-in date must be a valid YYYY-MM-DD date.');\nconst persons = Number(order.persons);\nif (!Number.isInteger(persons) || persons < 1) throw new Error('Guest count must be a positive whole number.');\nif (category === 'Rooms') {\n  const checkOutDate = String(order.checkOutDate || '').slice(0, 10);\n  const parsedCheckOut = new Date(checkOutDate + 'T00:00:00.000Z');\n  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(checkOutDate) || Number.isNaN(parsedCheckOut.getTime()) || parsedCheckOut.toISOString().slice(0, 10) !== checkOutDate || checkOutDate <= date) throw new Error('Room check-out must be a valid date after check-in.');\n  if (!/^[a-f0-9]{24}$/i.test(String(order.roomTypeId || ''))) throw new Error('Choose a configured room type from the live CRM room list.');\n  const rooms = Number(order.numberOfRooms || 1);\n  if (!Number.isInteger(rooms) || rooms < 1 || rooms > 100) throw new Error('Room count must be a whole number from 1 to 100.');\n  const query = toQuery({ restaurantId: 'restaurant-1', checkInDate: date, checkOutDate, roomTypeId: String(order.roomTypeId), rooms: String(rooms), guests: String(persons) });\n  return [{ json: { ...booking, availabilityUrl: 'https://api.upsellerai.com/api/rooms/availability/check?' + query } }];\n}\nconst timeMatch = String(order.time || '').trim().match(/^(\\d{1,2})(?::(\\d{2}))?\\s*(AM|PM)?/i);\nif (!timeMatch) throw new Error('Booking time must be a valid time such as 7:00 PM.');\nlet hour = Number(timeMatch[1]);\nconst minute = Number(timeMatch[2] || 0);\nif (minute > 59 || hour > 23 || (timeMatch[3] && (hour < 1 || hour > 12))) throw new Error('Booking time is invalid.');\nif (timeMatch[3]) hour = hour % 12 + (timeMatch[3].toUpperCase() === 'PM' ? 12 : 0);\nconst time = ('0' + hour).slice(-2) + ':' + ('0' + minute).slice(-2);\nif (category === 'Corporate') return [{ json: { ...booking, availabilityNotRequired: true } }];\nconst query = toQuery({ restaurantId: 'restaurant-1', date, time, persons: String(persons), category });\nreturn [{ json: { ...booking, availabilityUrl: 'https://api.upsellerai.com/api/slots/availability?' + query } }];"
       },
       "id": "f0d410ca-0271-49d1-a29e-e0ad5bcf65df",
       "name": "Prepare availability check",
@@ -2064,7 +2064,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://magenta-yak-337378.hostingersite.com/api/bookings/from-whatsapp",
+        "url": "https://api.upsellerai.com/api/bookings/from-whatsapp",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
@@ -2199,7 +2199,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://magenta-yak-337378.hostingersite.com/api/chats/whatsapp",
+        "url": "https://api.upsellerai.com/api/chats/whatsapp",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
@@ -2233,7 +2233,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://magenta-yak-337378.hostingersite.com/api/agent-requests/from-whatsapp",
+        "url": "https://api.upsellerai.com/api/agent-requests/from-whatsapp",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
@@ -2292,7 +2292,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://magenta-yak-337378.hostingersite.com/api/chats/whatsapp",
+        "url": "https://api.upsellerai.com/api/chats/whatsapp",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ { fromNumber: $('Final customer message').first().json.fromNumber, customerMessage: $('Final customer message').first().json.userMessage || '', botReply: String($node[\"Reply: team will share payment details\"].parameter.textBody || ''), restaurantId: 'restaurant-1' } }}",
@@ -2319,7 +2319,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://magenta-yak-337378.hostingersite.com/api/agent-requests/from-whatsapp",
+        "url": "https://api.upsellerai.com/api/agent-requests/from-whatsapp",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
@@ -2378,7 +2378,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://magenta-yak-337378.hostingersite.com/api/chats/whatsapp",
+        "url": "https://api.upsellerai.com/api/chats/whatsapp",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ { fromNumber: $('Final customer message').first().json.fromNumber, customerMessage: $('Final customer message').first().json.userMessage || '', botReply: String($node[\"Reply: team will confirm booking\"].parameter.textBody || ''), restaurantId: 'restaurant-1' } }}",
@@ -2598,7 +2598,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://magenta-yak-337378.hostingersite.com/api/chats/whatsapp",
+        "url": "https://api.upsellerai.com/api/chats/whatsapp",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ (() => {\nconst menus = Array.isArray($('Load menus and prices').first().json.data) ? $('Load menus and prices').first().json.data : [];\nconst menu = menus.find((item) => item.category === $json.category && item.isActive !== false);\nconst media = menu?.media || {};\nconst isRoomCategory = $json.category === 'Rooms';\nconst isHttpsUrl = (url) => typeof url === 'string' && url.toLowerCase().startsWith('https://');\nconst imageUrls = Array.isArray(media.imageUrls) ? media.imageUrls : [];\nconst imageOrders = Array.isArray(media.imageOrder) ? media.imageOrder : [];\nconst menuImages = imageUrls.map((url, index) => {\n  const configuredOrder = Number(imageOrders[index]);\n  return { type: 'image', url, index, order: Number.isInteger(configuredOrder) && configuredOrder > 0 ? configuredOrder : index + 1, caption: menu?.captionAfterImage || '' };\n}).sort((left, right) => left.order - right.order || left.index - right.index);\nconst serviceMediaAssets = menu ? [\n  ...menuImages,\n  ...(Array.isArray(media.pdfUrls) ? media.pdfUrls.map((url) => ({ type: 'document', url })) : []),\n  ...(isHttpsUrl(media.videoUrl) ? [{ type: 'video', url: media.videoUrl }] : []),\n  ...(isHttpsUrl(media.voiceNoteUrl) ? [{ type: 'audio', url: media.voiceNoteUrl }] : []),\n] : [];\nconst offerAssets = Array.isArray(menu?.activeOffers) ? menu.activeOffers.flatMap((offer) => {\n  const caption = [offer.title, offer.discountText].filter(Boolean).join(' - ');\n  return [\n    ...(isHttpsUrl(offer.imageUrl) ? [{ type: 'image', url: offer.imageUrl, caption }] : []),\n    ...(isHttpsUrl(offer.voiceNoteUrl) ? [{ type: 'audio', url: offer.voiceNoteUrl }] : []),\n  ];\n}) : [];\nconst menuAssets = [...serviceMediaAssets, ...offerAssets];\nconst roomTypes = Array.isArray($('Load room types').first().json.data) ? $('Load room types').first().json.data.filter((room) => room && room.isActive !== false) : [];\nconst roomAssets = isRoomCategory ? roomTypes.flatMap((room) => {\n  const urls = Array.isArray(room.imageUrls) ? room.imageUrls.filter(isHttpsUrl) : [];\n  const caption = [String(room.name || '').trim(), 'Rs ' + Number(room.baseRate || 0).toLocaleString('en-PK') + ' + Tax per room / night', String(room.description || '').trim(), Array.isArray(room.amenities) && room.amenities.length ? 'Includes: ' + room.amenities.join(', ') : ''].filter(Boolean).join('\\n').slice(0, 1000);\n  const selectedUrls = $json.sendAllRoomImages === true ? urls : urls.slice(0, 1);\n  return selectedUrls.map((url, index) => ({ type: 'image', url, caption: index === 0 ? caption : '' }));\n}) : [];\nconst selectedRoomAssets = roomAssets;\nconst mediaMode = $json.mediaMode || 'all';\nconst requestedTypes = Array.isArray($json.requestedMediaTypes) ? $json.requestedMediaTypes : [];\nconst items = mediaMode === 'offers'\n  ? offerAssets\n  : mediaMode === 'types'\n    ? [...serviceMediaAssets, ...selectedRoomAssets].filter((asset) => requestedTypes.includes(asset.type))\n    : [...menuAssets, ...selectedRoomAssets];\nreturn { fromNumber: $json.fromNumber, customerMessage: $('Final customer message').first().json.userMessage || '', botReply: $json.output || '', botMedia: items.filter((asset) => isHttpsUrl(asset.url)).map(({ type, url, caption }) => ({ type, url, caption })), restaurantId: 'restaurant-1' };\n})() }}",
@@ -2706,7 +2706,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://magenta-yak-337378.hostingersite.com/api/reminders/from-whatsapp",
+        "url": "https://api.upsellerai.com/api/reminders/from-whatsapp",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
@@ -2814,7 +2814,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://magenta-yak-337378.hostingersite.com/api/chats/whatsapp",
+        "url": "https://api.upsellerai.com/api/chats/whatsapp",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ (() => { const settings = $('Evaluate dynamic handoff rules').first().json || {}; const raw = String($('Check AI reply (safety)').first().json.output || ''); const marker = raw.includes('***HUMAN_HANDOFF***'); const unavailableRequest = settings.success === true && settings.matched === true && settings.humanHandoffAvailable === false; const fallback = settings.supportUnavailableMessage || 'Our human support team is currently unavailable. I can still help you here.'; const ctx = $('Load customer bookings and payments').first().json.data || {}; const records = [...(ctx.bookings || []), ...(ctx.eventBookings || [])]; const active = records.filter((booking) => ['pending', 'pending_payment_verification', 'cs_verification', 'advance_payment', 'agreement'].includes(String(booking.status || booking.stage || '').toLowerCase())); const proofOnFile = active.some((booking) => booking.paymentProofOnFile === true); const claimsProof = /(?:proof|screenshot|screen\\s*shot|receipt|رسید|اسکرین\\s*شاٹ|ثبوت).{0,45}(?:mil\\s*(?:gaya|gayi|gya|gyi)|aa\\s*gaya|a\\s*gaya|received|receive\\s*ho|گیا|گئی|موصول|آ\\s*گیا|مل\\s*گیا|team.{0,20}verif)/i.test(raw); const source = String($('Final customer message').first().json.userMessage || ''); const isUrdu = [...source].some((character) => { const code = character.codePointAt(0); return code >= 1536 && code <= 1791; }); const isRoman = /\\b(hai|ha|hain|aap|apka|apki|mujhe|mila|gaya|bhej|screen\\s*shot)\\b/i.test(source); const proofFallback = isUrdu ? 'آپ کا ادائیگی کا اسکرین شاٹ ابھی بکنگ کے ساتھ موصول نہیں ہوا۔ براہِ کرم اسے دوبارہ یہیں بھیجیں تاکہ ہماری ٹیم تصدیق کر سکے۔' : isRoman ? 'Aapka payment screenshot abhi booking ke sath receive nahi hua. Meherbani karke screenshot dobara yahin bhej dein taake hamari team verify kar sake.' : 'I cannot see a payment screenshot linked to your booking yet. Please resend it here so our team can verify it.'; const reply = unavailableRequest || (marker && settings.humanHandoffAvailable === false) ? fallback : claimsProof && !proofOnFile ? proofFallback : raw; return { customerId: $('Final customer message').first().json.fromNumber, customerMessage: $('Final customer message').first().json.userMessage || '', botReply: reply.replace(/\\s*\\*\\*\\*HUMAN_HANDOFF\\*\\*\\*\\s*/g, '').replace(/\\s*\\[\\[STAFF_INFO_NEEDED\\]\\]\\s*/g, '').trim(), fromNumber: $('Final customer message').first().json.fromNumber, phone: $('Final customer message').first().json.fromNumber, direction: 'bot', source: 'whatsapp', restaurantId: 'restaurant-1' }; })() }}",
@@ -2899,7 +2899,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://magenta-yak-337378.hostingersite.com/api/agent-requests/information-needed",
+        "url": "https://api.upsellerai.com/api/agent-requests/information-needed",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
@@ -2933,7 +2933,7 @@
     },
     {
       "parameters": {
-        "url": "https://magenta-yak-337378.hostingersite.com/api/settings/hotel-info/public?restaurantId=restaurant-1",
+        "url": "https://api.upsellerai.com/api/settings/hotel-info/public?restaurantId=restaurant-1",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "options": {
@@ -3035,7 +3035,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://magenta-yak-337378.hostingersite.com/api/chats/whatsapp",
+        "url": "https://api.upsellerai.com/api/chats/whatsapp",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ { customerId: $('Final customer message').first().json.fromNumber, customerMessage: $('Final customer message').first().json.userMessage || '', botReply: $json.childPolicyReply, fromNumber: $('Final customer message').first().json.fromNumber, phone: $('Final customer message').first().json.fromNumber, direction: 'bot', source: 'whatsapp', restaurantId: 'restaurant-1' } }}",

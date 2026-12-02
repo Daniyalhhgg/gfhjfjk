@@ -32,4 +32,4 @@ flowchart LR
 - [Backend setup](./BACKEND_ENV_SETUP.md) — private backend environment settings.
 - [WhatsApp workflow](./n8n-workflows/restaurant-whatsapp-ai-bot.json) — import this workflow into n8n.
 
-The backend URL currently configured in the app and workflow is `https://magenta-yak-337378.hostingersite.com`. MongoDB, Redis, and n8n hosting providers are not specified in the project configuration, so they are shown by service name.
+The backend URL currently configured in the app and workflow is `https://api.upsellerai.com`. MongoDB, Redis, and n8n hosting providers are not specified in the project configuration, so they are shown by service name.

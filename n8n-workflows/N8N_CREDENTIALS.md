@@ -31,7 +31,7 @@ The workflow uses it in the `x-api-key` header when it requests CRM data. Restar
 Before testing, confirm:
 
 - The WhatsApp **Phone Number ID** in the workflow belongs to the WhatsApp Business number connected to your WhatsApp credentials.
-- The CRM request nodes use the correct deployed CRM backend URL. This workflow currently points to `https://magenta-yak-337378.hostingersite.com`.
+- The CRM request nodes use the correct deployed CRM backend URL. This workflow currently points to `https://api.upsellerai.com`.
 - The CRM backend is running and has the matching `N8N_API_KEY`. See [`../BACKEND_ENV_SETUP.md`](../BACKEND_ENV_SETUP.md) for backend setup.
 
 ## 4. Test before activation

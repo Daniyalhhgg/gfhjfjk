@@ -9,17 +9,23 @@ exports.uploadMenuMedia = async (req, res) => {
   if (!isPdf && !["image", "video", "audio"].some((type) => req.file.mimetype.startsWith(`${type}/`))) {
     return res.status(400).json({ success: false, message: "Only image, video, audio, and PDF files are allowed" });
   }
+  const isAudio = req.file.mimetype.startsWith("audio/");
   try {
     cloudinary.config({
       cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
       api_key: process.env.CLOUDINARY_API_KEY,
       api_secret: process.env.CLOUDINARY_API_SECRET,
     });
-    const resourceType = req.file.mimetype.startsWith("image/") ? "image" : req.file.mimetype.startsWith("video/") ? "video" : "raw";
+    const resourceType = req.file.mimetype.startsWith("image/")
+      ? "image"
+      : req.file.mimetype.startsWith("video/") || isAudio
+        ? "video"
+        : "raw";
     const result = await new Promise((resolve, reject) => {
       const stream = cloudinary.uploader.upload_stream({
         resource_type: resourceType,
         folder: "hotel-crm/menus",
+        ...(isAudio ? { format: "mp3" } : {}),
         ...(isPdf ? { use_filename: true, unique_filename: true, filename_override: req.file.originalname } : {}),
       }, (error, uploaded) => {
         if (error) reject(error);

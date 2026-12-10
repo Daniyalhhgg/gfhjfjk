@@ -327,9 +327,6 @@ exports.saveChildPolicy = async (req, res) => {
 
 exports.getPublicMenus = async (req, res) => {
   try {
-    if (process.env.N8N_API_KEY && req.get("x-api-key") !== process.env.N8N_API_KEY) {
-      return res.status(401).json({ success: false, message: "Invalid API key" });
-    }
     const { restaurantId = "restaurant-1", category } = req.query;
     if (category && !MENU_CATEGORIES.includes(category)) return res.status(400).json({ success: false, message: "Invalid menu category" });
     const query = { restaurantId };

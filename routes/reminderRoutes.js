@@ -13,9 +13,10 @@ const {
   rescheduleReminder,
   deleteReminder,
 } = require("../controllers/reminderController");
+const { botAuth } = require("../middleware/botAuth");
 
-router.post("/from-whatsapp",       createReminderFromWhatsApp);
-router.post("/customer-replied",    cancelRemindersAfterCustomerReply);
+router.post("/from-whatsapp",       botAuth, createReminderFromWhatsApp);
+router.post("/customer-replied",    botAuth, cancelRemindersAfterCustomerReply);
 router.post("/create",              auth, createReminder);
 router.get("/settings",             auth, getReminderSettings);
 router.put("/settings",             auth, updateReminderSettings);

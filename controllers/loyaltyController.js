@@ -13,9 +13,6 @@ const ordinal = (number) => {
 
 exports.getLoyalty = async (req, res) => {
   try {
-    if (process.env.N8N_API_KEY && req.get("x-api-key") !== process.env.N8N_API_KEY) {
-      return res.status(401).json({ success: false, message: "Invalid API key" });
-    }
     const phone = normalizePhone(req.params.phone);
     const restaurantId = req.query.restaurantId || "restaurant-1";
     const category = req.query.category;

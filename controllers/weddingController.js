@@ -126,13 +126,6 @@ const handoffReply = (language) => ({
   roman: "Main aapki wedding enquiry mein madad ke liye customer service team se rabta karwa raha/rahi hoon. Meherbani karke thora intezar karein.",
   ur: "میں آپ کی ویڈنگ انکوائری میں مدد کے لیے کسٹمر سروس ٹیم سے رابطہ کروا رہا/رہی ہوں۔ براہِ کرم تھوڑا انتظار کریں۔",
 }[language] || "I’ll connect you with our customer service team to help with your wedding enquiry. Please wait a moment.");
-const requireApiKey = (req, res) => {
-  if (process.env.N8N_API_KEY && req.get("x-api-key") !== process.env.N8N_API_KEY) {
-    res.status(401).json({ success: false, message: "Invalid API key" });
-    return false;
-  }
-  return true;
-};
 const restaurantFor = (req) => req.admin?.restaurantId || req.body?.restaurantId || req.query?.restaurantId || RESTAURANT_ID;
 const populatedBooking = (query) => query.populate("hallId", "name capacity rentalPrice");
 const notifyNewWeddingEnquiry = (req, booking) => publishDashboardNotification(req, {
@@ -200,7 +193,6 @@ async function getDateRows(restaurantId, date) {
 
 exports.getHalls = async (req, res) => {
   try {
-    if (!req.admin && !requireApiKey(req, res)) return;
     const halls = await WeddingHall.find({ restaurantId: restaurantFor(req), venueType: "wedding_hall", ...(req.query.includeInactive === "true" ? {} : { isActive: true }) }).sort({ name: 1 }).lean();
     res.json({ success: true, data: halls });
   } catch (error) {
@@ -262,7 +254,6 @@ exports.getHallMonth = async (req, res) => {
 
 exports.checkHallAvailability = async (req, res) => {
   try {
-    if (!req.admin && !requireApiKey(req, res)) return;
     const params = req.method === "GET" ? req.query : req.body;
     const date = dayDate(String(params.date || ""));
     if (!date) return res.status(400).json({ success: false, message: "date must be a valid YYYY-MM-DD date." });
@@ -281,7 +272,6 @@ exports.checkHallAvailability = async (req, res) => {
 
 exports.suggestHallDates = async (req, res) => {
   try {
-    if (!req.admin && !requireApiKey(req, res)) return;
     const fromDate = dayDate(String(req.query.fromDate || ""));
     const hallId = req.query.hallId || "";
     const guests = Math.max(0, Number(req.query.guests) || 0);
@@ -344,7 +334,6 @@ exports.updateHallDate = async (req, res) => {
 
 exports.startEnquiry = async (req, res) => {
   try {
-    if (!requireApiKey(req, res)) return;
     const customerPhone = String(req.body.customerPhone || "").trim();
     if (!customerPhone) return res.status(400).json({ success: false, message: "customerPhone is required." });
     const restaurantId = restaurantFor(req);
@@ -373,7 +362,6 @@ exports.startEnquiry = async (req, res) => {
 
 exports.saveEnquiryAnswer = async (req, res) => {
   try {
-    if (!requireApiKey(req, res)) return;
     const { customerPhone, answer } = req.body;
     const questionIndex = Number(req.body.questionIndex);
     if (!String(customerPhone || "").trim() || typeof answer !== "string" || !answer.trim() || !Number.isInteger(questionIndex) || questionIndex < 0 || questionIndex >= QUESTIONS.length) {
@@ -556,7 +544,6 @@ function weddingPaymentRequestMessage(booking, payment, language) {
 
 exports.handleEnquiryMessage = async (req, res) => {
   try {
-    if (!requireApiKey(req, res)) return;
     const customerPhone = String(req.body.customerPhone || "").trim();
     const message = String(req.body.message || "").trim();
     if (!customerPhone || !message) return res.status(400).json({ success: false, message: "customerPhone and message are required." });
@@ -891,7 +878,6 @@ exports.handleEnquiryMessage = async (req, res) => {
 
 exports.checkEnquiryHalls = async (req, res) => {
   try {
-    if (!requireApiKey(req, res)) return;
     const params = req.method === "GET" ? req.query : req.body;
     const date = dayDate(String(params.date || ""));
     if (!date) return res.status(400).json({ success: false, message: "date must be a valid YYYY-MM-DD date." });

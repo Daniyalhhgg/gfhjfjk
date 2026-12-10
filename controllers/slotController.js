@@ -27,9 +27,6 @@ exports.getAvailability = async (req, res) => {
   try {
     const { date, time, persons, category = "Hi-Tea Buffet" } = req.query;
     const restaurantId = req.admin?.restaurantId || req.query.restaurantId || "restaurant-1";
-    if (!req.admin && process.env.N8N_API_KEY && req.get("x-api-key") !== process.env.N8N_API_KEY) {
-      return res.status(401).json({ success: false, message: "Invalid API key" });
-    }
     if (!CATEGORIES.includes(category)) return res.status(400).json({ success: false, message: `Invalid category. Must be one of: ${CATEGORIES.join(", ")}` });
     const data = await checkAvailability({ restaurantId, date, time, persons, category });
     res.json({ success: true, ...data });
@@ -42,9 +39,6 @@ exports.getDateAvailability = async (req, res) => {
   try {
     const { date, persons, category = "Hi-Tea Buffet" } = req.query;
     const restaurantId = req.admin?.restaurantId || req.query.restaurantId || "restaurant-1";
-    if (!req.admin && process.env.N8N_API_KEY && req.get("x-api-key") !== process.env.N8N_API_KEY) {
-      return res.status(401).json({ success: false, message: "Invalid API key" });
-    }
     if (!CATEGORIES.includes(category)) {
       return res.status(400).json({ success: false, message: `Invalid category. Must be one of: ${CATEGORIES.join(", ")}` });
     }
@@ -66,9 +60,6 @@ exports.getDateAvailability = async (req, res) => {
 
 exports.getHiTeaSchedule = async (req, res) => {
   try {
-    if (!req.admin && process.env.N8N_API_KEY && req.get("x-api-key") !== process.env.N8N_API_KEY) {
-      return res.status(401).json({ success: false, message: "Invalid API key" });
-    }
     const from = req.query.from || nowParts().date;
     const start = dateObject(from);
     const days = Number(req.query.days || 7);
@@ -416,16 +407,13 @@ exports.getPublicSlots = async (req, res) => {
  * GET /api/slots/availability/upcoming
  * A compact, ready-to-read summary of the next days for the WhatsApp AI, so it can tell a customer
  * "that day is available / limited / full" BEFORE collecting booking details.
- * Protected by x-api-key like the other bot endpoints.
+ * Protected by the bot key middleware (see routes/slotRoutes.js).
  */
 const UPCOMING_CATEGORIES = ["Hi-Tea Buffet", "Dinner Buffet", "Pool/Gym", "Wedding", "Auditorium / Movie Night + Hi-Tea", "D'Fusion Revolving Restaurant: A La Carte Menu", "À la carte / Restaurant Reservation"];
 const upcomingCache = new Map();
 
 exports.getUpcomingAvailability = async (req, res) => {
   try {
-    if (process.env.N8N_API_KEY && req.get("x-api-key") !== process.env.N8N_API_KEY) {
-      return res.status(401).json({ success: false, message: "Invalid API key" });
-    }
     const restaurantId = String(req.query.restaurantId || "restaurant-1").trim();
     const days = Math.min(Math.max(parseInt(req.query.days, 10) || 14, 1), 31);
     const cacheKey = `${restaurantId}:${days}`;

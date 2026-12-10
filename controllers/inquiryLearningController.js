@@ -4,19 +4,6 @@ const Chat = require("../models/Chat");
 
 const MAX_PUBLIC_ITEMS = 200;
 
-const requireN8nApiKey = (req, res) => {
-  const expected = process.env.N8N_API_KEY;
-  if (!expected) {
-    res.status(503).json({ success: false, message: "Inquiry learning API is not configured: N8N_API_KEY is required." });
-    return false;
-  }
-  if (req.get("x-api-key") !== expected) {
-    res.status(401).json({ success: false, message: "Invalid API key." });
-    return false;
-  }
-  return true;
-};
-
 const validateLearning = (body) => {
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return "Request body must be a JSON object.";
@@ -125,7 +112,6 @@ exports.deleteLearningItem = async (req, res) => {
 
 exports.getPublicLearningItems = async (req, res) => {
   try {
-    if (!requireN8nApiKey(req, res)) return;
     const restaurantId = String(req.query.restaurantId || "restaurant-1").trim();
     if (!restaurantId || restaurantId.length > 100) {
       return res.status(400).json({ success: false, message: "A valid restaurantId is required." });

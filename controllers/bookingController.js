@@ -438,13 +438,6 @@ const csDeclineCaption = (booking, reason) => [
   "",
   "Details are already saved. Open Customer Details in CRM to handle this customer.",
 ].join("\n");
-const requireN8nKey = (req, res) => {
-  if (process.env.N8N_API_KEY && req.get("x-api-key") !== process.env.N8N_API_KEY) {
-    res.status(401).json({ success: false, message: "Invalid API key" });
-    return false;
-  }
-  return true;
-};
 const matchPhone = (stored, phone) => digitsOnly(stored).slice(-10) === digitsOnly(phone).slice(-10) && digitsOnly(phone).length >= 7;
 
 async function confirmAndNotify(req, booking) {
@@ -775,9 +768,6 @@ exports.getBookingById = async (req, res) => {
 // ======================
 exports.createBookingFromWhatsApp = async (req, res) => {
   try {
-    if (process.env.N8N_API_KEY && req.get("x-api-key") !== process.env.N8N_API_KEY) {
-      return res.status(401).json({ success: false, message: "Invalid API key" });
-    }
     const { bookingData, fromNumber, restaurantId = "restaurant-1" } = req.body;
 
     if (!bookingData || !fromNumber) {
@@ -1187,9 +1177,6 @@ exports.updateBooking = async (req, res) => {
 
 exports.capturePaymentScreenshot = async (req, res) => {
   try {
-    if (process.env.N8N_API_KEY && req.get("x-api-key") !== process.env.N8N_API_KEY) {
-      return res.status(401).json({ success: false, message: "Invalid API key" });
-    }
     const { url, mediaId, customerPhone, caption = "", restaurantId = "restaurant-1" } = req.body;
     const mediaType = String(req.body.mediaType || "image").toLowerCase();
     const saveOnly = req.body.saveOnly === true;
@@ -1631,7 +1618,6 @@ const findLatestForPhone = async (restaurantId, phone, extra = {}) => {
 
 exports.confirmPaymentProof = async (req, res) => {
   try {
-    if (!requireN8nKey(req, res)) return;
     const restaurantId = String(req.body.restaurantId || "restaurant-1").trim();
     const phone = digitsOnly(req.body.customerPhone || req.body.fromNumber);
     const language = detectLanguage(req.body.message, req.body.customerLanguage || "en");
@@ -1700,7 +1686,6 @@ exports.confirmPaymentProof = async (req, res) => {
 
 exports.declineAdvancePayment = async (req, res) => {
   try {
-    if (!requireN8nKey(req, res)) return;
     const restaurantId = String(req.body.restaurantId || "restaurant-1").trim();
     const phone = digitsOnly(req.body.customerPhone || req.body.fromNumber);
     const policy = await getBookingPaymentPolicy(restaurantId);
@@ -1772,7 +1757,6 @@ exports.declineAdvancePayment = async (req, res) => {
 
 exports.getCustomerBookingContext = async (req, res) => {
   try {
-    if (!requireN8nKey(req, res)) return;
     const restaurantId = String(req.query.restaurantId || "restaurant-1").trim();
     const phone = digitsOnly(req.query.phone || req.query.customerPhone);
     if (phone.length < 7) return res.status(400).json({ success: false, message: "A valid phone is required" });

@@ -65,9 +65,6 @@ exports.saveHotelInfo = async (req, res) => {
 
 exports.getPublicHotelInfo = async (req, res) => {
   try {
-    const expected = process.env.N8N_API_KEY;
-    if (!expected) return res.status(503).json({ success: false, message: "Hotel information API is not configured." });
-    if (req.get("x-api-key") !== expected) return res.status(401).json({ success: false, message: "Invalid API key." });
     const restaurantId = String(req.query.restaurantId || DEFAULT_RESTAURANT).trim();
     if (!restaurantId || restaurantId.length > 100) {
       return res.status(400).json({ success: false, message: "A valid restaurantId is required." });

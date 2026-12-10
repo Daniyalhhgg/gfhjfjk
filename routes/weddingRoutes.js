@@ -1,19 +1,20 @@
 const express = require("express");
 const auth = require("../middleware/auth");
 const controller = require("../controllers/weddingController");
+const { botOrAdminAuth } = require("../middleware/botAuth");
 
 const router = express.Router();
 
-router.get("/questions", controller.getQuestions);
-router.post("/enquiries/start", controller.startEnquiry);
-router.post("/enquiries/answer", controller.saveEnquiryAnswer);
-router.post("/enquiries/flow", controller.handleEnquiryMessage);
-router.get("/enquiries/availability", controller.checkEnquiryHalls);
+router.get("/questions", botOrAdminAuth, controller.getQuestions);
+router.post("/enquiries/start", botOrAdminAuth, controller.startEnquiry);
+router.post("/enquiries/answer", botOrAdminAuth, controller.saveEnquiryAnswer);
+router.post("/enquiries/flow", botOrAdminAuth, controller.handleEnquiryMessage);
+router.get("/enquiries/availability", botOrAdminAuth, controller.checkEnquiryHalls);
 
-router.get("/halls/public", controller.getHalls);
-router.get("/availability/public", controller.checkHallAvailability);
-router.get("/availability/suggest", controller.suggestHallDates);
-router.post("/availability/check", controller.checkHallAvailability);
+router.get("/halls/public", botOrAdminAuth, controller.getHalls);
+router.get("/availability/public", botOrAdminAuth, controller.checkHallAvailability);
+router.get("/availability/suggest", botOrAdminAuth, controller.suggestHallDates);
+router.post("/availability/check", botOrAdminAuth, controller.checkHallAvailability);
 
 router.get("/stages", auth, controller.getStages);
 router.get("/payment-instructions", auth, controller.getPaymentInstructions);

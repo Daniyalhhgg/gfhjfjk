@@ -28,9 +28,6 @@ exports.getServiceClosures = async (req, res) => {
 
 exports.getPublicServiceClosures = async (req, res) => {
   try {
-    if (process.env.N8N_API_KEY && req.get("x-api-key") !== process.env.N8N_API_KEY) {
-      return res.status(401).json({ success: false, message: "Invalid API key" });
-    }
     const restaurantId = String(req.query.restaurantId || "").trim();
     if (!restaurantId) return res.status(400).json({ success: false, message: "restaurantId is required" });
 

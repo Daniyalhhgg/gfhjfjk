@@ -46,13 +46,6 @@ const dayDate = (value) => {
 };
 const dateKey = (value) => new Date(value).toISOString().slice(0, 10);
 const restaurantFor = (req) => req.admin?.restaurantId || req.body?.restaurantId || req.query?.restaurantId || RESTAURANT_ID;
-const requireApiKey = (req, res) => {
-  if (process.env.N8N_API_KEY && req.get("x-api-key") !== process.env.N8N_API_KEY) {
-    res.status(401).json({ success: false, message: "Invalid API key" });
-    return false;
-  }
-  return true;
-};
 const populated = (query) => query.populate("hallId", "name capacity corporateRentalPrice setupOptions venueType");
 const notifyNewCorporateEnquiry = (req, booking) => publishDashboardNotification(req, {
   restaurantId: booking.restaurantId,
@@ -161,7 +154,6 @@ exports.getQuestions = (req, res) => res.json({
 
 exports.getVenues = async (req, res) => {
   try {
-    if (!req.admin && !requireApiKey(req, res)) return;
     const filter = req.query.group === "boardrooms" ? hallQuery("boardrooms") : hallQuery("corporate_halls");
     const venues = await WeddingHall.find({
       restaurantId: restaurantFor(req),
@@ -268,7 +260,6 @@ exports.updateHallDate = async (req, res) => {
 
 exports.checkAvailability = async (req, res) => {
   try {
-    if (!req.admin && !requireApiKey(req, res)) return;
     const params = req.method === "GET" ? req.query : req.body;
     const date = dayDate(String(params.date || ""));
     const guests = Math.max(0, Number(params.guests) || 0);
@@ -293,7 +284,6 @@ exports.checkAvailability = async (req, res) => {
 
 exports.suggestDates = async (req, res) => {
   try {
-    if (!req.admin && !requireApiKey(req, res)) return;
     const fromDate = dayDate(String(req.query.fromDate || ""));
     if (!fromDate) return res.status(400).json({ success: false, message: "fromDate must be a valid YYYY-MM-DD date." });
     const group = req.query.group === "boardrooms" ? "boardrooms" : "corporate_halls";
@@ -667,7 +657,6 @@ exports.reviewAiReply = async (req, res) => {
 
 exports.handleEnquiryFlow = async (req, res) => {
   try {
-    if (!requireApiKey(req, res)) return;
     const customerPhone = String(req.body.customerPhone || "").trim();
     const message = String(req.body.message || "").trim();
     if (!customerPhone || !message) return res.status(400).json({ success: false, message: "customerPhone and message are required." });

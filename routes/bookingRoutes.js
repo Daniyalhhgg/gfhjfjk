@@ -19,16 +19,17 @@ const {
 } = require("../controllers/bookingController");
 
 const auth = require("../middleware/auth");
+const { botAuth, botOrAdminAuth } = require("../middleware/botAuth");
 
 // ======================
 // PUBLIC ROUTES (no auth) — n8n hits this
 // ======================
-router.post("/from-whatsapp", createBookingFromWhatsApp);
-router.post("/payment-screenshot", capturePaymentScreenshot);
-router.post("/confirm-payment-proof", confirmPaymentProof);
-router.post("/decline-advance", declineAdvancePayment);
-router.get("/customer-context", getCustomerBookingContext);
-router.post("/:id/payment-screenshot", capturePaymentScreenshot);
+router.post("/from-whatsapp", botOrAdminAuth, createBookingFromWhatsApp);
+router.post("/payment-screenshot", botOrAdminAuth, capturePaymentScreenshot);
+router.post("/confirm-payment-proof", botAuth, confirmPaymentProof);
+router.post("/decline-advance", botAuth, declineAdvancePayment);
+router.get("/customer-context", botOrAdminAuth, getCustomerBookingContext);
+router.post("/:id/payment-screenshot", botOrAdminAuth, capturePaymentScreenshot);
 
 // ======================
 // PROTECTED ROUTES (auth required)

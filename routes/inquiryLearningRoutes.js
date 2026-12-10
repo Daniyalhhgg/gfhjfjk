@@ -1,10 +1,11 @@
 const express = require("express");
 const auth = require("../middleware/auth");
 const controller = require("../controllers/inquiryLearningController");
+const { botAuth } = require("../middleware/botAuth");
 
 const router = express.Router();
 
-router.get("/public", controller.getPublicLearningItems);
+router.get("/public", botAuth, controller.getPublicLearningItems);
 router.get("/", auth, controller.getLearningItems);
 router.post("/", auth, controller.createLearningItem);
 router.put("/:id", auth, controller.updateLearningItem);

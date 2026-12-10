@@ -1,15 +1,16 @@
 const express = require("express");
 const auth = require("../middleware/auth");
 const controller = require("../controllers/corporateController");
+const { botOrAdminAuth } = require("../middleware/botAuth");
 
 const router = express.Router();
 
-router.get("/questions", controller.getQuestions);
-router.post("/enquiries/flow", controller.handleEnquiryFlow);
-router.get("/venues/public", controller.getVenues);
-router.get("/availability/public", controller.checkAvailability);
-router.post("/availability/check", controller.checkAvailability);
-router.get("/availability/suggest", controller.suggestDates);
+router.get("/questions", botOrAdminAuth, controller.getQuestions);
+router.post("/enquiries/flow", botOrAdminAuth, controller.handleEnquiryFlow);
+router.get("/venues/public", botOrAdminAuth, controller.getVenues);
+router.get("/availability/public", botOrAdminAuth, controller.checkAvailability);
+router.post("/availability/check", botOrAdminAuth, controller.checkAvailability);
+router.get("/availability/suggest", botOrAdminAuth, controller.suggestDates);
 
 router.get("/stages", auth, controller.getStages);
 router.get("/venues", auth, controller.getVenues);

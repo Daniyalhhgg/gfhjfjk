@@ -4,14 +4,6 @@ const RoomType = require("../models/RoomType");
 const Booking = require("../models/Booking");
 const { getRoomAvailability, dateObject, dateKey, roomBooking } = require("../services/roomAvailabilityService");
 
-const requirePublicKey = (req, res) => {
-  if (!req.admin && process.env.N8N_API_KEY && req.get("x-api-key") !== process.env.N8N_API_KEY) {
-    res.status(401).json({ success: false, message: "Invalid API key" });
-    return false;
-  }
-  return true;
-};
-
 const validateType = (body) => {
   if (typeof body.name !== "string" || !body.name.trim() || body.name.trim().length > 100) return "Room type name is required (100 characters max).";
   if (!Number.isFinite(Number(body.baseRate)) || Number(body.baseRate) < 0) return "baseRate must be a non-negative number.";
@@ -24,7 +16,6 @@ const validateType = (body) => {
 
 exports.getRoomTypes = async (req, res) => {
   try {
-    if (!requirePublicKey(req, res)) return;
     const restaurantId = req.admin?.restaurantId || req.query.restaurantId || "restaurant-1";
     const query = { restaurantId };
     if (!req.query.includeInactive) query.isActive = true;
@@ -169,7 +160,6 @@ exports.updateRoomInventory = async (req, res) => {
 
 exports.checkAvailability = async (req, res) => {
   try {
-    if (!requirePublicKey(req, res)) return;
     const restaurantId = req.admin?.restaurantId || req.query.restaurantId || "restaurant-1";
     const request = {
       restaurantId,

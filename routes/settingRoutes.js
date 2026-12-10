@@ -21,12 +21,13 @@ const {
   saveBookingPaymentPolicy,
   getPublicBookingPaymentPolicy,
 } = require("../controllers/bookingPaymentPolicyController");
+const { botAuth } = require("../middleware/botAuth");
 
 const router = express.Router();
-router.get("/hotel-info/public", getPublicHotelInfo);
-router.get("/booking-payment-policy/public", getPublicBookingPaymentPolicy);
-router.get("/agent-prompt/public", getPublicAgentPrompt);
-router.get("/service-closures/status", getPublicServiceClosures);
+router.get("/hotel-info/public", botAuth, getPublicHotelInfo);
+router.get("/booking-payment-policy/public", botAuth, getPublicBookingPaymentPolicy);
+router.get("/agent-prompt/public", botAuth, getPublicAgentPrompt);
+router.get("/service-closures/status", botAuth, getPublicServiceClosures);
 router.get("/agent-prompt", auth, getAgentPrompt);
 router.put("/agent-prompt", auth, updateAgentPrompt);
 router.post("/agent-prompt/reset", auth, resetAgentPrompt);

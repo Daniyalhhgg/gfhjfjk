@@ -205,9 +205,6 @@ exports.saveWhatsappAlertNumbers = async (req, res) => {
 
 exports.evaluateHandoff = async (req, res) => {
   try {
-    if (!process.env.N8N_API_KEY || req.get("x-api-key") !== process.env.N8N_API_KEY) {
-      return res.status(401).json({ success: false, message: "Invalid API key" });
-    }
     const phone = String(req.body.phone || "").replace(/\D/g, "");
     const message = String(req.body.message || "").trim();
     if (phone.length < 7 || !message || message.length > 5000) {

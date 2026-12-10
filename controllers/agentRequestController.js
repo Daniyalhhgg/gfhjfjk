@@ -174,9 +174,6 @@ exports.trackCustomerMessage = trackCustomerMessage;
 // ---------------------------------------------------------------- n8n route
 exports.createFromWhatsApp = async (req, res) => {
   try {
-    if (process.env.N8N_API_KEY && req.get("x-api-key") !== process.env.N8N_API_KEY) {
-      return res.status(401).json({ success: false, message: "Invalid API key" });
-    }
     const phone = digitsOnly(req.body.phone || req.body.fromNumber);
     if (phone.length < 7) return res.status(400).json({ success: false, message: "A valid phone is required" });
     const result = await upsertAgentRequest({
@@ -226,9 +223,6 @@ exports.createFromWhatsApp = async (req, res) => {
 
 exports.createInformationNeededAlert = async (req, res) => {
   try {
-    if (!process.env.N8N_API_KEY || req.get("x-api-key") !== process.env.N8N_API_KEY) {
-      return res.status(401).json({ success: false, message: "Invalid API key" });
-    }
     const phone = digitsOnly(req.body.phone);
     const customerMessage = String(req.body.customerMessage || "").trim();
     const botReply = String(req.body.botReply || "").trim();

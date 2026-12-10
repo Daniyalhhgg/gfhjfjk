@@ -3,11 +3,12 @@ const multer = require("multer");
 const auth = require("../middleware/auth");
 const controller = require("../controllers/menuController");
 const { uploadMenuMedia } = require("../controllers/menuUploadController");
+const { botOrAdminAuth } = require("../middleware/botAuth");
 
 const router = express.Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024 } });
 
-router.get("/public", controller.getPublicMenus);
+router.get("/public", botOrAdminAuth, controller.getPublicMenus);
 router.post("/upload", auth, upload.single("file"), uploadMenuMedia);
 router.get("/", auth, controller.getMenus);
 router.post("/:category/offers", auth, controller.addOffer);

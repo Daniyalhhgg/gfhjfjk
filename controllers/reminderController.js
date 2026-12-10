@@ -179,9 +179,6 @@ async function createReminder(req, res) {
 }
 
 async function createReminderFromWhatsApp(req, res) {
-  const configuredKey = process.env.N8N_API_KEY;
-  if (!configuredKey) return res.status(503).json({ success: false, error: "N8N_API_KEY is not configured." });
-  if (req.get("x-api-key") !== configuredKey) return res.status(401).json({ success: false, error: "Invalid API key." });
 
   try {
     const { reminder, duplicate, delayMinutes } = await createScheduledReminder({
@@ -206,9 +203,6 @@ async function createReminderFromWhatsApp(req, res) {
 }
 
 async function cancelRemindersAfterCustomerReply(req, res) {
-  const configuredKey = process.env.N8N_API_KEY;
-  if (!configuredKey) return res.status(503).json({ success: false, error: "N8N_API_KEY is not configured." });
-  if (req.get("x-api-key") !== configuredKey) return res.status(401).json({ success: false, error: "Invalid API key." });
 
   try {
     const fromNumber = normalizedPhone(req.body.fromNumber);

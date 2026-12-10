@@ -1,11 +1,12 @@
 const express = require("express");
 const auth = require("../middleware/auth");
 const controller = require("../controllers/roomController");
+const { botOrAdminAuth } = require("../middleware/botAuth");
 
 const router = express.Router();
 
-router.get("/types/public", controller.getRoomTypes);
-router.get("/availability/check", controller.checkAvailability);
+router.get("/types/public", botOrAdminAuth, controller.getRoomTypes);
+router.get("/availability/check", botOrAdminAuth, controller.checkAvailability);
 router.get("/types", auth, controller.getRoomTypes);
 router.post("/types", auth, controller.createRoomType);
 router.put("/types/:id", auth, controller.updateRoomType);

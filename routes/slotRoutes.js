@@ -12,18 +12,19 @@ const {
   getPublicSlots,
   getUpcomingAvailability,
 } = require("../controllers/slotController");
+const { botOrAdminAuth } = require("../middleware/botAuth");
 
 // =============================================
 // PUBLIC (no auth) — WhatsApp bot / n8n uses this
 // =============================================
-router.get("/availability", getAvailability);
+router.get("/availability", botOrAdminAuth, getAvailability);
 router.get("/availability/admin", auth, getAvailability);
-router.get("/availability/date", getDateAvailability);
+router.get("/availability/date", botOrAdminAuth, getDateAvailability);
 router.get("/availability/date/admin", auth, getDateAvailability);
-router.get("/hitea-schedule", getHiTeaSchedule);
+router.get("/hitea-schedule", botOrAdminAuth, getHiTeaSchedule);
 router.get("/hitea-schedule/admin", auth, getHiTeaSchedule);
-router.get("/public", getPublicSlots);
-router.get("/availability/upcoming", getUpcomingAvailability);
+router.get("/public", botOrAdminAuth, getPublicSlots);
+router.get("/availability/upcoming", botOrAdminAuth, getUpcomingAvailability);
 
 // =============================================
 // PROTECTED — CRM manages category-specific calendars

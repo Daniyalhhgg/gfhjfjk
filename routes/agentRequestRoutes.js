@@ -2,13 +2,14 @@ const express = require("express");
 const auth = require("../middleware/auth");
 const controller = require("../controllers/agentRequestController");
 const supportSettings = require("../controllers/supportSettingsController");
+const { botAuth } = require("../middleware/botAuth");
 
 const router = express.Router();
 
-// n8n (x-api-key): the bot hands a customer over to a person.
-router.post("/from-whatsapp", controller.createFromWhatsApp);
-router.post("/information-needed", controller.createInformationNeededAlert);
-router.post("/evaluate", supportSettings.evaluateHandoff);
+// n8n (bot key): the bot hands a customer over to a person.
+router.post("/from-whatsapp", botAuth, controller.createFromWhatsApp);
+router.post("/information-needed", botAuth, controller.createInformationNeededAlert);
+router.post("/evaluate", botAuth, supportSettings.evaluateHandoff);
 
 // CRM (admin login).
 router.get("/settings", auth, supportSettings.getSettings);

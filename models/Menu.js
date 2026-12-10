@@ -37,6 +37,8 @@ const weddingVenueSchema = new mongoose.Schema({
 }, { _id: true });
 
 const grandestPerkSchema = new mongoose.Schema({
+  type: { type: String, enum: ["hall_waiver", "free_room", "discount", "custom"], default: undefined },
+  value: { type: Number, min: 0, default: null },
   text: { type: String, required: true, trim: true, maxlength: 240 },
   minimumGuests: { type: Number, min: 1, default: null },
   discountPercent: { type: Number, min: 0, max: 100, default: null },

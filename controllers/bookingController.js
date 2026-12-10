@@ -28,6 +28,7 @@ const {
   calculateAdvanceAmount,
   setPaymentDeadline,
 } = require("../services/bookingPaymentPolicy");
+const { checkBookingPrice, handlePriceCheck } = require("../services/pricing");
 const { paymentInstructionsFor, buildInstructions: buildPaymentInstructions, accountSnapshot } = require("../services/paymentAccountService");
 const { isRecentPaymentProofRequest, mediaUnreadableReply } = require("../services/whatsappMediaIntent");
 
@@ -721,8 +722,9 @@ exports.createBookingFromWhatsApp = async (req, res) => {
     const policyCategory = roomBooking ? "Rooms" : (bookingCategory === "Wedding" ? "Wedding Package" : bookingCategory);
     const policy = await getBookingPaymentPolicyForCategory(assignedRestaurantId, policyCategory);
     const numberOfPersons = Number(parsed.numberOfPersons ?? 1);
-    const menu = await Menu.findOne({ restaurantId: assignedRestaurantId, category: policyCategory }).select("childPolicy").lean();
+    const menu = await Menu.findOne({ restaurantId: assignedRestaurantId, category: policyCategory }).select("childPolicy price").lean();
     const childPolicySnapshot = buildChildPolicySnapshot(menu?.childPolicy, parsed, numberOfPersons);
+    const priceCheck = roomBooking ? null : checkBookingPrice({ menu, numberOfPersons, childPolicySnapshot, receivedTotal: totalAmount });
     const payload = {
       customerId: fromNumber,
       customerName: parsed.customerName || "WhatsApp Customer",
@@ -753,7 +755,16 @@ exports.createBookingFromWhatsApp = async (req, res) => {
       paymentScreenshotUrl: "",
       paymentStatus: policy.advancePercent === 0 ? "not_required" : "unpaid",
       offerApplied: parsed.offerApplied || "",
+      priceCheck,
     };
+    if (priceCheck && handlePriceCheck(priceCheck, { restaurantId: assignedRestaurantId, customerPhone: fromNumber, category: bookingCategory }).block) {
+      return res.status(409).json({
+        success: false,
+        code: "PRICE_MISMATCH",
+        message: "The total does not match the menu price, so the booking was not saved. Staff have been told.",
+        priceCheck,
+      });
+    }
     const requestedDate = typeof payload.bookingDate === "string" && /^\d{4}-\d{2}-\d{2}/.test(payload.bookingDate)
       ? payload.bookingDate.slice(0, 10)
       : payload.bookingDate && !Number.isNaN(new Date(payload.bookingDate).getTime())

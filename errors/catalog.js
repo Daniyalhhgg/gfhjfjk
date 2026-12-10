@@ -22,6 +22,7 @@ const ERROR_CATALOG = Object.freeze({
   DATABASE_UNAVAILABLE: { severity: SEVERITY.CRITICAL, httpStatus: 503, actionKey: 'retry_or_report', message: 'The database is not available right now.' },
   ADVANCE_POLICY_MISSING: { severity: SEVERITY.WARNING, httpStatus: 500, actionKey: 'set_advance_policy', message: 'No advance percentage is saved in Booking Payment Policy, so the default is used.' },
   PAYMENT_ACCOUNT_MISSING: { severity: SEVERITY.CRITICAL, httpStatus: 500, actionKey: 'add_payment_account', message: 'No payment account is set up, so customers cannot be given payment details.' },
+  PRICE_MISMATCH: { severity: SEVERITY.WARNING, httpStatus: 409, actionKey: 'check_price', message: 'The booking total does not match the menu price. Staff should check it before confirming.' },
   CLIENT_ERROR_REPORTED: { severity: SEVERITY.ERROR, httpStatus: 202, actionKey: 'none', message: 'A problem in the CRM screen was reported.' },
   WORKFLOW_ERROR_REPORTED: { severity: SEVERITY.ERROR, httpStatus: 202, actionKey: 'none', message: 'A problem in the WhatsApp bot workflow was reported.' },
 });

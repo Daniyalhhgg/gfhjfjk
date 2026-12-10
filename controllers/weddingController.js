@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { perkRule, perkApplies } = require("../services/offerRules");
 const logger = require("../utils/logger");
 const waClient = require("../services/whatsappClient");
 const { getTimezone } = require("../services/hotelConfig");
@@ -407,17 +408,15 @@ async function createCustomerWeddingQuotation(booking, restaurantId, hall, selec
   const offerActive = Boolean(menu.grandestOffer?.isActive);
   const rulesApplied = [];
   let hallRental = Number(hall.rentalPrice || 0);
-  const hallWaiver = menu.grandestOffer?.perks?.find((perk) => /hall rental|no hall rental/i.test(perk.text || ""));
-  const roomPerk = menu.grandestOffer?.perks?.find((perk) => /standard room/i.test(perk.text || ""));
-  const hallThreshold = Number(hallWaiver?.minimumGuests || 75);
-  const roomThreshold = Number(roomPerk?.minimumGuests || 100);
-  if (offerActive && guests >= hallThreshold) {
+  const hallThreshold = perkRule(menu, "hall_waiver").minimumGuests;
+  const roomThreshold = perkRule(menu, "free_room").minimumGuests;
+  if (offerActive && perkApplies(menu, "hall_waiver", guests)) {
     hallRental = 0;
     rulesApplied.push(`Hall rental waived (${hallThreshold}+ guests)`);
   }
   if (offerActive) {
     rulesApplied.push("Grandest Wedding Offer applied; other perks are subject to their stated availability and terms.");
-    if (guests >= roomThreshold) rulesApplied.push(`Complimentary standard room for the couple (${roomThreshold}+ guests; subject to availability)`);
+    if (perkApplies(menu, "free_room", guests)) rulesApplied.push(`Complimentary standard room for the couple (${roomThreshold}+ guests; subject to availability)`);
   }
   const menuSubtotal = Math.round(Number(selectedMenu.pricePerPerson) * guests * 100) / 100;
   if (!Number.isFinite(menuSubtotal) || menuSubtotal <= 0) return "The selected wedding menu does not have a valid price.";
@@ -808,8 +807,8 @@ exports.handleEnquiryMessage = async (req, res) => {
         ? `Available halls for ${booking.answers.weddingDate}: ${available.map((hall) => `${hall.hallName} (capacity ${hall.capacity})`).join(", ")}.`
         : `No matching hall is available for ${booking.answers.weddingDate}${alternatives.length ? `. Alternate dates: ${alternatives.map((item) => `${item.date} (${item.halls.map((hall) => hall.hallName).join(", ")})`).join("; ")}` : ""}.`;
       const guestPerks = [
-        guests >= Number(menu?.grandestOffer?.perks?.find((perk) => /hall rental|no hall rental/i.test(perk.text))?.minimumGuests || 75) ? "hall rental waived" : "",
-        guests >= Number(menu?.grandestOffer?.perks?.find((perk) => /standard room/i.test(perk.text))?.minimumGuests || 100) ? "complimentary standard room for the couple (subject to availability)" : "",
+        perkApplies(menu, "hall_waiver", guests) ? "hall rental waived" : "",
+        perkApplies(menu, "free_room", guests) ? "complimentary standard room for the couple (subject to availability)" : "",
       ].filter(Boolean);
       const offerText = `Grandest Wedding Offer starts at Rs ${menu?.grandestOffer?.startingPrice ?? 1499} + tax${guestPerks.length ? `; eligible perks: ${guestPerks.join(", ")}` : ""}.`;
       const nextStep = available.length
@@ -1070,14 +1069,12 @@ exports.createQuotation = async (req, res) => {
     const offerActive = Boolean(req.body.useGrandestOffer && menu.grandestOffer?.isActive);
     const rulesApplied = [];
     let hallRental = Number(hall?.rentalPrice || 0);
-    const roomPerk = menu.grandestOffer?.perks?.find((perk) => /standard room/i.test(perk.text));
-    const hallWaiverPerk = menu.grandestOffer?.perks?.find((perk) => /hall rental|no hall rental/i.test(perk.text));
-    const roomThreshold = Number(roomPerk?.minimumGuests || 100);
-    const hallThreshold = Number(hallWaiverPerk?.minimumGuests || 75);
-    if (offerActive && guests >= roomThreshold) rulesApplied.push(`Complimentary Standard Room for Couple (${roomThreshold}+ guests; subject to availability)`);
+    const roomThreshold = perkRule(menu, "free_room").minimumGuests;
+    const hallThreshold = perkRule(menu, "hall_waiver").minimumGuests;
+    if (offerActive && perkApplies(menu, "free_room", guests)) rulesApplied.push(`Complimentary Standard Room for Couple (${roomThreshold}+ guests; subject to availability)`);
     if (offerActive) rulesApplied.push("Complimentary hotel photoshoot access");
     if (offerActive) rulesApplied.push("20% restaurant bill discount for couple (applies to restaurant bill, not this event quotation)");
-    if (offerActive && guests >= hallThreshold) {
+    if (offerActive && perkApplies(menu, "hall_waiver", guests)) {
       hallRental = 0;
       rulesApplied.push(`Hall rental waived (${hallThreshold}+ guests)`);
     }

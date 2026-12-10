@@ -2,9 +2,11 @@ const Setting = require("../models/Setting");
 const { getTimezone } = require("./hotelConfig");
 const Menu = require("../models/Menu");
 const MENU_CATEGORIES = require("../config/menuCategories");
+const { getAdvanceDefault } = require("../config/hotelDefaults");
+const { recordError } = require("./errorEvents");
 
 const DEFAULT_BOOKING_PAYMENT_POLICY = Object.freeze({
-  advancePercent: 20,
+  advancePercent: getAdvanceDefault(),
   deadlineMode: "duration",
   deadlineDurationValue: 24,
   deadlineDurationUnit: "hours",
@@ -14,7 +16,26 @@ const DEFAULT_BOOKING_PAYMENT_POLICY = Object.freeze({
 
 async function getBookingPaymentPolicy(restaurantId) {
   const setting = await Setting.findOne({ restaurantId }).select("bookingPaymentPolicy").lean();
-  return { ...DEFAULT_BOOKING_PAYMENT_POLICY, ...(setting?.bookingPaymentPolicy || {}) };
+  const saved = setting?.bookingPaymentPolicy || {};
+  if (saved.advancePercent === undefined || saved.advancePercent === null) {
+    recordError({
+      code: "ADVANCE_POLICY_MISSING",
+      restaurantId,
+      detail: `No advance percentage is saved in Booking Payment Policy; using ${getAdvanceDefault()}%.`,
+    });
+  }
+  return { ...DEFAULT_BOOKING_PAYMENT_POLICY, advancePercent: getAdvanceDefault(), ...saved };
+}
+
+// The one place that answers "what advance share applies to this service": the saved policy for the category
+// (a disabled category keeps the default advance), else the hotel policy, else the built-in default.
+async function getAdvancePercent(restaurantId, category) {
+  return (await getBookingPaymentPolicyForCategory(restaurantId, category)).advancePercent;
+}
+
+// Share used for old records that were saved without an advance percentage.
+function fallbackAdvancePercent() {
+  return getAdvanceDefault();
 }
 
 async function getAvailableBookingCategories(restaurantId) {
@@ -36,7 +57,7 @@ function policyForCategory(policy, category) {
   }
   return {
     ...policy,
-    advancePercent: 20,
+    advancePercent: getAdvanceDefault(),
     deadlineAction: "no_action",
     appliesToCategory: false,
   };
@@ -102,6 +123,8 @@ module.exports = {
   getAvailableBookingCategories,
   policyForCategory,
   getBookingPaymentPolicyForCategory,
+  getAdvancePercent,
+  fallbackAdvancePercent,
   calculateAdvanceAmount,
   calculatePaymentDeadline,
   setPaymentDeadline,

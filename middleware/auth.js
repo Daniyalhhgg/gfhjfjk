@@ -38,6 +38,13 @@ const auth = async (req, res, next) => {
       });
     }
 
+    if (admin.isActive === false) {
+      return res.status(401).json({
+        success: false,
+        message: "Account is disabled"
+      });
+    }
+
     // ✅ ATTACH TO REQUEST (IMPORTANT!)
     req.admin = admin;           // 🔥 Full admin object
     req.adminId = admin._id;     // 🔥 Admin ID

@@ -13,4 +13,12 @@ const getHotelDefaults = () => ({
   brandColor: '',
 });
 
-module.exports = { getHotelDefaults };
+// Advance share of the total that a booking asks for when the hotel has not saved a payment policy,
+// and for services where the configurable policy is switched off. Change it with DEFAULT_ADVANCE_PERCENT.
+const getAdvanceDefault = () => {
+  const raw = fromEnv('DEFAULT_ADVANCE_PERCENT');
+  const value = raw === '' ? 20 : Number(raw);
+  return Number.isFinite(value) && value >= 0 && value <= 100 ? value : 20;
+};
+
+module.exports = { getHotelDefaults, getAdvanceDefault };

@@ -17,6 +17,7 @@ const { getRevenueHistory, getYesterdayRevenue, saveYesterdayRevenue } = require
 const { getAiAgentSettings, updateAiAgentSettings } = require("../controllers/aiAgentSettingsController");
 const { getHotelInfo, saveHotelInfo, getPublicHotelInfo, getHotelSettings, saveHotelSettings } = require("../controllers/hotelInfoController");
 const requireRole = require("../middleware/requireRole");
+const requirePermission = require("../middleware/requirePermission");
 const {
   getBookingPaymentPolicy,
   saveBookingPaymentPolicy,
@@ -37,9 +38,9 @@ router.put("/ai-agents", auth, updateAiAgentSettings);
 router.get("/hotel-info", auth, getHotelInfo);
 router.put("/hotel-info", auth, saveHotelInfo);
 router.get("/hotel", auth, getHotelSettings);
-router.put("/hotel", auth, requireRole("admin"), saveHotelSettings);
+router.put("/hotel", auth, requirePermission("hotel_settings.edit"), saveHotelSettings);
 router.get("/booking-payment-policy", auth, getBookingPaymentPolicy);
-router.put("/booking-payment-policy", auth, saveBookingPaymentPolicy);
+router.put("/booking-payment-policy", auth, requirePermission("payment_policy.edit"), saveBookingPaymentPolicy);
 router.get("/service-closures", auth, getServiceClosures);
 router.post("/service-closures", auth, upsertServiceClosure);
 router.delete("/service-closures/:date", auth, deleteServiceClosure);

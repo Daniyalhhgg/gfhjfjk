@@ -24,12 +24,12 @@ const { buildChildPolicySnapshot } = require("../services/childPolicy");
 const {
   getBookingPaymentPolicy,
   getBookingPaymentPolicyForCategory,
+  fallbackAdvancePercent,
   calculateAdvanceAmount,
   setPaymentDeadline,
 } = require("../services/bookingPaymentPolicy");
+const { paymentInstructionsFor, buildInstructions: buildPaymentInstructions, accountSnapshot } = require("../services/paymentAccountService");
 const { isRecentPaymentProofRequest, mediaUnreadableReply } = require("../services/whatsappMediaIntent");
-
-const DEFAULT_PAYMENT_BANK_NAME = "Meezan Bank";
 
 const cleanEnvValue = (value) => String(value ?? "")
   .replace(/^\uFEFF/, "")
@@ -45,106 +45,14 @@ const readEnv = (name) => {
   return match ? cleanEnvValue(process.env[match]) : "";
 };
 
-// Whole-value placeholders only (e.g. "CONFIGURE ACCOUNT TITLE", "set_me").
-// Do not scan real titles/numbers for the substrings "configure", "placeholder", or "set_".
-const isPlaceholderValue = (value) => {
-  const v = cleanEnvValue(value);
-  if (!v) return true;
-  return /^(?:<(?:configure|placeholder|set_[a-z0-9_]+|[^>]+)>|(?:please\s+)?(?:configure|placeholder|changeme|todo|xxx+)(?:[\s_-]+[a-z0-9]+)*|set_[a-z0-9_]+)$/i.test(v);
-};
+// Payment details come from the Payment Accounts page (services/paymentAccountService.js).
+const paymentInstructions = (booking, options = {}) => paymentInstructionsFor(
+  booking?.restaurantId || options.restaurantId,
+  booking,
+  { service: booking?.bookingCategory || options.service, advancePercent: options.advancePercent },
+);
 
-const envPresence = (name) => {
-  const value = readEnv(name);
-  if (!value) return "missing";
-  return isPlaceholderValue(value) ? "set (placeholder)" : "set";
-};
-
-const logPaymentEnvStatus = (context = "call") => {
-  const title = readEnv("PAYMENT_ACCOUNT_TITLE");
-  const number = readEnv("PAYMENT_ACCOUNT_NUMBER");
-  const iban = readEnv("PAYMENT_IBAN");
-  const titleOk = Boolean(title) && !isPlaceholderValue(title);
-  const numberOk = Boolean(number) && !isPlaceholderValue(number);
-  const ibanOk = Boolean(iban) && !isPlaceholderValue(iban);
-  const configured = Boolean(titleOk && (numberOk || ibanOk));
-  logger.debug(
-    `[payment env ${context}] PAYMENT_ACCOUNT_TITLE: ${envPresence("PAYMENT_ACCOUNT_TITLE")}, PAYMENT_ACCOUNT_NUMBER: ${envPresence("PAYMENT_ACCOUNT_NUMBER")}, PAYMENT_IBAN: ${envPresence("PAYMENT_IBAN")}, PAYMENT_BANK_NAME: ${envPresence("PAYMENT_BANK_NAME")}, configured: ${configured}`
-  );
-  return configured;
-};
-
-const unconfiguredPayment = (booking) => ({
-  configured: false,
-  bankName: readEnv("PAYMENT_BANK_NAME") || DEFAULT_PAYMENT_BANK_NAME,
-  accountTitle: "",
-  accountNumber: "",
-  iban: "",
-  advanceAmount: booking && Number.isFinite(Number(booking.advanceAmount)) ? Number(booking.advanceAmount) : null,
-  advancePercent: booking && Number.isFinite(Number(booking.advancePercent)) ? Number(booking.advancePercent) : 20,
-  message: "Payment account is not configured.",
-});
-
-const paymentInstructions = (booking) => {
-  try {
-    const advanceAmount = booking && Number.isFinite(Number(booking.advanceAmount))
-      ? Number(booking.advanceAmount)
-      : null;
-    const advancePercent = booking && Number.isFinite(Number(booking.advancePercent))
-      ? Number(booking.advancePercent)
-      : 20;
-    if (advancePercent === 0) {
-      return {
-        configured: true,
-        required: false,
-        bankName: "",
-        accountTitle: "",
-        accountNumber: "",
-        iban: "",
-        advanceAmount: 0,
-        advancePercent: 0,
-        message: "No advance payment is required. The booking remains pending until staff confirms it.",
-      };
-    }
-
-    const accountTitle = readEnv("PAYMENT_ACCOUNT_TITLE");
-    const accountNumber = readEnv("PAYMENT_ACCOUNT_NUMBER");
-    const iban = readEnv("PAYMENT_IBAN");
-    const bankName = readEnv("PAYMENT_BANK_NAME") || DEFAULT_PAYMENT_BANK_NAME;
-    const titleOk = Boolean(accountTitle) && !isPlaceholderValue(accountTitle);
-    const numberOk = Boolean(accountNumber) && !isPlaceholderValue(accountNumber);
-    const ibanOk = Boolean(iban) && !isPlaceholderValue(iban);
-    const configured = Boolean(titleOk && (numberOk || ibanOk));
-    logPaymentEnvStatus(booking?._id ? `booking ${booking._id}` : "call");
-
-    const lines = [
-      bankName ? `Bank: ${bankName}` : "",
-      titleOk ? `Account title: ${accountTitle}` : "",
-      numberOk ? `Account number: ${accountNumber}` : "",
-      ibanOk ? `IBAN: ${iban}` : "",
-      advanceAmount != null ? `Advance (${advancePercent}%): ${moneyPk(advanceAmount)}` : "",
-    ].filter(Boolean);
-    const message = configured
-      ? `Please pay the ${advancePercent}% advance using these company account details:\n${lines.join("\n")}\nAfter payment, send the screenshot on this WhatsApp chat.`
-      : "Payment account is not configured.";
-
-    return {
-      configured,
-      bankName,
-      accountTitle: titleOk ? accountTitle : "",
-      accountNumber: numberOk ? accountNumber : "",
-      iban: ibanOk ? iban : "",
-      advanceAmount,
-      advancePercent,
-      required: true,
-      message,
-    };
-  } catch (error) {
-    logger.error("paymentInstructions() failed:", error.message);
-    return unconfiguredPayment(booking);
-  }
-};
-
-logPaymentEnvStatus("startup");
+const unconfiguredPayment = (booking) => buildPaymentInstructions({ account: null, booking, advancePercent: booking?.advancePercent });
 
 const notifyDashboard = (req, booking, event, title, message) => publishDashboardNotification(req, {
   restaurantId: booking.restaurantId,
@@ -220,7 +128,7 @@ const bookingDetailLines = (booking) => [
 ].filter(Boolean);
 const bookingConfirmationText = (booking) => {
   const language = booking.customerLanguage || "en";
-  const noAdvance = Number(booking.advancePercent ?? 20) === 0;
+  const noAdvance = Number(booking.advancePercent ?? fallbackAdvancePercent()) === 0;
   const intro = noAdvance
     ? language === "ur"
       ? `محترم/محترمہ ${booking.customerName}،\n\nآپ کی بکنگ عملے کی تصدیق کے بعد کنفرم ہے؛ اس بکنگ کے لیے ایڈوانس درکار نہیں تھا۔`
@@ -376,7 +284,7 @@ const csPaymentCaption = (booking) => [
   "Open Bookings → Pending payment verification to view the screenshot and verify.",
 ].join("\n");
 const pendingBookingCaption = (booking) => {
-  const advancePercent = Number(booking.advancePercent ?? 20);
+  const advancePercent = Number(booking.advancePercent ?? fallbackAdvancePercent());
   const paymentStatus = advancePercent === 0
     ? "No advance payment required; pending staff confirmation."
     : "Payment not received yet; awaiting the advance payment.";
@@ -424,7 +332,7 @@ const csDeclineCaption = (booking, reason) => [
   ...bookingDetailLines(booking).filter((line) => !line.startsWith("Package:")),
   `Total: ${moneyPk(booking.totalAmount)}`,
   `Advance asked: ${moneyPk(booking.advanceAmount)}`,
-  `Reason: ${reason || `Customer did not agree to pay the ${booking.advancePercent || 20}% advance.`}`,
+  `Reason: ${reason || `Customer did not agree to pay the ${booking.advancePercent ?? fallbackAdvancePercent()}% advance.`}`,
   `Booking ID: ${booking._id}`,
   "",
   "Details are already saved. Open Customer Details in CRM to handle this customer.",
@@ -435,7 +343,7 @@ async function confirmAndNotify(req, booking) {
   if (!["pending", "pending_payment_verification", "confirmed"].includes(booking.status)) {
     return { error: "Only pending bookings, or confirmed bookings with a failed WhatsApp message, can be confirmed." };
   }
-  if (Number(booking.advancePercent ?? 20) > 0 && !["advance_received", "paid"].includes(booking.paymentStatus)) {
+  if (Number(booking.advancePercent ?? fallbackAdvancePercent()) > 0 && !["advance_received", "paid"].includes(booking.paymentStatus)) {
     return { error: "Verify the customer's advance payment before confirming this booking." };
   }
 
@@ -915,10 +823,15 @@ exports.createBookingFromWhatsApp = async (req, res) => {
       }).catch((error) => logger.error("New pending booking WhatsApp alert failed:", error.message));
     }
 
-    let payment = paymentInstructions(booking);
+    let payment = await paymentInstructions(booking);
     if (!payment || typeof payment !== "object") {
       logger.error("paymentInstructions() returned empty after booking save; sending unconfigured payload");
       payment = unconfiguredPayment(booking);
+    }
+    if (payment.required && payment.configured) {
+      // Keep a record of which account the customer was given.
+      await Booking.updateOne({ _id: booking._id }, { $set: { paymentAccountSnapshot: accountSnapshot(payment) } })
+        .catch((error) => logger.warn(`Could not save the payment account snapshot: ${error.message}`));
     }
 
     res.status(201).json({
@@ -1134,7 +1047,7 @@ exports.updateBooking = async (req, res) => {
       updateData.totalAmount = totalAmount;
     }
     if (updateData.totalAmount !== undefined) {
-      const advancePercent = Number(existingBooking.advancePercent ?? 20);
+      const advancePercent = Number(existingBooking.advancePercent ?? fallbackAdvancePercent());
       updateData.advancePercent = advancePercent;
       updateData.advanceAmount = calculateAdvanceAmount(updateData.totalAmount, advancePercent);
       if (advancePercent === 0 && ["unpaid", "payment_declined"].includes(existingBooking.paymentStatus)) {
@@ -1820,7 +1733,7 @@ exports.getCustomerBookingContext = async (req, res) => {
     }));
     const latest = [...bookings, ...eventBookings].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))[0];
     const hasPaymentDecline = bookings.some((item) => item.paymentStatus === "payment_declined" || item.paymentDeclineReason);
-    const currentPaymentInstructions = paymentInstructions({ advancePercent: bookingPaymentPolicy.advancePercent });
+    const currentPaymentInstructions = await paymentInstructions(null, { restaurantId, advancePercent: bookingPaymentPolicy.advancePercent });
     res.json({
       success: true,
       data: {

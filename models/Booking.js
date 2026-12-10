@@ -185,6 +185,7 @@ const bookingSchema = new mongoose.Schema(
     paymentDeadlineHandledAt: { type: Date, default: null },
     paymentStatus: { type: String, enum: ["not_required", "unpaid", "payment_declined", "proof_received", "verifying", "advance_received", "paid", "rejected"], default: "unpaid" },
     paymentMethod: { type: String, default: "", trim: true },
+    paymentAccountSnapshot: { type: mongoose.Schema.Types.Mixed, default: null },
     paymentScreenshotUrl: { type: String, default: "", trim: true },
     paymentVerifiedBy: { type: mongoose.Schema.Types.ObjectId, ref: "Admin", default: null },
     paymentVerifiedAt: { type: Date, default: null },

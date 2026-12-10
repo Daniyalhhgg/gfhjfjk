@@ -10,7 +10,9 @@ const Menu = require("../models/Menu");
 const Reminder = require("../models/Reminder");
 const { scheduleJob } = require("../services/reminderQueue");
 const { publishDashboardNotification } = require("../services/dashboardNotificationService");
-const { getBookingPaymentPolicyForCategory, calculateAdvanceAmount, setPaymentDeadline, deadlinePolicySnapshot } = require("../services/bookingPaymentPolicy");
+const WEDDING_CATEGORY = "Wedding Package";
+const { resolvePaymentAccount } = require("../services/paymentAccountService");
+const { getBookingPaymentPolicyForCategory, fallbackAdvancePercent, calculateAdvanceAmount, setPaymentDeadline, deadlinePolicySnapshot } = require("../services/bookingPaymentPolicy");
 const { sendEventBookingCancellation } = require("../services/eventBookingCancellation");
 
 const { DEFAULT_RESTAURANT_ID: RESTAURANT_ID } = require("../config/tenant");
@@ -91,34 +93,18 @@ const localizedQuestion = (index, language) => {
   };
   return (prompts[language] || prompts.en)[index] || prompts.en[index];
 };
-const cleanPaymentEnvValue = (value) => String(value ?? "")
-  .replace(/^\uFEFF/, "")
-  .trim()
-  .replace(/^['"]+|['"]+$/g, "")
-  .trim();
-const readPaymentEnv = (name) => {
-  if (Object.prototype.hasOwnProperty.call(process.env, name)) return cleanPaymentEnvValue(process.env[name]);
-  const match = Object.keys(process.env).find((key) => key.trim() === name);
-  return match ? cleanPaymentEnvValue(process.env[match]) : "";
-};
-const isPaymentPlaceholder = (value) => {
-  const v = cleanPaymentEnvValue(value);
-  if (!v) return true;
-  return /^(?:<(?:configure|placeholder|set_[a-z0-9_]+|[^>]+)>|(?:please\s+)?(?:configure|placeholder|changeme|todo|xxx+)(?:[\s_-]+[a-z0-9]+)*|set_[a-z0-9_]+)$/i.test(v);
-};
-const weddingPaymentInstructions = () => {
-  const accountTitle = readPaymentEnv("PAYMENT_ACCOUNT_TITLE");
-  const accountNumber = readPaymentEnv("PAYMENT_ACCOUNT_NUMBER");
-  const iban = readPaymentEnv("PAYMENT_IBAN");
-  const titleOk = Boolean(accountTitle) && !isPaymentPlaceholder(accountTitle);
-  const numberOk = Boolean(accountNumber) && !isPaymentPlaceholder(accountNumber);
-  const ibanOk = Boolean(iban) && !isPaymentPlaceholder(iban);
+// Payment details come from the Payment Accounts page (services/paymentAccountService.js).
+const weddingPaymentInstructions = async (restaurantId) => {
+  const account = await resolvePaymentAccount(restaurantId, { service: WEDDING_CATEGORY });
   return {
-    bankName: readPaymentEnv("PAYMENT_BANK_NAME") || "Meezan Bank",
-    accountTitle: titleOk ? accountTitle : "",
-    accountNumber: numberOk ? accountNumber : "",
-    iban: ibanOk ? iban : "",
-    configured: Boolean(titleOk && (numberOk || ibanOk)),
+    configured: Boolean(account),
+    source: account?.source || "",
+    accountId: account?.accountId || "",
+    bankName: account?.bankName || "",
+    accountTitle: account?.accountTitle || "",
+    accountNumber: account?.accountNumber || "",
+    iban: account?.iban || "",
+    instructions: account?.instructions || "",
   };
 };
 const acceptedQuotation = (message) => /^(yes|yeah|haan|han|ji|theek|agree|agreed|ok|okay|proceed|confirm|kar dein|kar dain|book kar dein|book kar do|ہاں|جی ہاں|ٹھیک ہے|منظور|کر دیں|بک کر دیں)(?:\s+(?:please|bilkul|theek hai|proceed|kar dein|kar dain|book kar dein|book kar do))*[.!،۔\s]*$/i.test(String(message || "").trim());
@@ -405,7 +391,7 @@ function addAiReply(booking, questionIndex, text) {
 }
 
 async function createCustomerWeddingQuotation(booking, restaurantId, hall, selectedMenu) {
-  const menu = await Menu.findOne({ restaurantId, category: "Wedding Package" }).lean();
+  const menu = await Menu.findOne({ restaurantId, category: WEDDING_CATEGORY }).lean();
   if (!menu) return "The wedding menu is not configured yet.";
   if (menu.weddingTaxPercent === null || menu.weddingTaxPercent === undefined || menu.weddingTaxPercent === "") {
     return "The wedding tax rate is not configured yet.";
@@ -439,7 +425,7 @@ async function createCustomerWeddingQuotation(booking, restaurantId, hall, selec
   const taxAmount = Math.round(subtotal * taxPercent) / 100;
   const total = Math.round((subtotal + taxAmount) * 100) / 100;
   if (!Number.isFinite(total) || total <= 0) return "The configured wedding quotation did not produce a valid total.";
-  const paymentPolicy = await getBookingPaymentPolicyForCategory(restaurantId, "Wedding Package");
+  const paymentPolicy = await getBookingPaymentPolicyForCategory(restaurantId, WEDDING_CATEGORY);
   booking.hallId = hall.hallId;
   booking.hallName = hall.hallName;
   booking.acceptedAlternateDate = hall.date === booking.answers.weddingDate ? "" : hall.date;
@@ -477,7 +463,7 @@ async function createCustomerWeddingQuotation(booking, restaurantId, hall, selec
 
 function weddingQuotationMessage(booking, language) {
   const quotation = booking.quotation;
-  const advancePercent = Number(quotation.advancePercent ?? 20);
+  const advancePercent = Number(quotation.advancePercent ?? fallbackAdvancePercent());
   const date = booking.acceptedAlternateDate || booking.answers.weddingDate;
   const lines = language === "roman"
     ? [
@@ -525,7 +511,7 @@ function weddingQuotationMessage(booking, language) {
 
 function weddingPaymentRequestMessage(booking, payment, language) {
   const amount = `Rs ${Number(booking.quotation.advanceRequired).toLocaleString("en-PK")}`;
-  const percent = Number(booking.quotation.advancePercent ?? booking.advancePercent ?? 20);
+  const percent = Number(booking.quotation.advancePercent ?? booking.advancePercent ?? fallbackAdvancePercent());
   const deadline = booking.paymentDeadlineAt
     ? new Date(booking.paymentDeadlineAt).toLocaleString("en-PK", { dateStyle: "medium", timeStyle: "short", timeZone: getTimezone() })
     : "";
@@ -594,7 +580,7 @@ exports.handleEnquiryMessage = async (req, res) => {
         await booking.save();
         return res.json({ success: true, data: { active: false, handoff: true, bookingId: booking._id, complete: true, replyText } });
       }
-      if (Number(booking.quotation?.advancePercent ?? 20) === 0) {
+      if (Number(booking.quotation?.advancePercent ?? fallbackAdvancePercent()) === 0) {
         booking.awaitingQuotationAgreement = false;
         booking.awaitingAdvancePayment = false;
         booking.advancePercent = Number(booking.quotation.advancePercent || 0);
@@ -612,8 +598,8 @@ exports.handleEnquiryMessage = async (req, res) => {
         void notifyCustomerAgreed(req, booking);
         return res.json({ success: true, data: { active: true, bookingId: booking._id, complete: true, replyText } });
       }
-      const paymentPolicy = await getBookingPaymentPolicyForCategory(restaurantId, "Wedding Package");
-      const payment = weddingPaymentInstructions();
+      const paymentPolicy = await getBookingPaymentPolicyForCategory(restaurantId, WEDDING_CATEGORY);
+      const payment = await weddingPaymentInstructions(restaurantId);
       if (!payment.configured) {
         booking.awaitingQuotationAgreement = false;
         await changeStage(booking, "follow_up", null, "Customer accepted the quotation, but verified company payment instructions are not configured.");
@@ -704,7 +690,7 @@ exports.handleEnquiryMessage = async (req, res) => {
         await booking.save();
         return res.json({ success: true, data: { active: Boolean(suggestions.length), handoff: !suggestions.length, bookingId: booking._id, complete: true, replyText } });
       }
-      const menu = await Menu.findOne({ restaurantId, category: "Wedding Package" }).lean();
+      const menu = await Menu.findOne({ restaurantId, category: WEDDING_CATEGORY }).lean();
       const packages = (menu?.weddingPackages || []).filter((item) => item.isActive !== false);
       const requestedPackage = packages.find((item) => String(item.name || "").trim() && message.toLowerCase().includes(String(item.name).toLowerCase()))
         || packages.find((item) => String(item._id) === String(booking.menuPackageId || ""))
@@ -804,7 +790,7 @@ exports.handleEnquiryMessage = async (req, res) => {
       booking.awaitingHallChoice = Boolean(available.length || alternatives.length);
       await changeStage(booking, "event_details", null, "All ten wedding enquiry answers collected.");
       await changeStage(booking, "hall_check", null, available.length ? "Requested date checked against each hall and guest capacity." : "Requested date unavailable; capacity-matched alternate dates suggested.");
-      const menu = await Menu.findOne({ restaurantId, category: "Wedding Package" }).lean();
+      const menu = await Menu.findOne({ restaurantId, category: WEDDING_CATEGORY }).lean();
       const packageOptions = (menu?.weddingPackages || []).filter((item) => item.isActive !== false)
         .map((item) => `${item.name} Rs ${item.pricePerPerson}/guest`)
         .join("; ");
@@ -979,8 +965,8 @@ async function changeStage(booking, stage, admin, note = "") {
 }
 
 async function setWeddingPaymentDeadlineIfNeeded(booking) {
-  if (booking.stage !== "advance_payment" || Number(booking.quotation?.advancePercent ?? 20) <= 0 || booking.paymentDeadlineAt) return;
-  const currentPolicy = await getBookingPaymentPolicyForCategory(booking.restaurantId, "Wedding Package");
+  if (booking.stage !== "advance_payment" || Number(booking.quotation?.advancePercent ?? fallbackAdvancePercent()) <= 0 || booking.paymentDeadlineAt) return;
+  const currentPolicy = await getBookingPaymentPolicyForCategory(booking.restaurantId, WEDDING_CATEGORY);
   const policy = {
     ...currentPolicy,
     deadlineMode: booking.quotation.paymentDeadlineMode || currentPolicy.deadlineMode,
@@ -1075,7 +1061,7 @@ exports.createQuotation = async (req, res) => {
     if (!booking) return res.status(404).json({ success: false, message: "Wedding booking not found." });
     const guests = Number(req.body.guests ?? booking.answers.guests);
     if (!Number.isInteger(guests) || guests < 1) return res.status(400).json({ success: false, message: "A positive guest count is required for a quotation." });
-    const menu = await Menu.findOne({ restaurantId: req.admin.restaurantId, category: "Wedding Package" }).lean();
+    const menu = await Menu.findOne({ restaurantId: req.admin.restaurantId, category: WEDDING_CATEGORY }).lean();
     if (!menu) return res.status(409).json({ success: false, message: "Seed the wedding menu before creating a quotation." });
     const selectedMenu = (menu.weddingPackages || []).find((item) => String(item._id) === String(req.body.menuPackageId) || item.name === req.body.menuName);
     if (!selectedMenu) return res.status(400).json({ success: false, message: "Choose a configured wedding menu package." });
@@ -1121,7 +1107,7 @@ exports.createQuotation = async (req, res) => {
     if (!Number.isFinite(taxPercent) || taxPercent < 0 || taxPercent > 100) return res.status(400).json({ success: false, message: "Tax percent must be between 0 and 100." });
     const taxAmount = Math.round((subtotal - discount) * taxPercent) / 100;
     const total = Math.round((subtotal - discount + taxAmount) * 100) / 100;
-    const paymentPolicy = await getBookingPaymentPolicyForCategory(req.admin.restaurantId, "Wedding Package");
+    const paymentPolicy = await getBookingPaymentPolicyForCategory(req.admin.restaurantId, WEDDING_CATEGORY);
     const advanceRequired = calculateAdvanceAmount(total, paymentPolicy.advancePercent);
     booking.answers.guests = guests;
     booking.hallId = hall?._id || null;
@@ -1225,7 +1211,7 @@ function weddingConfirmationText(booking) {
       `Time: ${time}`,
       `Guests: ${guests}`,
       `Menu: ${menu}`,
-      Number(booking.quotation.advancePercent ?? 20) > 0 ? `Verified advance: ${advance}` : "Advance required: Rs 0",
+      Number(booking.quotation.advancePercent ?? fallbackAdvancePercent()) > 0 ? `Verified advance: ${advance}` : "Advance required: Rs 0",
       "Shukriya, hamari team final event arrangements ke liye aapse rabta karegi.",
     ].join("\n");
   }
@@ -1240,7 +1226,7 @@ function weddingConfirmationText(booking) {
       `وقت: ${time}`,
       `مہمان: ${guests}`,
       `مینو: ${menu}`,
-      Number(booking.quotation.advancePercent ?? 20) > 0 ? `تصدیق شدہ ایڈوانس: ${advance}` : "ایڈوانس درکار نہیں: 0 روپے",
+      Number(booking.quotation.advancePercent ?? fallbackAdvancePercent()) > 0 ? `تصدیق شدہ ایڈوانس: ${advance}` : "ایڈوانس درکار نہیں: 0 روپے",
       "شکریہ، تقریب کی حتمی تیاریوں کے لیے ہماری ٹیم آپ سے رابطہ کرے گی۔",
     ].join("\n");
   }
@@ -1254,7 +1240,7 @@ function weddingConfirmationText(booking) {
     `Time: ${time}`,
     `Guests: ${guests}`,
     `Menu: ${menu}`,
-    Number(booking.quotation.advancePercent ?? 20) > 0 ? `Advance verified: ${advance}` : "Advance required: Rs 0",
+    Number(booking.quotation.advancePercent ?? fallbackAdvancePercent()) > 0 ? `Advance verified: ${advance}` : "Advance required: Rs 0",
     "",
     "Thank you for choosing Hotel d'GATES. We look forward to celebrating with you.",
   ].join("\n");
@@ -1301,11 +1287,11 @@ exports.confirmBooking = async (req, res) => {
     if (booking.stage === "confirmed" && booking.confirmationMessageStatus !== "failed") {
       return res.status(409).json({ success: false, message: "This wedding is already confirmed. Use Chat History for any follow-up message." });
     }
-    if (Number(booking.quotation?.advancePercent ?? 20) > 0 && !booking.paymentVerified) return res.status(409).json({ success: false, message: "CS must verify the advance payment before confirmation." });
+    if (Number(booking.quotation?.advancePercent ?? fallbackAdvancePercent()) > 0 && !booking.paymentVerified) return res.status(409).json({ success: false, message: "CS must verify the advance payment before confirmation." });
     if (!booking.agreementUrl) return res.status(409).json({ success: false, message: "Save the signed agreement/contract before confirmation." });
     await reserveHall(booking, req.admin);
     booking.answers.weddingDate = booking.acceptedAlternateDate || booking.answers.weddingDate;
-    await changeStage(booking, "confirmed", req.admin, Number(booking.quotation?.advancePercent ?? 20) > 0 ? "Payment and contract verified; hall/date reserved." : "No advance required; signed contract checked and hall/date reserved.");
+    await changeStage(booking, "confirmed", req.admin, Number(booking.quotation?.advancePercent ?? fallbackAdvancePercent()) > 0 ? "Payment and contract verified; hall/date reserved." : "No advance required; signed contract checked and hall/date reserved.");
     await booking.save();
     const message = weddingConfirmationText(booking);
     let confirmationWarning = "";
@@ -1406,4 +1392,4 @@ exports.scheduleReminder = async (req, res) => {
 
 exports.getQuestions = (req, res) => res.json({ success: true, data: QUESTIONS.map((item, index) => ({ index, ...item })) });
 exports.getStages = (req, res) => res.json({ success: true, data: WeddingBooking.stages.map((id) => ({ id, label: STAGE_LABELS[id] || id })) });
-exports.getPaymentInstructions = (req, res) => res.json({ success: true, data: weddingPaymentInstructions() });
+exports.getPaymentInstructions = async (req, res) => res.json({ success: true, data: await weddingPaymentInstructions(req.admin.restaurantId) });

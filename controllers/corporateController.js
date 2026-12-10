@@ -9,7 +9,7 @@ const Menu = require("../models/Menu");
 const Reminder = require("../models/Reminder");
 const { scheduleJob } = require("../services/reminderQueue");
 const { publishDashboardNotification } = require("../services/dashboardNotificationService");
-const { getBookingPaymentPolicyForCategory, calculateAdvanceAmount, setPaymentDeadline, deadlinePolicySnapshot } = require("../services/bookingPaymentPolicy");
+const { getBookingPaymentPolicyForCategory, fallbackAdvancePercent, calculateAdvanceAmount, setPaymentDeadline, deadlinePolicySnapshot } = require("../services/bookingPaymentPolicy");
 const { sendEventBookingCancellation } = require("../services/eventBookingCancellation");
 
 const { DEFAULT_RESTAURANT_ID: RESTAURANT_ID } = require("../config/tenant");
@@ -345,7 +345,7 @@ exports.createBooking = async (req, res) => {
 };
 
 async function setCorporatePaymentDeadlineIfNeeded(booking) {
-  if (booking.stage !== "advance_payment" || Number(booking.quotation?.advancePercent ?? 20) <= 0 || booking.paymentDeadlineAt) return;
+  if (booking.stage !== "advance_payment" || Number(booking.quotation?.advancePercent ?? fallbackAdvancePercent()) <= 0 || booking.paymentDeadlineAt) return;
   const currentPolicy = await getBookingPaymentPolicyForCategory(booking.restaurantId, "Corporate");
   const policy = {
     ...currentPolicy,
@@ -556,11 +556,11 @@ exports.confirmBooking = async (req, res) => {
     const booking = await WeddingBooking.findOne({ _id: req.params.id, restaurantId: req.admin.restaurantId, bookingType: "corporate" });
     if (!booking) return res.status(404).json({ success: false, message: "Corporate booking not found." });
     if (booking.stage === "confirmed" && booking.confirmationMessageStatus !== "failed") return res.status(409).json({ success: false, message: "Corporate event is already confirmed." });
-    if (Number(booking.quotation?.advancePercent ?? 20) > 0 && !booking.paymentVerified) return res.status(409).json({ success: false, message: "CS must verify the advance payment first." });
+    if (Number(booking.quotation?.advancePercent ?? fallbackAdvancePercent()) > 0 && !booking.paymentVerified) return res.status(409).json({ success: false, message: "CS must verify the advance payment first." });
     if (!booking.agreementUrl) return res.status(409).json({ success: false, message: "Save the signed agreement/contract before confirmation." });
     await reserveVenue(booking, req.admin);
     booking.answers.eventDate = eventDateFor(booking);
-    stage(booking, "confirmed", req.admin, Number(booking.quotation?.advancePercent ?? 20) > 0 ? "Advance and agreement verified; shared venue/date inventory reserved." : "No advance required; signed agreement checked and shared venue/date inventory reserved.");
+    stage(booking, "confirmed", req.admin, Number(booking.quotation?.advancePercent ?? fallbackAdvancePercent()) > 0 ? "Advance and agreement verified; shared venue/date inventory reserved." : "No advance required; signed agreement checked and shared venue/date inventory reserved.");
     await booking.save();
     const date = eventDateFor(booking);
     const message = [
@@ -573,7 +573,7 @@ exports.confirmBooking = async (req, res) => {
       `Time: ${booking.answers.eventTiming || "As agreed"}`,
       `Guests: ${booking.quotation.guests || booking.answers.guests}`,
       `Menu: ${booking.selectedMenuName || "Corporate Menu"}`,
-      Number(booking.quotation.advancePercent ?? 20) > 0 ? `Advance verified: Rs ${Number(booking.quotation.advanceRequired || 0).toLocaleString("en-PK")}` : "Advance required: Rs 0",
+      Number(booking.quotation.advancePercent ?? fallbackAdvancePercent()) > 0 ? `Advance verified: Rs ${Number(booking.quotation.advanceRequired || 0).toLocaleString("en-PK")}` : "Advance required: Rs 0",
       "", "Thank you for choosing Hotel d'GATES. We look forward to hosting your event.",
     ].join("\n");
     let warning = "";

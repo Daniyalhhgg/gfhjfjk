@@ -2,6 +2,7 @@ const Admin = require('../models/Admin');
 const logger = require('../utils/logger');
 const jwt = require('jsonwebtoken');
 const { setAuthCookie, clearAuthCookie } = require('../utils/authCookie');
+const { permissionsForRole } = require('../config/permissions');
 const JWT_EXPIRE = () => process.env.JWT_EXPIRE || '7d';
 
 // ======================
@@ -81,6 +82,7 @@ exports.login = async (req, res) => {
         email: admin.email,
         role: admin.role,
         restaurantId: admin.restaurantId,
+        permissions: permissionsForRole(admin.role),
       },
     });
   } catch (error) {
@@ -112,7 +114,7 @@ exports.getCurrentAdmin = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      admin,
+      admin: { ...admin.toObject(), permissions: permissionsForRole(admin.role) },
     });
   } catch (error) {
     logger.error(`❌ Get admin error:`, error);

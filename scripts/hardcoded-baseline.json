@@ -13,17 +13,12 @@
     "roman-urdu": 2
   },
   "controllers/bookingController.js": {
-    "meezan": 1,
-    "default-20": 4,
     "urdu-script": 18,
     "roman-urdu": 11,
     "service-name": 6
   },
   "controllers/broadcastController.js": {
     "service-name": 6
-  },
-  "controllers/corporateController.js": {
-    "default-20": 4
   },
   "controllers/menuController.js": {
     "service-name": 10
@@ -32,11 +27,9 @@
     "service-name": 14
   },
   "controllers/weddingController.js": {
+    "service-name": 2,
     "roman-urdu": 13,
-    "urdu-script": 50,
-    "meezan": 1,
-    "service-name": 9,
-    "default-20": 9
+    "urdu-script": 50
   },
   "models/Booking.js": {
     "service-name": 13

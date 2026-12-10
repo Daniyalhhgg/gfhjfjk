@@ -71,16 +71,11 @@ test('no controller or service performs its own API key check', () => {
   }
 });
 
-// Routes that are intentionally open. Login must be public; the other three are protected in step P0.3.
-const OPEN_UNTIL_P0_3 = new Set([
-  'authRoutes.js post /login',
-  'chatRoutes.js post /whatsapp',
-  'webhookRoutes.js post /live-event',
-  'Humanmoderoutes.js get /check/:phone',
-]);
+// Routes that are intentionally open. Login must be public.
+const OPEN_ROUTES = new Set(['authRoutes.js post /login']);
 const GUARDS = new Set(['auth', 'botAuth', 'botOrAdminAuth']);
 
-test('every route has an authentication guard, except login and the three listed for P0.3', () => {
+test('every route has an authentication guard, except login', () => {
   const unguarded = [];
   for (const file of fs.readdirSync(path.join(root, 'routes')).filter((name) => name.endsWith('.js'))) {
     const source = fs.readFileSync(path.join(root, 'routes', file), 'utf8');
@@ -89,7 +84,7 @@ test('every route has an authentication guard, except login and the three listed
     let match;
     while ((match = pattern.exec(source))) {
       const [, method, , routePath, firstArgument] = match;
-      if (!GUARDS.has(firstArgument) && !OPEN_UNTIL_P0_3.has(`${file} ${method} ${routePath}`)) {
+      if (!GUARDS.has(firstArgument) && !OPEN_ROUTES.has(`${file} ${method} ${routePath}`)) {
         unguarded.push(`${file} ${method} ${routePath}`);
       }
     }

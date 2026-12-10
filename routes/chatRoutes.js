@@ -9,6 +9,7 @@ const {
 } = require('../controllers/chatController');
 
 const auth = require('../middleware/auth');
+const { botAuth } = require('../middleware/botAuth');
 
 // ======================
 // 🔥 DEBUG: Check if functions are imported
@@ -23,9 +24,9 @@ console.log('  - saveWhatsAppBotMessage:', typeof saveWhatsAppBotMessage);
 // ✅ FIXED ORDER
 // ======================
 
-// 1. Public routes FIRST
+// 1. Bot route FIRST (requires the bot API key)
 if (typeof saveWhatsAppBotMessage === 'function') {
-  router.post('/whatsapp', saveWhatsAppBotMessage);
+  router.post('/whatsapp', botAuth, saveWhatsAppBotMessage);
   console.log('✅ Registered: POST /api/chats/whatsapp');
 } else {
   console.error('❌ saveWhatsAppBotMessage is not a function');

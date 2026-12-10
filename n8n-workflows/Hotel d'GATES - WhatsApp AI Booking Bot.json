@@ -118,6 +118,8 @@
     {
       "parameters": {
         "url": "={{ 'https://api.upsellerai.com/api/human-mode/check/' + $('Read message details').first().json.fromNumber }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "options": {
           "response": {
             "response": {
@@ -135,6 +137,12 @@
         1056,
         576
       ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Wz9ioRvsKWLXFBlA",
+          "name": "Header Auth account"
+        }
+      },
       "onError": "continueRegularOutput",
       "notesInFlow": true,
       "notes": "Checks the saved Human/Bot mode before handling any incoming media."
@@ -638,6 +646,8 @@
       "parameters": {
         "method": "POST",
         "url": "https://api.upsellerai.com/api/chats/whatsapp",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ { fromNumber: $('Final customer message').first().json.fromNumber, customerMessage: $('Final customer message').first().json.userMessage || '', botReply: String($node[\"Reply: connecting you to a person\"].parameter.textBody || ''), restaurantId: 'restaurant-1' } }}",
@@ -659,6 +669,12 @@
         1344,
         4608
       ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Wz9ioRvsKWLXFBlA",
+          "name": "Header Auth account"
+        }
+      },
       "onError": "continueRegularOutput"
     },
     {
@@ -1151,6 +1167,8 @@
     {
       "parameters": {
         "url": "={{ 'https://api.upsellerai.com/api/human-mode/check/' + $('Final customer message').first().json.fromNumber }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "options": {
           "response": {
             "response": {
@@ -1168,6 +1186,12 @@
         752,
         2080
       ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Wz9ioRvsKWLXFBlA",
+          "name": "Header Auth account"
+        }
+      },
       "onError": "continueRegularOutput"
     },
     {
@@ -1279,6 +1303,8 @@
       "parameters": {
         "method": "POST",
         "url": "https://api.upsellerai.com/api/chats/whatsapp",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ { customerId: $('Read message details').first().json.fromNumber, customerMessage: $('Read message details').first().json.userMessage || '', botReply: '', fromNumber: $('Read message details').first().json.fromNumber, phone: $('Read message details').first().json.fromNumber, direction: 'customer', source: 'whatsapp', restaurantId: 'restaurant-1' } }}",
@@ -1299,7 +1325,13 @@
       "position": [
         1344,
         2080
-      ]
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Wz9ioRvsKWLXFBlA",
+          "name": "Header Auth account"
+        }
+      }
     },
     {
       "parameters": {
@@ -2293,6 +2325,8 @@
       "parameters": {
         "method": "POST",
         "url": "https://api.upsellerai.com/api/chats/whatsapp",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ { fromNumber: $('Final customer message').first().json.fromNumber, customerMessage: $('Final customer message').first().json.userMessage || '', botReply: String($node[\"Reply: team will share payment details\"].parameter.textBody || ''), restaurantId: 'restaurant-1' } }}",
@@ -2314,6 +2348,12 @@
         3456,
         5072
       ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Wz9ioRvsKWLXFBlA",
+          "name": "Header Auth account"
+        }
+      },
       "onError": "continueRegularOutput"
     },
     {
@@ -2379,6 +2419,8 @@
       "parameters": {
         "method": "POST",
         "url": "https://api.upsellerai.com/api/chats/whatsapp",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ { fromNumber: $('Final customer message').first().json.fromNumber, customerMessage: $('Final customer message').first().json.userMessage || '', botReply: String($node[\"Reply: team will confirm booking\"].parameter.textBody || ''), restaurantId: 'restaurant-1' } }}",
@@ -2400,6 +2442,12 @@
         3152,
         5072
       ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Wz9ioRvsKWLXFBlA",
+          "name": "Header Auth account"
+        }
+      },
       "onError": "continueRegularOutput"
     },
     {
@@ -2599,6 +2647,8 @@
       "parameters": {
         "method": "POST",
         "url": "https://api.upsellerai.com/api/chats/whatsapp",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ (() => {\nconst menus = Array.isArray($('Load menus and prices').first().json.data) ? $('Load menus and prices').first().json.data : [];\nconst menu = menus.find((item) => item.category === $json.category && item.isActive !== false);\nconst media = menu?.media || {};\nconst isRoomCategory = $json.category === 'Rooms';\nconst isHttpsUrl = (url) => typeof url === 'string' && url.toLowerCase().startsWith('https://');\nconst imageUrls = Array.isArray(media.imageUrls) ? media.imageUrls : [];\nconst imageOrders = Array.isArray(media.imageOrder) ? media.imageOrder : [];\nconst menuImages = imageUrls.map((url, index) => {\n  const configuredOrder = Number(imageOrders[index]);\n  return { type: 'image', url, index, order: Number.isInteger(configuredOrder) && configuredOrder > 0 ? configuredOrder : index + 1, caption: menu?.captionAfterImage || '' };\n}).sort((left, right) => left.order - right.order || left.index - right.index);\nconst serviceMediaAssets = menu ? [\n  ...menuImages,\n  ...(Array.isArray(media.pdfUrls) ? media.pdfUrls.map((url) => ({ type: 'document', url })) : []),\n  ...(isHttpsUrl(media.videoUrl) ? [{ type: 'video', url: media.videoUrl }] : []),\n  ...(isHttpsUrl(media.voiceNoteUrl) ? [{ type: 'audio', url: media.voiceNoteUrl }] : []),\n] : [];\nconst offerAssets = Array.isArray(menu?.activeOffers) ? menu.activeOffers.flatMap((offer) => {\n  const caption = [offer.title, offer.discountText].filter(Boolean).join(' - ');\n  return [\n    ...(isHttpsUrl(offer.imageUrl) ? [{ type: 'image', url: offer.imageUrl, caption }] : []),\n    ...(isHttpsUrl(offer.voiceNoteUrl) ? [{ type: 'audio', url: offer.voiceNoteUrl }] : []),\n  ];\n}) : [];\nconst menuAssets = [...serviceMediaAssets, ...offerAssets];\nconst roomTypes = Array.isArray($('Load room types').first().json.data) ? $('Load room types').first().json.data.filter((room) => room && room.isActive !== false) : [];\nconst roomAssets = isRoomCategory ? roomTypes.flatMap((room) => {\n  const urls = Array.isArray(room.imageUrls) ? room.imageUrls.filter(isHttpsUrl) : [];\n  const caption = [String(room.name || '').trim(), 'Rs ' + Number(room.baseRate || 0).toLocaleString('en-PK') + ' + Tax per room / night', String(room.description || '').trim(), Array.isArray(room.amenities) && room.amenities.length ? 'Includes: ' + room.amenities.join(', ') : ''].filter(Boolean).join('\\n').slice(0, 1000);\n  const selectedUrls = $json.sendAllRoomImages === true ? urls : urls.slice(0, 1);\n  return selectedUrls.map((url, index) => ({ type: 'image', url, caption: index === 0 ? caption : '' }));\n}) : [];\nconst selectedRoomAssets = roomAssets;\nconst mediaMode = $json.mediaMode || 'all';\nconst requestedTypes = Array.isArray($json.requestedMediaTypes) ? $json.requestedMediaTypes : [];\nconst items = mediaMode === 'offers'\n  ? offerAssets\n  : mediaMode === 'types'\n    ? [...serviceMediaAssets, ...selectedRoomAssets].filter((asset) => requestedTypes.includes(asset.type))\n    : [...menuAssets, ...selectedRoomAssets];\nreturn { fromNumber: $json.fromNumber, customerMessage: $('Final customer message').first().json.userMessage || '', botReply: $json.output || '', botMedia: items.filter((asset) => isHttpsUrl(asset.url)).map(({ type, url, caption }) => ({ type, url, caption })), restaurantId: 'restaurant-1' };\n})() }}",
@@ -2620,6 +2670,12 @@
         1056,
         6208
       ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Wz9ioRvsKWLXFBlA",
+          "name": "Header Auth account"
+        }
+      },
       "notesInFlow": true,
       "onError": "continueRegularOutput",
       "notes": "Saves the customer question, the menu text and every picture/PDF the bot sent, so the CRM chat shows exactly what the customer saw."
@@ -2691,7 +2747,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const raw = String($input.first().json.output || '').replace(/\\x60\\x60\\x60(?:json)?/gi, '').trim();\nconst result = JSON.parse(raw);\nif (result.action !== 'create_reminder' || !result.reminder || !result.reminder.reason) throw new Error('AI follow-up reminder output is incomplete.');\nconst event = $('Read message details').first().json;\nconst message = event.messages?.[0] || {};\nconst receivedAt = new Date(Number(message.timestamp) * 1000);\nif (!message.id || Number.isNaN(receivedAt.getTime())) throw new Error('WhatsApp message ID or timestamp is missing.');\nreturn [{ json: { restaurantId: 'restaurant-1', fromNumber: $('Final customer message').first().json.fromNumber, customerName: String(result.customer?.name || event.contacts?.[0]?.profile?.name || '').trim(), reason: result.reminder.reason, customerMessage: String(result.reminder.customerMessage || $('Final customer message').first().json.userMessage || '').trim(), receivedAt: receivedAt.toISOString(), sourceMessageId: message.id, reply: String(result.reply || '').trim() } }];"
+        "jsCode": "const raw = String($input.first().json.output || '').replace(/```(?:json)?/gi, '').trim();\nlet result;\nlet jsonStart = -1;\nfor (let start = 0; start < raw.length; start++) {\n  if (raw[start] !== '{') continue;\n  let depth = 0;\n  let inString = false;\n  let escaped = false;\n  for (let end = start; end < raw.length; end++) {\n    const code = raw.charCodeAt(end);\n    if (inString) {\n      if (escaped) escaped = false;\n      else if (code === 92) escaped = true;\n      else if (code === 34) inString = false;\n      continue;\n    }\n    if (code === 34) { inString = true; continue; }\n    if (raw[end] === '{') depth++;\n    else if (raw[end] === '}') {\n      depth--;\n      if (depth === 0) {\n        try {\n          const candidate = JSON.parse(raw.slice(start, end + 1));\n          if (candidate && candidate.action === 'create_reminder') {\n            result = candidate;\n            jsonStart = start;\n          }\n        } catch (error) {\n          // Ignore non-JSON braces in the AI's surrounding text and keep looking.\n        }\n        break;\n      }\n    }\n  }\n  if (result) break;\n}\nif (!result) throw new Error('AI follow-up reminder output did not contain valid create_reminder JSON.');\nif (!result.reminder || !result.reminder.reason) throw new Error('AI follow-up reminder output is incomplete.');\nconst prefixReply = raw.slice(0, jsonStart).trim();\nconst reply = String(result.reply || '').trim() || prefixReply;\nif (!reply) throw new Error('AI follow-up acknowledgement was empty.');\nconst event = $('Read message details').first().json;\nconst message = event.messages?.[0] || {};\nconst receivedAt = new Date(Number(message.timestamp) * 1000);\nif (!message.id || Number.isNaN(receivedAt.getTime())) throw new Error('WhatsApp message ID or timestamp is missing.');\nreturn [{ json: { restaurantId: 'restaurant-1', fromNumber: $('Final customer message').first().json.fromNumber, customerName: String(result.customer?.name || event.contacts?.[0]?.profile?.name || '').trim(), reason: result.reminder.reason, customerMessage: String(result.reminder.customerMessage || $('Final customer message').first().json.userMessage || '').trim(), receivedAt: receivedAt.toISOString(), sourceMessageId: message.id, reply } }];"
       },
       "id": "402f1e94-23e2-4d7f-a3d1-69d453486a1c",
       "name": "Prepare follow-up reminder",
@@ -2765,7 +2821,7 @@
       "parameters": {
         "operation": "send",
         "phoneNumberId": "={{ $('Read message details').first().json.toNumber }}",
-        "recipientPhoneNumber": "={{ '+' + $('Prepare follow-up reminder').first().json.fromNumber }}",
+        "recipientPhoneNumber": "={{ '+' + $('Read message details').first().json.fromNumber }}",
         "textBody": "Maazrat, abhi aapka follow-up reminder set nahi ho saka. Hamari team se dobara rabta karein.",
         "additionalFields": {}
       },
@@ -2815,6 +2871,8 @@
       "parameters": {
         "method": "POST",
         "url": "https://api.upsellerai.com/api/chats/whatsapp",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ (() => { const settings = $('Evaluate dynamic handoff rules').first().json || {}; const raw = String($('Check AI reply (safety)').first().json.output || ''); const marker = raw.includes('***HUMAN_HANDOFF***'); const unavailableRequest = settings.success === true && settings.matched === true && settings.humanHandoffAvailable === false; const fallback = settings.supportUnavailableMessage || 'Our human support team is currently unavailable. I can still help you here.'; const ctx = $('Load customer bookings and payments').first().json.data || {}; const records = [...(ctx.bookings || []), ...(ctx.eventBookings || [])]; const active = records.filter((booking) => ['pending', 'pending_payment_verification', 'cs_verification', 'advance_payment', 'agreement'].includes(String(booking.status || booking.stage || '').toLowerCase())); const proofOnFile = active.some((booking) => booking.paymentProofOnFile === true); const claimsProof = /(?:proof|screenshot|screen\\s*shot|receipt|رسید|اسکرین\\s*شاٹ|ثبوت).{0,45}(?:mil\\s*(?:gaya|gayi|gya|gyi)|aa\\s*gaya|a\\s*gaya|received|receive\\s*ho|گیا|گئی|موصول|آ\\s*گیا|مل\\s*گیا|team.{0,20}verif)/i.test(raw); const source = String($('Final customer message').first().json.userMessage || ''); const isUrdu = [...source].some((character) => { const code = character.codePointAt(0); return code >= 1536 && code <= 1791; }); const isRoman = /\\b(hai|ha|hain|aap|apka|apki|mujhe|mila|gaya|bhej|screen\\s*shot)\\b/i.test(source); const proofFallback = isUrdu ? 'آپ کا ادائیگی کا اسکرین شاٹ ابھی بکنگ کے ساتھ موصول نہیں ہوا۔ براہِ کرم اسے دوبارہ یہیں بھیجیں تاکہ ہماری ٹیم تصدیق کر سکے۔' : isRoman ? 'Aapka payment screenshot abhi booking ke sath receive nahi hua. Meherbani karke screenshot dobara yahin bhej dein taake hamari team verify kar sake.' : 'I cannot see a payment screenshot linked to your booking yet. Please resend it here so our team can verify it.'; const reply = unavailableRequest || (marker && settings.humanHandoffAvailable === false) ? fallback : claimsProof && !proofOnFile ? proofFallback : raw; return { customerId: $('Final customer message').first().json.fromNumber, customerMessage: $('Final customer message').first().json.userMessage || '', botReply: reply.replace(/\\s*\\*\\*\\*HUMAN_HANDOFF\\*\\*\\*\\s*/g, '').replace(/\\s*\\[\\[STAFF_INFO_NEEDED\\]\\]\\s*/g, '').trim(), fromNumber: $('Final customer message').first().json.fromNumber, phone: $('Final customer message').first().json.fromNumber, direction: 'bot', source: 'whatsapp', restaurantId: 'restaurant-1' }; })() }}",
@@ -2835,7 +2893,13 @@
       "position": [
         752,
         7472
-      ]
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Wz9ioRvsKWLXFBlA",
+          "name": "Header Auth account"
+        }
+      }
     },
     {
       "parameters": {
@@ -3036,6 +3100,8 @@
       "parameters": {
         "method": "POST",
         "url": "https://api.upsellerai.com/api/chats/whatsapp",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ { customerId: $('Final customer message').first().json.fromNumber, customerMessage: $('Final customer message').first().json.userMessage || '', botReply: $json.childPolicyReply, fromNumber: $('Final customer message').first().json.fromNumber, phone: $('Final customer message').first().json.fromNumber, direction: 'bot', source: 'whatsapp', restaurantId: 'restaurant-1' } }}",
@@ -3057,6 +3123,12 @@
         3456,
         5296
       ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Wz9ioRvsKWLXFBlA",
+          "name": "Header Auth account"
+        }
+      },
       "onError": "continueRegularOutput"
     },
     {

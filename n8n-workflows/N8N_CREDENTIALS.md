@@ -1,6 +1,6 @@
 # n8n Setup — WhatsApp Workflow
 
-This file is **only for n8n**. It lists what to configure in n8n after importing [`restaurant-whatsapp-ai-bot.json`](./restaurant-whatsapp-ai-bot.json). Backend settings are documented separately in [`../BACKEND_ENV_SETUP.md`](../BACKEND_ENV_SETUP.md).
+This file is **only for n8n**. It lists what to configure in n8n after importing [`Hotel d'GATES - WhatsApp AI Booking Bot.json`](./Hotel%20d%27GATES%20-%20WhatsApp%20AI%20Booking%20Bot.json). Backend settings are documented separately in [`../BACKEND_ENV_SETUP.md`](../BACKEND_ENV_SETUP.md).
 
 ## 1. Add credentials in n8n
 

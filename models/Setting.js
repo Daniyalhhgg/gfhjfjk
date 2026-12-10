@@ -37,6 +37,19 @@ const aiTeamLabelsSchema = new mongoose.Schema({
 
 const settingSchema = new mongoose.Schema({
   restaurantId: { type: String, required: true, unique: true, trim: true },
+  // Hotel identity. Empty values fall back to config/hotelDefaults.js (read through services/hotelConfig.js).
+  hotel: {
+    name: { type: String, default: "", trim: true, maxlength: 120 },
+    logoUrl: { type: String, default: "", trim: true, maxlength: 2000 },
+    timezone: { type: String, default: "", trim: true, maxlength: 80 },
+    currency: { type: String, default: "", trim: true, maxlength: 10 },
+    currencySymbol: { type: String, default: "", trim: true, maxlength: 10 },
+    locale: { type: String, default: "", trim: true, maxlength: 20 },
+    defaultLanguage: { type: String, default: "", trim: true, maxlength: 20 },
+    brandColor: { type: String, default: "", trim: true, match: /^(#[0-9a-fA-F]{6})?$/ },
+    updatedAt: { type: Date, default: null },
+    updatedBy: { type: String, default: "", trim: true, maxlength: 160 },
+  },
   hotelInfo: {
     address: { type: String, default: "", trim: true, maxlength: 1000 },
     mapUrl: { type: String, default: "", trim: true, maxlength: 2000 },

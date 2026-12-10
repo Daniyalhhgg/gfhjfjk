@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { DEFAULT_RESTAURANT_ID } = require("../config/tenant");
 const Booking = require("../models/Booking");
 const RoomInventory = require("../models/RoomInventory");
 const RoomType = require("../models/RoomType");
@@ -23,7 +24,7 @@ const staysDuring = (booking, date) => {
   return date >= checkIn && date < checkOut;
 };
 
-async function getRoomAvailability({ restaurantId = "restaurant-1", checkInDate, checkOutDate, roomTypeId, rooms = 1, guests, excludeBookingId }) {
+async function getRoomAvailability({ restaurantId = DEFAULT_RESTAURANT_ID, checkInDate, checkOutDate, roomTypeId, rooms = 1, guests, excludeBookingId }) {
   const checkIn = dateObject(checkInDate);
   const checkOut = dateObject(checkOutDate);
   const roomCount = Number(rooms);

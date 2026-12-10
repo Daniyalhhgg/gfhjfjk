@@ -1,4 +1,5 @@
 const cloudinary = require("cloudinary").v2;
+const logger = require("../utils/logger");
 
 exports.uploadMenuMedia = async (req, res) => {
   if (!process.env.CLOUDINARY_CLOUD_NAME || !process.env.CLOUDINARY_API_KEY || !process.env.CLOUDINARY_API_SECRET) {
@@ -35,7 +36,7 @@ exports.uploadMenuMedia = async (req, res) => {
     });
     res.json({ success: true, url: result.secure_url, resourceType, format: result.format });
   } catch (error) {
-    console.error("uploadMenuMedia error:", error);
+    logger.error("uploadMenuMedia error:", error);
     res.status(502).json({ success: false, message: "Cloudinary upload failed", error: error.message });
   }
 };

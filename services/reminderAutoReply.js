@@ -1,4 +1,5 @@
 const axios = require("axios");
+const waClient = require("./whatsappClient");
 
 const REASON_CONTEXT = {
   payment_pending: "The customer said they will make or confirm payment later.",
@@ -50,19 +51,12 @@ function whatsappCredentials(toPhone) {
 
 async function sendWhatsAppMessage(toPhone, message) {
   const { token, phoneNumberId, phone } = whatsappCredentials(toPhone);
-  const response = await axios.post(
-    `https://graph.facebook.com/v18.0/${phoneNumberId}/messages`,
-    {
+  const response = await waClient.sendMessage({
       messaging_product: "whatsapp",
       to: phone,
       type: "text",
       text: { body: message },
-    },
-    {
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      timeout: 15000,
-    }
-  );
+    }, { phoneNumberId, accessToken: token, timeout: 15000 });
   return response.data;
 }
 
@@ -70,9 +64,7 @@ async function sendWhatsAppTemplate(toPhone, message) {
   const { token, phoneNumberId, phone } = whatsappCredentials(toPhone);
   const templateName = process.env.WHATSAPP_REMINDER_TEMPLATE_NAME;
   if (!templateName) throw new Error("WHATSAPP_REMINDER_TEMPLATE_NAME must be set to an approved WhatsApp reminder template.");
-  const response = await axios.post(
-    `https://graph.facebook.com/v18.0/${phoneNumberId}/messages`,
-    {
+  const response = await waClient.sendMessage({
       messaging_product: "whatsapp",
       to: phone,
       type: "template",
@@ -86,12 +78,7 @@ async function sendWhatsAppTemplate(toPhone, message) {
           ],
         }],
       },
-    },
-    {
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      timeout: 15000,
-    }
-  );
+    }, { phoneNumberId, accessToken: token, timeout: 15000 });
 
   return response.data;
 }

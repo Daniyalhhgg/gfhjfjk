@@ -1,4 +1,5 @@
 const Admin = require('../models/Admin');
+const logger = require('../utils/logger');
 const { minPasswordLength } = require('../config/authLimits');
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -43,7 +44,7 @@ exports.createAdmin = async (req, res) => {
 
     return res.status(201).json({ success: true, message: 'Admin created', admin: publicAdmin(admin) });
   } catch (error) {
-    console.error('Create admin error:', error.message);
+    logger.error('Create admin error:', error.message);
     return fail(res, 500, 'ADMIN_CREATE_FAILED', 'Could not create the account');
   }
 };

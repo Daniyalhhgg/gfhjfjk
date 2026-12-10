@@ -1,4 +1,5 @@
 const jwt = require('jsonwebtoken');
+const logger = require('../utils/logger');
 const Admin = require('../models/Admin');
 const { AUTH_COOKIE_NAME } = require('../utils/authCookie');
 
@@ -6,8 +7,8 @@ const auth = async (req, res, next) => {
   try {
     let token;
 
-    console.log(`\n🔐 Auth Middleware:`);
-    console.log(`   URL: ${req.originalUrl}`);
+    logger.debug(`\n🔐 Auth Middleware:`);
+    logger.debug(`   URL: ${req.originalUrl}`);
 
     token = req.cookies?.[AUTH_COOKIE_NAME];
 
@@ -21,16 +22,16 @@ const auth = async (req, res, next) => {
 
     // Verify token
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    console.log(`   ✅ Token verified`);
-    console.log(`   Admin ID: ${decoded.id}`);
-    console.log(`   Email: ${decoded.email}`);
-    console.log(`   Restaurant: ${decoded.restaurantId}`);
+    logger.debug(`   ✅ Token verified`);
+    logger.debug(`   Admin ID: ${decoded.id}`);
+    logger.debug(`   Email: ${decoded.email}`);
+    logger.debug(`   Restaurant: ${decoded.restaurantId}`);
 
     // Get admin from database
     const admin = await Admin.findById(decoded.id).select("-password");
 
     if (!admin) {
-      console.warn(`   ❌ Admin not found in database`);
+      logger.warn(`   ❌ Admin not found in database`);
       return res.status(401).json({
         success: false,
         message: "Admin not found",
@@ -43,11 +44,11 @@ const auth = async (req, res, next) => {
     req.restaurantId = admin.restaurantId;  // 🔥 Restaurant ID
     req.decodedToken = decoded;  // 🔥 Decoded token
 
-    console.log(`   ✅ Admin attached to request`);
+    logger.debug(`   ✅ Admin attached to request`);
 
     next();
   } catch (error) {
-    console.error(`❌ Auth Error: ${error.message}`);
+    logger.error(`❌ Auth Error: ${error.message}`);
 
     if (error.name === 'JsonWebTokenError') {
       return res.status(401).json({

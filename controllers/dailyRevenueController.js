@@ -1,7 +1,9 @@
 const Setting = require("../models/Setting");
+const logger = require("../utils/logger");
+const { getTimezone } = require("../services/hotelConfig");
 
 const getPakistanDate = (date = new Date()) => new Intl.DateTimeFormat("en-CA", {
-  timeZone: "Asia/Karachi",
+  timeZone: getTimezone(),
   year: "numeric",
   month: "2-digit",
   day: "2-digit",
@@ -22,7 +24,7 @@ exports.getRevenueHistory = async (req, res) => {
       .sort((left, right) => right.date.localeCompare(left.date));
     res.json({ success: true, data: entries });
   } catch (error) {
-    console.error("getRevenueHistory error:", error);
+    logger.error("getRevenueHistory error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -36,7 +38,7 @@ exports.getYesterdayRevenue = async (req, res) => {
     const entry = (setting?.dailyRevenueEntries || []).find((item) => item.date === date) || null;
     res.json({ success: true, data: { date, entry } });
   } catch (error) {
-    console.error("getYesterdayRevenue error:", error);
+    logger.error("getYesterdayRevenue error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -78,7 +80,7 @@ exports.saveYesterdayRevenue = async (req, res) => {
     const savedEntry = setting.dailyRevenueEntries.find((item) => item.date === date);
     res.json({ success: true, data: { date, entry: savedEntry } });
   } catch (error) {
-    console.error("saveYesterdayRevenue error:", error);
+    logger.error("saveYesterdayRevenue error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };

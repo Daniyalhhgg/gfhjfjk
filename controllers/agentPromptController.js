@@ -1,4 +1,5 @@
 const Setting = require("../models/Setting");
+const logger = require("../utils/logger");
 const defaultConfig = require("../config/defaultAgentPrompt.json");
 const { getBookingPaymentPolicy } = require("../services/bookingPaymentPolicy");
 const defaultPrompt = defaultConfig.prompt;
@@ -130,7 +131,7 @@ const getOrCreatePromptSettings = async (restaurantId) => {
       history,
     };
     await setting.save();
-    console.log(`AI prompt for ${restaurantId} upgraded to built-in version ${DEFAULT_VERSION}; the previous text is in history.`);
+    logger.debug(`AI prompt for ${restaurantId} upgraded to built-in version ${DEFAULT_VERSION}; the previous text is in history.`);
   }
   return setting;
 };
@@ -142,7 +143,7 @@ exports.getAgentPrompt = async (req, res) => {
     const delayMinutes = Number(setting.followUpReminderDelayMinutes) || 1440;
     res.json({ success: true, data: { ...promptData, content: promptWithFollowUpTiming(setting.agentPrompt.content, delayMinutes) } });
   } catch (error) {
-    console.error("getAgentPrompt error:", error);
+    logger.error("getAgentPrompt error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -176,7 +177,7 @@ const saveAgentPrompt = async (req, res, content) => {
     await setting.save();
     res.json({ success: true, data: setting.agentPrompt });
   } catch (error) {
-    console.error("updateAgentPrompt error:", error);
+    logger.error("updateAgentPrompt error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -236,7 +237,7 @@ exports.getPublicAgentPrompt = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("getPublicAgentPrompt error:", error);
+    logger.error("getPublicAgentPrompt error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };

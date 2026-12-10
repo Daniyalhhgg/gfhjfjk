@@ -1,9 +1,9 @@
-const TIME_ZONE = "Asia/Karachi";
+const { getTimezone } = require("../services/hotelConfig");
 const REPEATS = new Set(["once", "hourly", "daily", "weekly", "monthly"]);
 
 function zonedParts(date) {
   const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: TIME_ZONE,
+    timeZone: getTimezone(),
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -116,4 +116,4 @@ function validateBroadcastSchedule(input, now = new Date()) {
   return schedule;
 }
 
-module.exports = { TIME_ZONE, computeNextBroadcastRun, validateBroadcastSchedule };
+module.exports = { computeNextBroadcastRun, validateBroadcastSchedule };

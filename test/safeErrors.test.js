@@ -4,11 +4,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { maskServerErrors, errorHandler, GENERIC_MESSAGE } = require('../middleware/safeErrors');
 
+const logger = require('../utils/logger');
+
+// The server writes errors through the shared logger; capture what it logs.
 const captureErrors = async (callback) => {
-  const original = console.error;
+  const original = logger.error;
   const lines = [];
-  console.error = (...args) => lines.push(args.join(' '));
-  try { await callback(lines); } finally { console.error = original; }
+  logger.error = (...args) => lines.push(args.join(' '));
+  try { await callback(lines); } finally { logger.error = original; }
 };
 
 const makeRes = () => ({
@@ -34,6 +37,8 @@ test('a 500 JSON response hides the internal message and returns a reference id 
     assert.ok(lines[0].includes(res.body.referenceId));
     assert.ok(lines[0].includes('E11000'));
     assert.equal(lines[0].includes('923001234567'), false, 'the query string must not be logged');
+    assert.equal(res.body.error.code, 'INTERNAL_ERROR');
+    assert.equal(res.body.error.refId, res.body.referenceId);
   });
 });
 

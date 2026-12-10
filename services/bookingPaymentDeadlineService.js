@@ -1,4 +1,5 @@
 const Booking = require("../models/Booking");
+const logger = require("../utils/logger");
 const WeddingBooking = require("../models/WeddingBooking");
 const { publishDashboardNotification } = require("./dashboardNotificationService");
 const { sendWhatsAppText } = require("./whatsappText");
@@ -70,7 +71,7 @@ async function cancelStandardBooking(io, booking) {
       bookingId: cancelled._id,
     });
   } catch (error) {
-    console.error(`Payment-deadline cancellation message failed for booking ${cancelled._id}:`, error.response?.data?.error?.message || error.message);
+    logger.error(`Payment-deadline cancellation message failed for booking ${cancelled._id}:`, error.response?.data?.error?.message || error.message);
   }
 }
 
@@ -122,7 +123,7 @@ async function cancelEventBooking(io, booking) {
       metadata: { weddingBookingId: String(cancelled._id), bookingType: cancelled.bookingType },
     });
   } catch (error) {
-    console.error(`Payment-deadline cancellation message failed for event booking ${cancelled._id}:`, error.response?.data?.error?.message || error.message);
+    logger.error(`Payment-deadline cancellation message failed for event booking ${cancelled._id}:`, error.response?.data?.error?.message || error.message);
   }
 }
 
@@ -167,7 +168,7 @@ async function runDueBookingPaymentDeadlines(io) {
       else await processAlertBooking(io, WeddingBooking, booking);
     }
   } catch (error) {
-    console.error("Booking payment deadline processing failed:", error);
+    logger.error("Booking payment deadline processing failed:", error);
   } finally {
     running = false;
   }

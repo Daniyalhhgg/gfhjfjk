@@ -1,0 +1,57 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { checkEnv, assertEnv } = require('../config/env');
+
+const complete = {
+  MONGODB_URI: 'mongodb://localhost/test',
+  JWT_SECRET: 'a-long-enough-secret-value',
+  WHATSAPP_ACCESS_TOKEN: 'token',
+  WHATSAPP_PHONE_NUMBER_ID: '123',
+  N8N_API_KEY: 'bot-key',
+};
+
+test('a complete environment has no errors', () => {
+  assert.deepEqual(checkEnv(complete).errors, []);
+});
+
+test('each missing required key is reported by name', () => {
+  for (const key of Object.keys(complete)) {
+    const env = { ...complete };
+    delete env[key];
+    const { errors } = checkEnv(env);
+    assert.ok(errors.some((line) => line.startsWith(`${key} is missing`)), `${key} should be reported`);
+  }
+});
+
+test('WHATSAPP_TOKEN is accepted in place of WHATSAPP_ACCESS_TOKEN', () => {
+  const env = { ...complete, WHATSAPP_TOKEN: 'token' };
+  delete env.WHATSAPP_ACCESS_TOKEN;
+  assert.deepEqual(checkEnv(env).errors, []);
+});
+
+test('a short JWT secret is rejected and blank values count as missing', () => {
+  assert.ok(checkEnv({ ...complete, JWT_SECRET: 'short' }).errors.some((line) => line.includes('too short')));
+  assert.ok(checkEnv({ ...complete, MONGODB_URI: '   ' }).errors.some((line) => line.startsWith('MONGODB_URI is missing')));
+});
+
+test('recommended keys only produce warnings', () => {
+  const { errors, warnings } = checkEnv(complete);
+  assert.equal(errors.length, 0);
+  assert.ok(warnings.some((line) => line.startsWith('ALLOWED_ORIGINS')));
+});
+
+test('assertEnv prints a readable message and exits when a key is missing', () => {
+  const printed = [];
+  let exitCode = null;
+  const log = { warn: () => {}, error: (line) => printed.push(line) };
+  assertEnv({}, { log, exit: (code) => { exitCode = code; } });
+  assert.equal(exitCode, 1);
+  assert.ok(printed.some((line) => line.includes('MONGODB_URI')));
+});
+
+test('assertEnv returns true and does not exit for a complete environment', () => {
+  let exited = false;
+  const ok = assertEnv(complete, { log: { warn: () => {}, error: () => {} }, exit: () => { exited = true; } });
+  assert.equal(ok, true);
+  assert.equal(exited, false);
+});

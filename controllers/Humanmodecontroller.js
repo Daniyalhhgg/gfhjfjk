@@ -1,4 +1,6 @@
-const axios = require("axios");
+const waClient = require("../services/whatsappClient");
+const logger = require("../utils/logger");
+const { DEFAULT_RESTAURANT_ID } = require("../config/tenant");
 const multer = require("multer");
 const path = require("path");
 const fs = require("fs");
@@ -45,7 +47,7 @@ exports.checkHumanMode = async (req, res) => {
     const humanMode = Boolean(state?.on || takenRequest);
     res.json({ success: true, humanMode, supportMode: humanMode ? "human" : "bot", phone });
   } catch (error) {
-    console.error("checkHumanMode error:", error.message);
+    logger.error("checkHumanMode error:", error.message);
     res.status(503).json({ success: false, message: "Could not verify the current support mode." });
   }
 };
@@ -76,7 +78,7 @@ exports.toggleHumanMode = async (req, res) => {
         { $set: { status: "resolved", resolvedAt: new Date(), seen: true } }
       );
     }
-    console.log(`[Toggle Human Mode] ${phone} → ${on ? "ON" : "OFF"}`);
+    logger.debug(`[Toggle Human Mode] ${phone} → ${on ? "ON" : "OFF"}`);
 
     const io = req.app.get("io");
     if (io) {
@@ -85,7 +87,7 @@ exports.toggleHumanMode = async (req, res) => {
     }
     res.json({ success: true, phone, humanMode: on });
   } catch (error) {
-    console.error("toggleHumanMode error:", error);
+    logger.error("toggleHumanMode error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -112,24 +114,15 @@ exports.sendAgentReply = async (req, res) => {
 
     const phone = toPhone.replace(/[^0-9]/g, "");
 
-    await axios.post(
-      `https://graph.facebook.com/v18.0/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`,
-      {
+    await waClient.sendMessage({
         messaging_product: "whatsapp",
         to: phone,
         type: "text",
         text: { body: message },
-      },
-      {
-        headers: {
-          Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`,
-          "Content-Type": "application/json",
-        },
-      }
-    );
+      });
 
     await Chat.create({
-      restaurantId: req.admin?.restaurantId || "restaurant-1",
+      restaurantId: req.admin?.restaurantId || DEFAULT_RESTAURANT_ID,
       customerPhone: phone,
       botReply: message,
       sender: "admin",
@@ -150,7 +143,7 @@ exports.sendAgentReply = async (req, res) => {
 
     res.json({ success: true, message: "Reply sent successfully" });
   } catch (error) {
-    console.error("Agent Reply Error:", error.response?.data || error.message);
+    logger.error("Agent Reply Error:", error.response?.data || error.message);
     // 502: the CRM worked but WhatsApp refused the message, so nothing was delivered.
     res.status(502).json({ success: false, delivered: false, message: whatsappFailure(error) });
   }
@@ -200,9 +193,9 @@ exports.sendMediaMessage = async (req, res) => {
       try {
         await convertToOggOpus(req.file.path, convertedPath);
         fileBuffer = fs.readFileSync(convertedPath);
-        console.log("[Audio] Converted to ogg/opus successfully");
+        logger.debug("[Audio] Converted to ogg/opus successfully");
       } catch (ffErr) {
-        console.warn("[Audio] ffmpeg conversion failed, sending raw:", ffErr.message);
+        logger.warn("[Audio] ffmpeg conversion failed, sending raw:", ffErr.message);
         fileBuffer = fs.readFileSync(req.file.path);
       }
 
@@ -222,19 +215,10 @@ exports.sendMediaMessage = async (req, res) => {
     });
     uploadForm.append("messaging_product", "whatsapp");
 
-    const uploadRes = await axios.post(
-      `https://graph.facebook.com/v18.0/${process.env.WHATSAPP_PHONE_NUMBER_ID}/media`,
-      uploadForm,
-      {
-        headers: {
-          Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`,
-          ...uploadForm.getHeaders(),
-        },
-      }
-    );
+    const uploadRes = await waClient.uploadMedia(uploadForm);
 
     const mediaId = uploadRes.data.id;
-    console.log(`[Media Upload] mediaId: ${mediaId}, type: ${type}`);
+    logger.debug(`[Media Upload] mediaId: ${mediaId}, type: ${type}`);
 
     // ── Step 3: Build message payload (FIXED) ────────────────
     const mediaPayload = { id: mediaId };
@@ -252,28 +236,19 @@ exports.sendMediaMessage = async (req, res) => {
     }
 
     // ── Step 4: Send WhatsApp message ────────────────────────
-    await axios.post(
-      `https://graph.facebook.com/v18.0/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`,
-      {
+    await waClient.sendMessage({
         messaging_product: "whatsapp",
         to: phone,
         type: waType,
         [waType]: mediaPayload,
-      },
-      {
-        headers: {
-          Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`,
-          "Content-Type": "application/json",
-        },
-      }
-    );
+      });
 
     // ── Step 5: Public URL for dashboard ─────────────────────
     const fileUrl = `${process.env.SERVER_BASE_URL}/uploads/media/${req.file.filename}`;
 
     // ── Step 6: Save to Database ─────────────────────────────
     await Chat.create({
-      restaurantId: req.admin?.restaurantId || "restaurant-1",
+      restaurantId: req.admin?.restaurantId || DEFAULT_RESTAURANT_ID,
       customerPhone: phone,
       botReply: caption || "",
       mediaUrl: fileUrl,
@@ -307,7 +282,7 @@ exports.sendMediaMessage = async (req, res) => {
     if (req.file?.path) fs.unlink(req.file.path, () => {});
     if (convertedPath) fs.unlink(convertedPath, () => {});
 
-    console.error("Send Media Error:", error.response?.data || error.message);
+    logger.error("Send Media Error:", error.response?.data || error.message);
     res.status(500).json({ 
       success: false, 
       message: error.response?.data?.error?.message || error.message 

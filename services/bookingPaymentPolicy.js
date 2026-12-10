@@ -1,4 +1,5 @@
 const Setting = require("../models/Setting");
+const { getTimezone } = require("./hotelConfig");
 const Menu = require("../models/Menu");
 const MENU_CATEGORIES = require("../config/menuCategories");
 
@@ -51,7 +52,7 @@ function calculateAdvanceAmount(totalAmount, advancePercent) {
 
 function pakistanDateParts(date) {
   const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Karachi",
+    timeZone: getTimezone(),
     year: "numeric",
     month: "2-digit",
     day: "2-digit",

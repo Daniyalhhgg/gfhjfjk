@@ -1,7 +1,9 @@
 const Setting = require("../models/Setting");
+const logger = require("../utils/logger");
+const { getTimezone } = require("../services/hotelConfig");
 
 const getPakistanDate = () => new Intl.DateTimeFormat("en-CA", {
-  timeZone: "Asia/Karachi",
+  timeZone: getTimezone(),
   year: "numeric",
   month: "2-digit",
   day: "2-digit",
@@ -21,7 +23,7 @@ exports.getServiceClosures = async (req, res) => {
       .sort((a, b) => a.date.localeCompare(b.date));
     res.json({ success: true, data: closures });
   } catch (error) {
-    console.error("getServiceClosures error:", error);
+    logger.error("getServiceClosures error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -37,7 +39,7 @@ exports.getPublicServiceClosures = async (req, res) => {
       .sort((a, b) => a.date.localeCompare(b.date));
     res.json({ success: true, data: { today: getPakistanDate(), closures } });
   } catch (error) {
-    console.error("getPublicServiceClosures error:", error);
+    logger.error("getPublicServiceClosures error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -69,7 +71,7 @@ exports.upsertServiceClosure = async (req, res) => {
     const closure = setting.serviceClosures.find((item) => item.date === date);
     res.json({ success: true, data: closure });
   } catch (error) {
-    console.error("upsertServiceClosure error:", error);
+    logger.error("upsertServiceClosure error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -86,7 +88,7 @@ exports.deleteServiceClosure = async (req, res) => {
     await setting.save();
     res.json({ success: true, data: { date } });
   } catch (error) {
-    console.error("deleteServiceClosure error:", error);
+    logger.error("deleteServiceClosure error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };

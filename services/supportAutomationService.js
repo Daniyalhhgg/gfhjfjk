@@ -1,4 +1,5 @@
 const AgentRequest = require("../models/AgentRequest");
+const logger = require("../utils/logger");
 const { getSupportSettings, isSupportTypeAvailable, getNextSupportOpening, DEFAULT_RESTAURANT } = require("./supportSettings");
 const { sendWhatsAppText } = require("./whatsappText");
 const { digitsOnly } = require("../utils/phone");
@@ -56,7 +57,7 @@ const expirePendingRequests = async (io) => {
         });
       }
     } catch (error) {
-      console.error(`Support timeout message failed for request ${claimed._id}:`, error.response?.data?.error?.message || error.message);
+      logger.error(`Support timeout message failed for request ${claimed._id}:`, error.response?.data?.error?.message || error.message);
     }
   }
 };
@@ -105,7 +106,7 @@ const processEscalations = async () => {
         `Support escalation: customer +${digitsOnly(request.customerPhone)} is still waiting for an agent. ${request.lastMessage ? `Message: ${String(request.lastMessage).slice(0, 500)}` : "Please review the Human Agent Requests page."}`
       );
     } catch (error) {
-      console.error(`Support escalation to ${level.name} failed for request ${request._id}:`, error.response?.data?.error?.message || error.message);
+      logger.error(`Support escalation to ${level.name} failed for request ${request._id}:`, error.response?.data?.error?.message || error.message);
     }
   }
 };
@@ -118,7 +119,7 @@ const runDueSupportActions = async (io) => {
     await processEscalations();
     await runDueBookingPaymentDeadlines(io);
   } catch (error) {
-    console.error("Support automation run failed:", error);
+    logger.error("Support automation run failed:", error);
   } finally {
     running = false;
   }

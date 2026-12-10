@@ -1,4 +1,6 @@
 const Slot = require("../models/Slot");
+const logger = require("../utils/logger");
+const { getTimezone } = require("../services/hotelConfig");
 const Menu = require("../models/Menu");
 const { checkAvailability, checkDateAvailability, dateObject } = require("../services/availabilityService");
 const { getCategoryTimeSlots } = require("../services/fixedTimeSlots");
@@ -8,7 +10,6 @@ const STATUSES = ["available", "limited", "full"];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const MAX_DATES = 93;
-const TZ = process.env.SLOT_TIMEZONE || "Asia/Karachi";
 const menuCategoryForSlot = (category) => {
   if (category === "Wedding") return "Wedding Package";
   if (category === "D'Fusion") return "D'Fusion Revolving Restaurant: A La Carte Menu";
@@ -82,7 +83,7 @@ exports.getHiTeaSchedule = async (req, res) => {
     }
     res.json({ success: true, data });
   } catch (error) {
-    console.error("getHiTeaSchedule error:", error);
+    logger.error("getHiTeaSchedule error:", error);
     res.status(error.status || 500).json({ success: false, message: error.message });
   }
 };
@@ -90,7 +91,7 @@ exports.getHiTeaSchedule = async (req, res) => {
 // Return the current date and time in the restaurant timezone.
 const nowParts = () => {
   const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit",
+    timeZone: getTimezone(), year: "numeric", month: "2-digit", day: "2-digit",
     hour: "2-digit", minute: "2-digit", hour12: false,
   }).formatToParts(new Date());
   const g = (t) => parts.find((p) => p.type === t).value;
@@ -214,7 +215,7 @@ exports.getSlotsByMonth = async (req, res) => {
     ]));
     res.json({ success: true, data: map, slotConfigs });
   } catch (error) {
-    console.error("❌ getSlotsByMonth Error:", error);
+    logger.error("❌ getSlotsByMonth Error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -259,7 +260,7 @@ exports.upsertSlot = async (req, res) => {
 
     res.json({ success: true, data: serialize(slot) });
   } catch (error) {
-    console.error("❌ upsertSlot Error:", error);
+    logger.error("❌ upsertSlot Error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -333,7 +334,7 @@ exports.bulkUpdateSlots = async (req, res) => {
     saved.forEach((sl) => { map[sl.category] = serialize(sl); });
     res.json({ success: true, data: map });
   } catch (error) {
-    console.error("❌ bulkUpdateSlots Error:", error);
+    logger.error("❌ bulkUpdateSlots Error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -344,7 +345,6 @@ exports.bulkUpdateSlots = async (req, res) => {
        ?date=2026-10-15        (defaults to today in the restaurant timezone)
        &time=17:30             (defaults to the current time when date is today)
        &category=Hi-Tea Buffet (optional)
-       &restaurantId=restaurant-1
    Response includes status, timeSlots, activeSlot (the slot currently in progress),
    nextSlot, statusAtTime (available | limited | full | no_slot)
    ============================================= */
@@ -398,7 +398,7 @@ exports.getPublicSlots = async (req, res) => {
       result[cat] = { status: day, note: f?.note || "", configured: availability.configured, timeSlots: ts, activeSlot: active, nextSlot: next, statusAtTime };
     }
 
-    res.json({ success: true, date, time, timezone: TZ, data: result });
+    res.json({ success: true, date, time, timezone: getTimezone(), data: result });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -451,7 +451,7 @@ exports.getUpcomingAvailability = async (req, res) => {
 
     const body = {
       success: true,
-      timezone: TZ,
+      timezone: getTimezone(),
       today: now.date,
       now: now.time,
       days,
@@ -461,7 +461,7 @@ exports.getUpcomingAvailability = async (req, res) => {
     upcomingCache.set(cacheKey, { at: Date.now(), body });
     res.json(body);
   } catch (error) {
-    console.error("getUpcomingAvailability error:", error);
+    logger.error("getUpcomingAvailability error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };

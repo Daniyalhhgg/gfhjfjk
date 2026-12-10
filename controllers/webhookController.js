@@ -1,5 +1,6 @@
 // controllers/webhookController.js
 const Chat = require("../models/Chat");
+const logger = require("../utils/logger");
 const Booking = require("../models/Booking");
 const { getIO } = require("../realtime/socket");
 const { publishDashboardNotification } = require("../services/dashboardNotificationService");
@@ -17,7 +18,7 @@ exports.handleWhatsAppWebhook = async (req, res) => {
     } = req.body;
     const restaurantId = req.restaurantId;
 
-    console.log(`
+    logger.debug(`
 ╔════════════════════════════════════════════╗
 ║     📨 WhatsApp Webhook Received          ║
 ╠════════════════════════════════════════════╣
@@ -38,7 +39,7 @@ exports.handleWhatsAppWebhook = async (req, res) => {
     try {
       io = getIO();
     } catch (err) {
-      console.warn("⚠️  Socket.io not ready:", err.message);
+      logger.warn("⚠️  Socket.io not ready:", err.message);
     }
 
     // ==================== 1. SAVE CHAT MESSAGE ====================
@@ -52,7 +53,7 @@ exports.handleWhatsAppWebhook = async (req, res) => {
       source: "whatsapp_ai_bot",
     });
 
-    console.log(`✅ Chat saved to DB: ${chatMessage._id}`);
+    logger.debug(`✅ Chat saved to DB: ${chatMessage._id}`);
 
     // ==================== 2. EMIT TO ADMINS (REAL-TIME) ====================
     if (io) {
@@ -68,9 +69,9 @@ exports.handleWhatsAppWebhook = async (req, res) => {
 
       // ✅ CORRECT EVENT NAME: "whatsapp-new-message" (dash, lowercase)
       io.to("chat-admins").emit("whatsapp-new-message", messageData);
-      console.log(`✅ Emitted to chat-admins: whatsapp-new-message`);
+      logger.debug(`✅ Emitted to chat-admins: whatsapp-new-message`);
     } else {
-      console.warn("⚠️  Socket.io not available");
+      logger.warn("⚠️  Socket.io not available");
     }
 
     // ==================== 3. HANDLE BOOKING ====================
@@ -81,7 +82,7 @@ exports.handleWhatsAppWebhook = async (req, res) => {
         try {
           parsedData = JSON.parse(bookingData);
         } catch (e) {
-          console.error("Failed to parse booking:", e);
+          logger.error("Failed to parse booking:", e);
           parsedData = {};
         }
       }
@@ -100,7 +101,7 @@ exports.handleWhatsAppWebhook = async (req, res) => {
         source: "whatsapp_ai_bot",
       });
 
-      console.log(`✅ Booking saved to DB: ${newBooking._id}`);
+      logger.debug(`✅ Booking saved to DB: ${newBooking._id}`);
       try {
         await publishDashboardNotification(req, {
           restaurantId,
@@ -112,7 +113,7 @@ exports.handleWhatsAppWebhook = async (req, res) => {
           entityId: String(newBooking._id),
         });
       } catch (notificationError) {
-        console.error("New booking dashboard notification failed:", notificationError);
+        logger.error("New booking dashboard notification failed:", notificationError);
       }
 
       // ✅ Emit to admins
@@ -124,7 +125,7 @@ exports.handleWhatsAppWebhook = async (req, res) => {
           timestamp: new Date(),
         });
 
-        console.log(`✅ Emitted to chat-admins: new-booking`);
+        logger.debug(`✅ Emitted to chat-admins: new-booking`);
       }
     }
 
@@ -137,7 +138,7 @@ exports.handleWhatsAppWebhook = async (req, res) => {
         timestamp: new Date(),
       });
 
-      console.log(`✅ Emitted to chat-admins: human-handover-request`);
+      logger.debug(`✅ Emitted to chat-admins: human-handover-request`);
     }
 
     return res.status(200).json({
@@ -148,7 +149,7 @@ exports.handleWhatsAppWebhook = async (req, res) => {
     });
 
   } catch (error) {
-    console.error("❌ Webhook error:", error);
+    logger.error("❌ Webhook error:", error);
     return res.status(500).json({
       success: false,
       message: "Internal server error",

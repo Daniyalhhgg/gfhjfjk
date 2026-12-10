@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const logger = require("../utils/logger");
 const DashboardNotification = require("../models/DashboardNotification");
 const { publishDashboardNotification } = require("../services/dashboardNotificationService");
 
@@ -12,7 +13,7 @@ exports.getNotifications = async (req, res) => {
     ]);
     res.json({ success: true, data: notifications, unreadCount });
   } catch (error) {
-    console.error("getDashboardNotifications error:", error);
+    logger.error("getDashboardNotifications error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -34,7 +35,7 @@ exports.markNotificationRead = async (req, res) => {
     }
     res.json({ success: true, data: notification });
   } catch (error) {
-    console.error("markDashboardNotificationRead error:", error);
+    logger.error("markDashboardNotificationRead error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -47,7 +48,7 @@ exports.markAllNotificationsRead = async (req, res) => {
     );
     res.json({ success: true });
   } catch (error) {
-    console.error("markAllDashboardNotificationsRead error:", error);
+    logger.error("markAllDashboardNotificationsRead error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -79,7 +80,7 @@ exports.createHandoffNotification = async (req, res) => {
     });
     res.status(201).json({ success: true, data: notification, duplicate: !notification });
   } catch (error) {
-    console.error("createHandoffDashboardNotification error:", error);
+    logger.error("createHandoffDashboardNotification error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };

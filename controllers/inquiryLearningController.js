@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const logger = require("../utils/logger");
 const InquiryLearning = require("../models/InquiryLearning");
 const Chat = require("../models/Chat");
 
@@ -34,7 +35,7 @@ exports.getLearningItems = async (req, res) => {
     const items = await InquiryLearning.find(filter).sort({ updatedAt: -1 }).limit(500).lean();
     res.json({ success: true, data: items });
   } catch (error) {
-    console.error("getLearningItems error:", error);
+    logger.error("getLearningItems error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -62,7 +63,7 @@ exports.createLearningItem = async (req, res) => {
     });
     res.status(201).json({ success: true, data: item });
   } catch (error) {
-    console.error("createLearningItem error:", error);
+    logger.error("createLearningItem error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -93,7 +94,7 @@ exports.updateLearningItem = async (req, res) => {
     if (!item) return res.status(404).json({ success: false, message: "Learning item not found." });
     res.json({ success: true, data: item });
   } catch (error) {
-    console.error("updateLearningItem error:", error);
+    logger.error("updateLearningItem error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -105,7 +106,7 @@ exports.deleteLearningItem = async (req, res) => {
     if (!item) return res.status(404).json({ success: false, message: "Learning item not found." });
     res.json({ success: true, message: "Learning item deleted." });
   } catch (error) {
-    console.error("deleteLearningItem error:", error);
+    logger.error("deleteLearningItem error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -124,7 +125,7 @@ exports.getPublicLearningItems = async (req, res) => {
     res.set("Cache-Control", "no-store");
     res.json({ success: true, data: items });
   } catch (error) {
-    console.error("getPublicLearningItems error:", error);
+    logger.error("getPublicLearningItems error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };

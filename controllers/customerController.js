@@ -2,6 +2,7 @@
 
 
 const Chat = require('../models/Chat');
+const logger = require('../utils/logger');
 const Booking = require('../models/Booking');
 
 // ======================
@@ -11,8 +12,8 @@ exports.getAllCustomers = async (req, res) => {
   try {
     const restaurantId = req.admin.restaurantId;
 
-    console.log(`\n👥 getAllCustomers:`);
-    console.log(`   Restaurant: ${restaurantId}`);
+    logger.debug(`\n👥 getAllCustomers:`);
+    logger.debug(`   Restaurant: ${restaurantId}`);
 
     const customers = await Chat.aggregate([
       {
@@ -34,7 +35,7 @@ exports.getAllCustomers = async (req, res) => {
       { $sort: { lastMessageTime: -1 } }
     ]);
 
-    console.log(`✅ Found ${customers.length} customers`);
+    logger.debug(`✅ Found ${customers.length} customers`);
 
     res.json({
       success: true,
@@ -42,7 +43,7 @@ exports.getAllCustomers = async (req, res) => {
     });
 
   } catch (error) {
-    console.error("❌ Get All Customers Error:", error);
+    logger.error("❌ Get All Customers Error:", error);
     res.status(500).json({
       success: false,
       message: error.message
@@ -58,9 +59,9 @@ exports.getCustomerDetails = async (req, res) => {
     const { phone } = req.params;
     const restaurantId = req.admin.restaurantId;
 
-    console.log(`\n👥 getCustomerDetails:`);
-    console.log(`   Phone: ${phone}`);
-    console.log(`   Restaurant: ${restaurantId}`);
+    logger.debug(`\n👥 getCustomerDetails:`);
+    logger.debug(`   Phone: ${phone}`);
+    logger.debug(`   Restaurant: ${restaurantId}`);
 
     const chats = await Chat.find({
       restaurantId: restaurantId,
@@ -78,7 +79,7 @@ exports.getCustomerDetails = async (req, res) => {
       customerEmail: chats[0]?.customerEmail || ""
     };
 
-    console.log(`✅ Found ${chats.length} chats and ${bookings.length} bookings`);
+    logger.debug(`✅ Found ${chats.length} chats and ${bookings.length} bookings`);
 
     res.json({
       success: true,
@@ -88,7 +89,7 @@ exports.getCustomerDetails = async (req, res) => {
     });
 
   } catch (error) {
-    console.error("❌ Get Customer Details Error:", error);
+    logger.error("❌ Get Customer Details Error:", error);
     res.status(500).json({
       success: false,
       message: error.message
@@ -104,16 +105,16 @@ exports.getCustomerByPhone = async (req, res) => {
     const { phone } = req.params;
     const restaurantId = req.admin.restaurantId;
 
-    console.log(`\n👥 getCustomerByPhone:`);
-    console.log(`   Phone: ${phone}`);
-    console.log(`   Restaurant: ${restaurantId}`);
+    logger.debug(`\n👥 getCustomerByPhone:`);
+    logger.debug(`   Phone: ${phone}`);
+    logger.debug(`   Restaurant: ${restaurantId}`);
 
     const chats = await Chat.find({
       restaurantId: restaurantId,
       customerPhone: phone
     }).sort({ createdAt: -1 });
 
-    console.log(`✅ Found ${chats.length} chats`);
+    logger.debug(`✅ Found ${chats.length} chats`);
 
     res.json({
       success: true,
@@ -121,7 +122,7 @@ exports.getCustomerByPhone = async (req, res) => {
     });
 
   } catch (error) {
-    console.error("❌ Get Customer By Phone Error:", error);
+    logger.error("❌ Get Customer By Phone Error:", error);
     res.status(500).json({
       success: false,
       message: error.message

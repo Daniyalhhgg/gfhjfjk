@@ -1,4 +1,5 @@
 const express = require("express");
+const logger = require("../utils/logger");
 const mongoose = require("mongoose");
 const router = express.Router();
 const Chat = require("../models/Chat");
@@ -70,7 +71,7 @@ router.post("/reply", async (req, res) => {
         metadata: { whatsappMessageId: delivery?.messages?.[0]?.id || "", ...(reminderId ? { reminderId } : {}) },
       });
     } catch (historyError) {
-      console.error("[AgentReply] Message sent but chat history save failed:", historyError.message);
+      logger.error("[AgentReply] Message sent but chat history save failed:", historyError.message);
     }
 
     const io = require("../realtime/socket").getIO();
@@ -104,7 +105,7 @@ router.post("/reply", async (req, res) => {
         await linkedReminder.save();
       }
     }
-    console.error("[AgentReply] Error:", error.response?.data || error.message);
+    logger.error("[AgentReply] Error:", error.response?.data || error.message);
     return res.status(500).json({
       success: false,
       error: error.response?.data?.error?.message || error.message,
@@ -118,7 +119,7 @@ router.post("/suggest", async (req, res) => {
     const suggestion = await generateMistralReply(reason, customerMessage, customerName);
     return res.json({ success: true, suggestion });
   } catch (error) {
-    console.error("[AgentSuggest] Error:", error.message);
+    logger.error("[AgentSuggest] Error:", error.message);
     return res.status(500).json({ success: false, error: error.message });
   }
 });

@@ -1,4 +1,5 @@
 const express = require('express');
+const logger = require('../utils/logger');
 const router = express.Router();
 
 const {
@@ -18,18 +19,18 @@ const {
 
 const auth = require('../middleware/auth');
 
-console.log('🔍 Customer Controller Functions:');
-console.log('  - getAllCustomers:', typeof getAllCustomers);
-console.log('  - getCustomerDetails:', typeof getCustomerDetails);
-console.log('  - getCustomerByPhone:', typeof getCustomerByPhone);
-console.log('  - broadcastMessage:', typeof broadcastMessage);
+logger.debug('🔍 Customer Controller Functions:');
+logger.debug('  - getAllCustomers:', typeof getAllCustomers);
+logger.debug('  - getCustomerDetails:', typeof getCustomerDetails);
+logger.debug('  - getCustomerByPhone:', typeof getCustomerByPhone);
+logger.debug('  - broadcastMessage:', typeof broadcastMessage);
 
 // Specific routes FIRST
 if (typeof getCustomerDetails === 'function') {
   router.get('/:phone/details', auth, getCustomerDetails);
-  console.log('✅ Registered: GET /api/customers/:phone/details');
+  logger.debug('✅ Registered: GET /api/customers/:phone/details');
 } else {
-  console.error('❌ getCustomerDetails is not a function');
+  logger.error('❌ getCustomerDetails is not a function');
 }
 
 // Broadcast route
@@ -41,17 +42,17 @@ if (typeof broadcastMessage === 'function') {
   router.patch('/broadcast/jobs/:id', auth, updateBroadcastSchedule);
   router.post('/broadcast/jobs/:id/run-now', auth, runBroadcastScheduleNow);
   router.delete('/broadcast/jobs/:id', auth, deleteBroadcastSchedule);
-  console.log('✅ Registered: POST /api/customers/broadcast');
+  logger.debug('✅ Registered: POST /api/customers/broadcast');
 } else {
-  console.error('❌ broadcastMessage is not a function');
+  logger.error('❌ broadcastMessage is not a function');
 }
 
 // General routes LAST
 if (typeof getAllCustomers === 'function') {
   router.get('/', auth, getAllCustomers);
-  console.log('✅ Registered: GET /api/customers');
+  logger.debug('✅ Registered: GET /api/customers');
 } else {
-  console.error('❌ getAllCustomers is not a function');
+  logger.error('❌ getAllCustomers is not a function');
 }
 
 module.exports = router;

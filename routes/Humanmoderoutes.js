@@ -1,4 +1,5 @@
 const express = require("express");
+const logger = require("../utils/logger");
 const router = express.Router();
 
 const auth = require("../middleware/auth");
@@ -11,13 +12,13 @@ const {
   uploadMiddleware,
 } = require("../controllers/Humanmodecontroller");
 
-console.log("✅ [humanModeRoutes] File loaded");
+logger.debug("✅ [humanModeRoutes] File loaded");
 
 router.get("/check/:phone", botOrAdminAuth, checkHumanMode);
 router.put("/toggle/:phone", auth, toggleHumanMode);
 router.post("/reply", auth, sendAgentReply);
 router.post("/send-media", auth, uploadMiddleware, sendMediaMessage);
 
-console.log("✅ [humanModeRoutes] 4 routes registered under /api/human-mode");
+logger.debug("✅ [humanModeRoutes] 4 routes registered under /api/human-mode");
 
 module.exports = router;

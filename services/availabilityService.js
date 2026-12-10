@@ -1,4 +1,6 @@
 const Slot = require("../models/Slot");
+const { getTimezone } = require("./hotelConfig");
+const { DEFAULT_RESTAURANT_ID } = require("../config/tenant");
 const Booking = require("../models/Booking");
 const Menu = require("../models/Menu");
 const { getFixedTimeSlots } = require("./fixedTimeSlots");
@@ -29,7 +31,7 @@ const timeToMinutes = (value) => {
 const formatDate = (date) => date.toISOString().slice(0, 10);
 const currentDateTime = () => {
   const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: process.env.SLOT_TIMEZONE || "Asia/Karachi",
+    timeZone: getTimezone(),
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -100,7 +102,7 @@ function packagePattern(category) {
   return escaped;
 }
 
-async function checkAvailability({ restaurantId = "restaurant-1", date, time, persons = 1, category = "Hi-Tea Buffet", excludeBookingId, includeAlternatives = true }) {
+async function checkAvailability({ restaurantId = DEFAULT_RESTAURANT_ID, date, time, persons = 1, category = "Hi-Tea Buffet", excludeBookingId, includeAlternatives = true }) {
   const dateObj = dateObject(date);
   const minute = timeToMinutes(time);
   const guestCount = Number(persons);
@@ -162,7 +164,7 @@ async function checkAvailability({ restaurantId = "restaurant-1", date, time, pe
   }
 }
 
-async function checkDateAvailability({ restaurantId = "restaurant-1", date, persons = 1, category = "Hi-Tea Buffet" }) {
+async function checkDateAvailability({ restaurantId = DEFAULT_RESTAURANT_ID, date, persons = 1, category = "Hi-Tea Buffet" }) {
   const dateObj = dateObject(date);
   const guestCount = Number(persons);
   if (!dateObj || !Number.isInteger(guestCount) || guestCount < 1 || guestCount > 10000) {

@@ -9,6 +9,7 @@ console.log('MONGODB_URI Status:', process.env.MONGODB_URI ? '✅ Loaded' : '❌
 
 // Import Admin model
 const Admin = require('./models/Admin');
+const { DEFAULT_RESTAURANT_ID } = require('./config/tenant');
 
 if (!process.env.MONGODB_URI) {
   console.error('❌ MONGODB_URI is missing in .env file!');
@@ -35,7 +36,7 @@ const createAdmin = async () => {
       email: 'admin@yourcrm.com',
       password: 'admin123',
       role: 'admin',
-      restaurantId: 'restaurant-1', // Change this if you use a different ID
+      restaurantId: DEFAULT_RESTAURANT_ID, // set DEFAULT_RESTAURANT_ID in .env to use another id
       isActive: true
     });
 

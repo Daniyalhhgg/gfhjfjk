@@ -1,4 +1,5 @@
-const axios = require("axios");
+const waClient = require("../services/whatsappClient");
+const logger = require("../utils/logger");
 const Booking = require("../models/Booking");
 const Chat = require("../models/Chat");
 const Menu = require("../models/Menu");
@@ -14,7 +15,6 @@ const {
   buildMediaTemplatePayload,
 } = require("../utils/broadcastMedia");
 
-const WA_API_URL = `https://graph.facebook.com/v18.0/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`;
 const EXTRA_CATEGORIES = ["Wedding Halls", "Corporate Halls", "Board Rooms"];
 
 const CATEGORY_ALIASES = {
@@ -226,7 +226,7 @@ exports.getBroadcastAudiences = async (req, res) => {
       generatedAt: new Date().toISOString(),
     });
   } catch (error) {
-    console.error("getBroadcastAudiences error:", error.message);
+    logger.error("getBroadcastAudiences error:", error.message);
     return res.status(error.status || 500).json({ success: false, message: error.message || "Could not calculate campaign audience." });
   }
 };
@@ -234,21 +234,19 @@ exports.getBroadcastAudiences = async (req, res) => {
 async function sendTextMessage(to, message) {
   const token = process.env.WHATSAPP_ACCESS_TOKEN || process.env.WHATSAPP_TOKEN;
   if (!token || !process.env.WHATSAPP_PHONE_NUMBER_ID) throw new Error("WhatsApp Cloud API credentials are not configured.");
-  const response = await axios.post(WA_API_URL, {
+  const response = await waClient.sendMessage({
     messaging_product: "whatsapp",
     to,
     type: "text",
     text: { body: message },
-  }, { headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" } });
+  }, { accessToken: token });
   return response.data;
 }
 
 async function sendMediaMessage(to, media, caption = "") {
   const token = process.env.WHATSAPP_ACCESS_TOKEN || process.env.WHATSAPP_TOKEN;
   if (!token || !process.env.WHATSAPP_PHONE_NUMBER_ID) throw new Error("WhatsApp Cloud API credentials are not configured.");
-  const response = await axios.post(WA_API_URL, buildNativeMediaPayload(to, media, caption), {
-    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-  });
+  const response = await waClient.sendMessage(buildNativeMediaPayload(to, media, caption), { accessToken: token });
   return response.data;
 }
 
@@ -256,7 +254,7 @@ async function sendTemplateMessage(to, message) {
   const token = process.env.WHATSAPP_ACCESS_TOKEN || process.env.WHATSAPP_TOKEN;
   const name = process.env.WHATSAPP_BROADCAST_TEMPLATE_NAME;
   if (!token || !process.env.WHATSAPP_PHONE_NUMBER_ID || !name) throw new Error("A Meta-approved WhatsApp campaign template and Cloud API credentials are required outside the 24-hour service window.");
-  const response = await axios.post(WA_API_URL, {
+  const response = await waClient.sendMessage({
     messaging_product: "whatsapp",
     to,
     type: "template",
@@ -265,7 +263,7 @@ async function sendTemplateMessage(to, message) {
       language: { code: process.env.WHATSAPP_BROADCAST_TEMPLATE_LANGUAGE || "en" },
       components: [{ type: "body", parameters: [{ type: "text", text: message.slice(0, 1024) }] }],
     },
-  }, { headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" } });
+  }, { accessToken: token });
   return response.data;
 }
 
@@ -276,11 +274,7 @@ async function sendMediaTemplateMessage(to, message, media) {
     throw new Error(`An approved ${media.type}-header WhatsApp campaign template and Cloud API credentials are required outside the 24-hour service window.`);
   }
   if (!message) throw new Error("Campaign text is required by the approved media-header template.");
-  const response = await axios.post(
-    WA_API_URL,
-    buildMediaTemplatePayload(to, message, media, template),
-    { headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" } }
-  );
+  const response = await waClient.sendMessage(buildMediaTemplatePayload(to, message, media, template), { accessToken: token });
   return response.data;
 }
 
@@ -454,7 +448,7 @@ exports.broadcastMessage = async (req, res) => {
       results,
     });
   } catch (error) {
-    console.error("broadcastMessage error:", error);
+    logger.error("broadcastMessage error:", error);
     return res.status(error.status || 500).json({ success: false, message: error.message || "Broadcast failed." });
   }
 };

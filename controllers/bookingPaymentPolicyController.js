@@ -1,4 +1,5 @@
 const Setting = require("../models/Setting");
+const logger = require("../utils/logger");
 const {
   DEFAULT_BOOKING_PAYMENT_POLICY,
   getAvailableBookingCategories,
@@ -73,7 +74,7 @@ exports.getBookingPaymentPolicy = async (req, res) => {
     ]);
     res.json({ success: true, data: { ...responsePolicy(setting?.bookingPaymentPolicy), menuCategories } });
   } catch (error) {
-    console.error("Could not load booking payment policy:", error);
+    logger.error("Could not load booking payment policy:", error);
     res.status(500).json({ success: false, message: "Could not load booking payment policy." });
   }
 };
@@ -99,7 +100,7 @@ exports.saveBookingPaymentPolicy = async (req, res) => {
     const menuCategories = await getAvailableBookingCategories(req.admin.restaurantId);
     res.json({ success: true, data: { ...responsePolicy(setting.bookingPaymentPolicy), menuCategories } });
   } catch (error) {
-    console.error("Could not save booking payment policy:", error);
+    logger.error("Could not save booking payment policy:", error);
     res.status(500).json({ success: false, message: "Could not save booking payment policy." });
   }
 };
@@ -125,7 +126,7 @@ exports.getPublicBookingPaymentPolicy = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("Could not load booking payment policy for WhatsApp:", error);
+    logger.error("Could not load booking payment policy for WhatsApp:", error);
     res.status(500).json({ success: false, message: "Could not load booking payment policy." });
   }
 };

@@ -1,10 +1,11 @@
 const mongoose = require('mongoose');
+const logger = require('../utils/logger');
 
 let isConnected = false;
 
 const connectDB = async () => {
   if (isConnected) {
-    console.log("⚡ Already connected");
+    logger.debug("⚡ Already connected");
     return;
   }
 
@@ -16,9 +17,9 @@ const connectDB = async () => {
     });
 
     isConnected = conn.connections[0].readyState === 1;
-    console.log(`✅ MongoDB Connected: ${conn.connection.host}`);
+    logger.debug(`✅ MongoDB Connected: ${conn.connection.host}`);
   } catch (error) {
-    console.error('❌ DB Error:', error.message);
+    logger.error('❌ DB Error:', error.message);
     process.exit(1);
   }
 };

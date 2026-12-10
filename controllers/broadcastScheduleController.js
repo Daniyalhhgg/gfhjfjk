@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const logger = require("../utils/logger");
 const BroadcastSchedule = require("../models/BroadcastSchedule");
 const { validateBroadcastSchedule } = require("../utils/serverBroadcastSchedule");
 const { validateBroadcastScheduleCampaign } = require("./broadcastController");
@@ -37,7 +38,7 @@ exports.listBroadcastSchedules = async (req, res) => {
     const jobs = await BroadcastSchedule.find({ restaurantId: req.admin.restaurantId }).sort({ nextRunAt: 1, createdAt: -1 }).lean();
     return res.json({ success: true, jobs });
   } catch (error) {
-    console.error("listBroadcastSchedules error:", error.message);
+    logger.error("listBroadcastSchedules error:", error.message);
     return sendError(res, error);
   }
 };
@@ -56,7 +57,7 @@ exports.createBroadcastSchedule = async (req, res) => {
     });
     return res.status(201).json({ success: true, job });
   } catch (error) {
-    console.error("createBroadcastSchedule error:", error.message);
+    logger.error("createBroadcastSchedule error:", error.message);
     return sendError(res, error);
   }
 };
@@ -93,7 +94,7 @@ exports.updateBroadcastSchedule = async (req, res) => {
     if (!update) return res.status(409).json({ success: false, message: "This broadcast changed state and cannot be updated." });
     return res.json({ success: true, job: update });
   } catch (error) {
-    console.error("updateBroadcastSchedule error:", error.message);
+    logger.error("updateBroadcastSchedule error:", error.message);
     return sendError(res, error);
   }
 };
@@ -109,7 +110,7 @@ exports.runBroadcastScheduleNow = async (req, res) => {
     if (!job) return res.status(409).json({ success: false, message: "Scheduled broadcast was not found or is already running/completed." });
     return res.json({ success: true, job, message: "Broadcast queued to run now." });
   } catch (error) {
-    console.error("runBroadcastScheduleNow error:", error.message);
+    logger.error("runBroadcastScheduleNow error:", error.message);
     return sendError(res, error);
   }
 };
@@ -125,7 +126,7 @@ exports.deleteBroadcastSchedule = async (req, res) => {
     if (!result.deletedCount) return res.status(404).json({ success: false, message: "Scheduled broadcast was not found or is currently sending." });
     return res.json({ success: true });
   } catch (error) {
-    console.error("deleteBroadcastSchedule error:", error.message);
+    logger.error("deleteBroadcastSchedule error:", error.message);
     return sendError(res, error);
   }
 };

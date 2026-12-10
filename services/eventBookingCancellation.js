@@ -1,4 +1,5 @@
-const axios = require("axios");
+const waClient = require("./whatsappClient");
+const logger = require("../utils/logger");
 const Chat = require("../models/Chat");
 const { buildCustomerCancellationMessage } = require("./bookingCancellation");
 
@@ -10,12 +11,7 @@ async function sendEventBookingCancellation({ req, booking, bookingType, reason 
     if (!process.env.WHATSAPP_PHONE_NUMBER_ID || !process.env.WHATSAPP_ACCESS_TOKEN) {
       throw new Error("WhatsApp Cloud API credentials are not configured.");
     }
-    await axios.post(`https://graph.facebook.com/v18.0/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`, {
-      messaging_product: "whatsapp",
-      to: booking.customerPhone.replace(/\D/g, ""),
-      type: "text",
-      text: { body: message },
-    }, { headers: { Authorization: `Bearer ${process.env.WHATSAPP_ACCESS_TOKEN}`, "Content-Type": "application/json" } });
+    await waClient.sendText(booking.customerPhone, message);
     booking.cancellationMessageStatus = "sent";
     booking.cancellationMessageError = "";
   } catch (error) {
@@ -23,7 +19,7 @@ async function sendEventBookingCancellation({ req, booking, bookingType, reason 
     booking.cancellationMessageStatus = "failed";
     booking.cancellationMessageError = sendError.slice(0, 500);
     warning = `Booking cancelled, but its WhatsApp message failed: ${sendError}. Retry the cancellation message from the booking details.`;
-    console.error(`${bookingType} cancellation WhatsApp message failed:`, sendError);
+    logger.error(`${bookingType} cancellation WhatsApp message failed:`, sendError);
   }
 
   await booking.save();
@@ -57,7 +53,7 @@ async function sendEventBookingCancellation({ req, booking, bookingType, reason 
   } catch (error) {
     const historyError = `Cancellation message history could not be saved: ${error.message}`;
     warning = [warning, historyError].filter(Boolean).join(" ");
-    console.error(`${bookingType} cancellation message history save failed:`, error.message);
+    logger.error(`${bookingType} cancellation message history save failed:`, error.message);
   }
 
   return warning;

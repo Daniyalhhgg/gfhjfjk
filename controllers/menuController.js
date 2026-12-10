@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const logger = require("../utils/logger");
 const Menu = require("../models/Menu");
 const MENU_CATEGORIES = require("../config/menuCategories");
 const { parseConfiguredTimeSlots } = require("../services/fixedTimeSlots");
@@ -29,7 +30,7 @@ exports.getMenus = async (req, res) => {
     const menus = await Menu.find({ restaurantId: req.admin.restaurantId }).sort({ category: 1 });
     res.json({ success: true, data: menus });
   } catch (error) {
-    console.error("getMenus error:", error);
+    logger.error("getMenus error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -40,7 +41,7 @@ exports.getMenu = async (req, res) => {
     if (!menu) return res.status(404).json({ success: false, message: "Menu not found" });
     res.json({ success: true, data: menu });
   } catch (error) {
-    console.error("getMenu error:", error);
+    logger.error("getMenu error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -197,7 +198,7 @@ exports.upsertMenu = async (req, res) => {
     emitMenuUpdate(req, menu, category);
     res.json({ success: true, data: menu });
   } catch (error) {
-    console.error("upsertMenu error:", error);
+    logger.error("upsertMenu error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -209,7 +210,7 @@ exports.deleteMenu = async (req, res) => {
     emitMenuUpdate(req, null, req.params.category);
     res.json({ success: true, data: menu });
   } catch (error) {
-    console.error("deleteMenu error:", error);
+    logger.error("deleteMenu error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -226,7 +227,7 @@ exports.addOffer = async (req, res) => {
     emitMenuUpdate(req, menu, menu.category);
     res.status(201).json({ success: true, data: menu });
   } catch (error) {
-    console.error("addOffer error:", error);
+    logger.error("addOffer error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -247,7 +248,7 @@ exports.updateOffer = async (req, res) => {
     emitMenuUpdate(req, menu, menu.category);
     res.json({ success: true, data: menu });
   } catch (error) {
-    console.error("updateOffer error:", error);
+    logger.error("updateOffer error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -264,7 +265,7 @@ exports.deleteOffer = async (req, res) => {
     emitMenuUpdate(req, menu, menu.category);
     res.json({ success: true, data: menu });
   } catch (error) {
-    console.error("deleteOffer error:", error);
+    logger.error("deleteOffer error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -281,7 +282,7 @@ exports.toggleOffer = async (req, res) => {
     emitMenuUpdate(req, menu, menu.category);
     res.json({ success: true, data: menu });
   } catch (error) {
-    console.error("toggleOffer error:", error);
+    logger.error("toggleOffer error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -320,7 +321,7 @@ exports.saveChildPolicy = async (req, res) => {
     emitMenuUpdate(req, menu, category);
     res.json({ success: true, data: menu });
   } catch (error) {
-    console.error("saveChildPolicy error:", error);
+    logger.error("saveChildPolicy error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -394,7 +395,7 @@ exports.getPublicMenus = async (req, res) => {
     });
     res.json({ success: true, data: category ? data[0] || null : data });
   } catch (error) {
-    console.error("getPublicMenus error:", error);
+    logger.error("getPublicMenus error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };

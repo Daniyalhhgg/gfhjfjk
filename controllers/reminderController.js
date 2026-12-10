@@ -1,4 +1,6 @@
 const mongoose = require("mongoose");
+const logger = require("../utils/logger");
+const { getTimezone } = require("../services/hotelConfig");
 const Reminder = require("../models/Reminder");
 const Setting = require("../models/Setting");
 const Chat = require("../models/Chat");
@@ -7,7 +9,6 @@ const { scheduleJob, cancelJob } = require("../services/reminderQueue");
 
 const REASONS = new Set(["payment_pending", "booking_later", "visit_later", "general"]);
 const STATUSES = new Set(["pending", "sent", "completed", "cancelled", "failed"]);
-const TIME_ZONE = "Asia/Karachi";
 const DEFAULT_FOLLOW_UP_DELAY_MINUTES = 24 * 60;
 const MAX_FOLLOW_UP_DELAY_MINUTES = 30 * 24 * 60;
 
@@ -39,7 +40,7 @@ function safeParse(reminderDate, reminderTime) {
 
 function localDateTime(date) {
   const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: TIME_ZONE,
+    timeZone: getTimezone(),
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -173,7 +174,7 @@ async function createReminder(req, res) {
       delayLabel: result.delayMinutes ? delayLabel(result.delayMinutes) : undefined,
     });
   } catch (error) {
-    console.error("createReminder error:", error.message);
+    logger.error("createReminder error:", error.message);
     return res.status(error.status || 500).json({ success: false, error: error.message });
   }
 }
@@ -197,7 +198,7 @@ async function createReminderFromWhatsApp(req, res) {
       reminder,
     });
   } catch (error) {
-    console.error("createReminderFromWhatsApp error:", error.message);
+    logger.error("createReminderFromWhatsApp error:", error.message);
     return res.status(error.status || 500).json({ success: false, error: error.message });
   }
 }
@@ -221,14 +222,14 @@ async function cancelRemindersAfterCustomerReply(req, res) {
       try {
         await cancelJob(reminder.jobId);
       } catch (error) {
-        console.warn("Cancelled reminder job could not be removed; it will skip by status:", error.message);
+        logger.warn("Cancelled reminder job could not be removed; it will skip by status:", error.message);
       }
       emitReminder("reminder:updated", updated);
       cancelled += 1;
     }
     return res.json({ success: true, cancelled });
   } catch (error) {
-    console.error("cancelRemindersAfterCustomerReply error:", error);
+    logger.error("cancelRemindersAfterCustomerReply error:", error);
     return res.status(500).json({ success: false, error: "Could not update customer reminders." });
   }
 }
@@ -249,7 +250,7 @@ async function getReminders(req, res) {
     const reminders = await Reminder.find(filter).sort({ createdAt: -1 }).limit(1000).lean();
     return res.json({ success: true, reminders });
   } catch (error) {
-    console.error("getReminders error:", error);
+    logger.error("getReminders error:", error);
     return res.status(500).json({ success: false, error: "Could not load reminders." });
   }
 }
@@ -260,7 +261,7 @@ async function getReminderSettings(req, res) {
     const delayMinutes = Number(setting?.followUpReminderDelayMinutes) || DEFAULT_FOLLOW_UP_DELAY_MINUTES;
     return res.json({ success: true, delayMinutes, delayLabel: delayLabel(delayMinutes), minMinutes: 1, maxMinutes: MAX_FOLLOW_UP_DELAY_MINUTES });
   } catch (error) {
-    console.error("getReminderSettings error:", error);
+    logger.error("getReminderSettings error:", error);
     return res.status(500).json({ success: false, error: "Could not load follow-up settings." });
   }
 }
@@ -278,7 +279,7 @@ async function updateReminderSettings(req, res) {
     );
     return res.json({ success: true, delayMinutes, delayLabel: delayLabel(delayMinutes) });
   } catch (error) {
-    console.error("updateReminderSettings error:", error);
+    logger.error("updateReminderSettings error:", error);
     return res.status(500).json({ success: false, error: "Could not save follow-up settings." });
   }
 }
@@ -299,7 +300,7 @@ async function updateStatus(req, res) {
     emitReminder("reminder:updated", reminder);
     return res.json({ success: true, reminder });
   } catch (error) {
-    console.error("updateStatus error:", error);
+    logger.error("updateStatus error:", error);
     return res.status(500).json({ success: false, error: "Could not update reminder status." });
   }
 }
@@ -317,7 +318,7 @@ async function completeReminder(req, res) {
     emitReminder("reminder:updated", reminder);
     return res.json({ success: true, reminder });
   } catch (error) {
-    console.error("completeReminder error:", error);
+    logger.error("completeReminder error:", error);
     return res.status(500).json({ success: false, error: "Could not complete reminder." });
   }
 }
@@ -358,7 +359,7 @@ async function rescheduleReminder(req, res) {
     emitReminder("reminder:updated", reminder);
     return res.json({ success: true, reminder, scheduledFor: reminderAt });
   } catch (error) {
-    console.error("rescheduleReminder error:", error);
+    logger.error("rescheduleReminder error:", error);
     return res.status(500).json({ success: false, error: "Could not reschedule reminder." });
   }
 }
@@ -374,7 +375,7 @@ async function deleteReminder(req, res) {
     emitReminder("reminder:deleted", reminder);
     return res.json({ success: true });
   } catch (error) {
-    console.error("deleteReminder error:", error);
+    logger.error("deleteReminder error:", error);
     return res.status(500).json({ success: false, error: "Could not delete reminder." });
   }
 }

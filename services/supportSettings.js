@@ -1,4 +1,5 @@
 const SupportSettings = require("../models/SupportSettings");
+const { getTimezone } = require("./hotelConfig");
 
 const { DEFAULT_RESTAURANT_ID: DEFAULT_RESTAURANT } = require("../config/tenant");
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -34,7 +35,7 @@ const getSupportAvailability = (settings, now = new Date(), type = "human_reques
     : "scheduled";
   const schedule = normalizeWeeklySchedule(settings, type);
   const timeParts = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Karachi",
+    timeZone: getTimezone(),
     year: "numeric",
     month: "2-digit",
     day: "2-digit",

@@ -1,4 +1,5 @@
 const Queue = require("bull");
+const logger = require("../utils/logger");
 const Reminder = require("../models/Reminder");
 const { fireReminderAutoReply } = require("./reminderAutoReply");
 
@@ -41,7 +42,7 @@ function emitReminderUpdate(reminder, status) {
       });
     }
   } catch (error) {
-    console.warn("[Queue] Reminder socket update failed:", error.message);
+    logger.warn("[Queue] Reminder socket update failed:", error.message);
   }
 }
 
@@ -52,7 +53,7 @@ reminderQueue.process(async (job) => {
     { returnDocument: 'after' }
   );
   if (!reminder) {
-    console.log(`[Queue] Skipping reminder ${job.data.reminderId}; it is missing or no longer pending.`);
+    logger.debug(`[Queue] Skipping reminder ${job.data.reminderId}; it is missing or no longer pending.`);
     return;
   }
 
@@ -81,10 +82,10 @@ reminderQueue.process(async (job) => {
         metadata: { reminderId: String(reminder._id), whatsappMessageId: result.messageId || "" },
       });
     } catch (error) {
-      console.error("[Queue] Reminder was sent, but chat history could not be saved:", error.message);
+      logger.error("[Queue] Reminder was sent, but chat history could not be saved:", error.message);
     }
     emitReminderUpdate(reminder, "sent");
-    console.log(`[Queue] Reminder sent: ${reminder._id}`);
+    logger.debug(`[Queue] Reminder sent: ${reminder._id}`);
   } catch (error) {
     reminder.status = "pending";
     reminder.lastError = String(error.message || error).slice(0, 500);
@@ -102,7 +103,7 @@ reminderQueue.on("failed", (job, error) => {
   ).then((reminder) => {
     if (reminder) emitReminderUpdate(reminder, "failed");
   }).catch((updateError) => {
-    console.error("[Queue] Could not mark reminder failed:", updateError.message);
+    logger.error("[Queue] Could not mark reminder failed:", updateError.message);
   });
 });
 

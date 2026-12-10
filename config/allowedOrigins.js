@@ -10,6 +10,7 @@
 // Local development origins (localhost) are allowed only when NODE_ENV is not "production".
 
 const splitList = (value) => String(value || '').split(',').map((item) => item.trim()).filter(Boolean);
+const logger = require('../utils/logger');
 
 // Used only while ALLOWED_ORIGINS is not set, so an existing deployment keeps working.
 // Set ALLOWED_ORIGINS in production and this list is no longer used.
@@ -34,7 +35,7 @@ const compilePatterns = (sources) => sources.flatMap((source) => {
   try {
     return [new RegExp(source)];
   } catch (error) {
-    console.error(`Ignoring invalid ALLOWED_ORIGIN_PATTERNS entry: ${source}`);
+    logger.error(`Ignoring invalid ALLOWED_ORIGIN_PATTERNS entry: ${source}`);
     return [];
   }
 });

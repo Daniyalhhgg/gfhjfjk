@@ -1,4 +1,5 @@
 const Admin = require('../models/Admin');
+const logger = require('../utils/logger');
 const jwt = require('jsonwebtoken');
 const { setAuthCookie, clearAuthCookie } = require('../utils/authCookie');
 const JWT_EXPIRE = () => process.env.JWT_EXPIRE || '7d';
@@ -27,7 +28,7 @@ exports.login = async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    console.log(`🔐 Login attempt: ${email}`);
+    logger.debug(`🔐 Login attempt: ${email}`);
 
     if (!email || !password) {
       return res.status(400).json({
@@ -39,7 +40,7 @@ exports.login = async (req, res) => {
     const admin = await Admin.findOne({ email });
 
     if (!admin) {
-      console.warn(`⚠️ Admin not found: ${email}`);
+      logger.warn(`⚠️ Admin not found: ${email}`);
       return res.status(401).json({
         success: false,
         message: 'Invalid credentials'
@@ -49,7 +50,7 @@ exports.login = async (req, res) => {
     const isPasswordCorrect = await admin.comparePassword(password);
 
     if (!isPasswordCorrect) {
-      console.warn(`⚠️ Invalid password: ${email}`);
+      logger.warn(`⚠️ Invalid password: ${email}`);
       return res.status(401).json({
         success: false,
         message: 'Invalid credentials'
@@ -57,7 +58,7 @@ exports.login = async (req, res) => {
     }
 
     if (!admin.isActive) {
-      console.warn(`⚠️ Account disabled: ${email}`);
+      logger.warn(`⚠️ Account disabled: ${email}`);
       return res.status(403).json({
         success: false,
         message: 'Account is disabled'
@@ -68,8 +69,8 @@ exports.login = async (req, res) => {
     const token = generateToken(admin);
     setAuthCookie(res, token);
 
-    console.log(`✅ Login successful: ${email}`);
-    console.log(`   Restaurant: ${admin.restaurantId}`);
+    logger.debug(`✅ Login successful: ${email}`);
+    logger.debug(`   Restaurant: ${admin.restaurantId}`);
 
     res.status(200).json({
       success: true,
@@ -83,7 +84,7 @@ exports.login = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error(`❌ Login error:`, error);
+    logger.error(`❌ Login error:`, error);
     res.status(500).json({
       success: false,
       message: error.message
@@ -96,7 +97,7 @@ exports.login = async (req, res) => {
 // ======================
 exports.getCurrentAdmin = async (req, res) => {
   try {
-    console.log(`👤 Get current admin: ${req.adminId}`);
+    logger.debug(`👤 Get current admin: ${req.adminId}`);
 
     const admin = await Admin.findById(req.adminId).select('-password');
 
@@ -107,14 +108,14 @@ exports.getCurrentAdmin = async (req, res) => {
       });
     }
 
-    console.log(`✅ Admin found: ${admin.email}`);
+    logger.debug(`✅ Admin found: ${admin.email}`);
 
     res.status(200).json({
       success: true,
       admin,
     });
   } catch (error) {
-    console.error(`❌ Get admin error:`, error);
+    logger.error(`❌ Get admin error:`, error);
     res.status(500).json({
       success: false,
       message: error.message
@@ -127,7 +128,7 @@ exports.getCurrentAdmin = async (req, res) => {
 // ======================
 exports.logout = async (req, res) => {
   try {
-    console.log(`👋 Logout: ${req.admin.email}`);
+    logger.debug(`👋 Logout: ${req.admin.email}`);
     clearAuthCookie(res);
 
     res.status(200).json({
@@ -135,7 +136,7 @@ exports.logout = async (req, res) => {
       message: 'Logged out successfully',
     });
   } catch (error) {
-    console.error(`❌ Logout error:`, error);
+    logger.error(`❌ Logout error:`, error);
     res.status(500).json({
       success: false,
       message: error.message

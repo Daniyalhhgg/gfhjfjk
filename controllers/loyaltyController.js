@@ -1,4 +1,5 @@
 const Booking = require("../models/Booking");
+const logger = require("../utils/logger");
 const Setting = require("../models/Setting");
 const Menu = require("../models/Menu");
 const MENU_CATEGORIES = require("../config/menuCategories");
@@ -38,7 +39,7 @@ exports.getLoyalty = async (req, res) => {
     else if (visitCount > 0) message = `Thank you for your ${ordinal(visitCount)} visit to Hotel d'GATES. You are ${visitsRemaining} more ${visitsRemaining === 1 ? "visit" : "visits"} away to enjoy '${config.rewardText}' for FREE.`;
     res.json({ success: true, data: { visitCount, visitsForReward, visitsRemaining, rewardText: config.rewardText, rewardEarned, enabled: config.enabled, message } });
   } catch (error) {
-    console.error("getLoyalty error:", error);
+    logger.error("getLoyalty error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -53,7 +54,7 @@ exports.getLoyaltySettings = async (req, res) => {
     );
     res.json({ success: true, data: setting.loyalty });
   } catch (error) {
-    console.error("getLoyaltySettings error:", error);
+    logger.error("getLoyaltySettings error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -81,7 +82,7 @@ exports.updateLoyaltySettings = async (req, res) => {
     if (io) io.to("chat-admins").emit("loyalty_settings_updated", { restaurantId: req.admin.restaurantId, loyalty: setting.loyalty });
     res.json({ success: true, data: setting.loyalty });
   } catch (error) {
-    console.error("updateLoyaltySettings error:", error);
+    logger.error("updateLoyaltySettings error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };

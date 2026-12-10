@@ -12,6 +12,11 @@ if (dotenvResult.error) {
 if (!process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_TOKEN) process.env.WHATSAPP_ACCESS_TOKEN = process.env.WHATSAPP_TOKEN;
 if (!process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_ACCESS_TOKEN) process.env.WHATSAPP_TOKEN = process.env.WHATSAPP_ACCESS_TOKEN;
 
+const logger = require('./utils/logger'); // after dotenv, so LOG_LEVEL and NODE_ENV from .env apply
+
+// Stop with a readable message when a required setting is missing (skipped in tests).
+if (process.env.NODE_ENV !== 'test') require('./config/env').assertEnv();
+
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
@@ -68,7 +73,7 @@ app.use(require('./middleware/safeErrors').maskServerErrors);
 // LOGGER
 // ======================
 app.use((req, res, next) => {
-  console.log(`📡 ${req.method} ${req.originalUrl}`);
+  logger.debug(`📡 ${req.method} ${req.originalUrl}`);
   next();
 });
 
@@ -77,33 +82,34 @@ app.use((req, res, next) => {
 // ======================
 mongoose.connect(process.env.MONGODB_URI)
   .then(async () => {
-    console.log('✅ MongoDB Connected');
+    logger.info('✅ MongoDB Connected');
+    await require('./services/hotelConfig').primeHotelConfig();
     try {
       await require('./services/reminderQueue').restorePendingReminders();
     } catch (err) {
-      console.error('❌ Pending reminder recovery failed:', err.message);
+      logger.error('❌ Pending reminder recovery failed:', err.message);
     }
     try {
       require('./services/broadcastScheduleService').startBroadcastScheduleWorker();
     } catch (err) {
-      console.error('❌ Broadcast scheduler startup failed:', err.message);
+      logger.error('❌ Broadcast scheduler startup failed:', err.message);
     }
     try {
       require('./services/supportAutomationService').startSupportAutomation(io);
     } catch (err) {
-      console.error('❌ Support automation startup failed:', err.message);
+      logger.error('❌ Support automation startup failed:', err.message);
     }
     try {
       await require('./seeds/weddingSeed').seedWeddingData();
       await require('./seeds/buffetMenus').seedBuffetMenus();
       await require('./seeds/roomStaycation').seedRoomStaycationMenu();
     } catch (err) {
-      console.error('❌ Menu seed failed:', err.message);
+      logger.error('❌ Menu seed failed:', err.message);
       process.exit(1);
     }
   })
   .catch(err => {
-    console.error('❌ Mongo Error:', err.message);
+    logger.error('❌ Mongo Error:', err.message);
     process.exit(1);
   });
 
@@ -121,7 +127,7 @@ app.get('/', (req, res) => {
 // TEST ROUTE
 // ======================
 app.get('/api/test', (req, res) => {
-  console.log("🔥 TEST ROUTE HIT");
+  logger.debug("🔥 TEST ROUTE HIT");
   res.json({ success: true });
 });
 
@@ -147,6 +153,7 @@ app.use('/api/settings', require('./routes/settingRoutes'));
 app.use('/api/weddings', require('./routes/weddingRoutes'));
 app.use('/api/corporate', require('./routes/corporateRoutes'));
 app.use('/api/agent-requests', require('./routes/agentRequestRoutes'));
+app.use('/api/errors', require('./routes/errorLogRoutes'));
 
 
 // ======================
@@ -159,11 +166,11 @@ try {
   // Clean mounting - no extra wrapper
   app.use('/api/human-mode', humanModeRoutes);
 
-  console.log("🚀 HUMAN MODE ROUTES REGISTERED SUCCESSFULLY");
+  logger.info("🚀 HUMAN MODE ROUTES REGISTERED SUCCESSFULLY");
 
 
 } catch (err) {
-  console.error("❌ humanModeRoutes error:", err.message);
+  logger.error("❌ humanModeRoutes error:", err.message);
 }
 
 // ======================
@@ -193,5 +200,5 @@ app.use(require('./middleware/safeErrors').errorHandler);
 // ======================
 const PORT = process.env.PORT || 5000;
 server.listen(PORT, () => {
-  console.log(`🚀 Server running on port ${PORT}`);
+  logger.info(`🚀 Server running on port ${PORT}`);
 });

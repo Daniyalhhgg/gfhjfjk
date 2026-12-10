@@ -1,5 +1,6 @@
 // controllers/chatController.js
 const Chat = require("../models/Chat");
+const logger = require("../utils/logger");
 const { getIO } = require("../realtime/socket");
 const { trackCustomerMessage } = require("./agentRequestController");
 
@@ -41,7 +42,7 @@ exports.sendMessage = async (req, res) => {
       });
     }
 
-    console.log(`
+    logger.debug(`
 ╔════════════════════════════════════════════╗
 ║      Admin Sending Message                ║
 ╠════════════════════════════════════════════╣
@@ -64,7 +65,7 @@ exports.sendMessage = async (req, res) => {
       messageId: null,
     });
 
-    console.log(`✅ Message saved: ${chat._id}`);
+    logger.debug(`✅ Message saved: ${chat._id}`);
 
     // ✅ REAL-TIME EMISSION
     try {
@@ -93,9 +94,9 @@ exports.sendMessage = async (req, res) => {
         messageType: mediaChat.messageType,
       }));
 
-      console.log(`✅ Emitted to chat-admins: whatsapp-new-message`);
+      logger.debug(`✅ Emitted to chat-admins: whatsapp-new-message`);
     } catch (socketErr) {
-      console.warn("⚠️  Socket emission failed:", socketErr.message);
+      logger.warn("⚠️  Socket emission failed:", socketErr.message);
     }
 
     res.status(201).json({
@@ -104,7 +105,7 @@ exports.sendMessage = async (req, res) => {
     });
 
   } catch (error) {
-    console.error("❌ Send Message Error:", error);
+    logger.error("❌ Send Message Error:", error);
     res.status(500).json({
       success: false,
       message: error.message,
@@ -117,7 +118,7 @@ exports.getAllChats = async (req, res) => {
   try {
     const restaurantId = req.admin.restaurantId;
 
-    console.log(`📥 Getting all chats for: ${restaurantId}`);
+    logger.debug(`📥 Getting all chats for: ${restaurantId}`);
 
     const query = Chat.find({ restaurantId: restaurantId }).sort({
       createdAt: -1,
@@ -129,7 +130,7 @@ exports.getAllChats = async (req, res) => {
     if (limit) query.limit(limit);
     const chats = await query;
 
-    console.log(`✅ Found ${chats.length} chats`);
+    logger.debug(`✅ Found ${chats.length} chats`);
 
     res.status(200).json({
       success: true,
@@ -137,7 +138,7 @@ exports.getAllChats = async (req, res) => {
       count: chats.length,
     });
   } catch (error) {
-    console.error("❌ Get All Chats Error:", error);
+    logger.error("❌ Get All Chats Error:", error);
     res.status(500).json({
       success: false,
       message: error.message,
@@ -163,21 +164,21 @@ exports.getChatByCustomer = async (req, res) => {
       return res.status(400).json({ success: false, message: "A valid phone or customerId is required" });
     }
 
-    console.log(`📥 Getting chats for: ${phone}`);
+    logger.debug(`📥 Getting chats for: ${phone}`);
 
     const chats = await Chat.find({
       restaurantId: restaurantId,
       $or: chatLookup,
     }).sort({ createdAt: -1 });
 
-    console.log(`✅ Found ${chats.length} chats`);
+    logger.debug(`✅ Found ${chats.length} chats`);
 
     res.status(200).json({
       success: true,
       data: chats,
     });
   } catch (error) {
-    console.error("❌ Get Chat By Customer Error:", error);
+    logger.error("❌ Get Chat By Customer Error:", error);
     res.status(500).json({
       success: false,
       message: error.message,
@@ -188,7 +189,7 @@ exports.getChatByCustomer = async (req, res) => {
 // ==================== SAVE WHATSAPP MESSAGE ====================
 exports.saveWhatsAppBotMessage = async (req, res) => {
   try {
-    console.log("📨 WhatsApp Bot Message Received");
+    logger.debug("📨 WhatsApp Bot Message Received");
 
     const {
       fromNumber,
@@ -257,13 +258,13 @@ exports.saveWhatsAppBotMessage = async (req, res) => {
     }
     chat = chat || mediaChats[0];
 
-    console.log(`✅ Chat saved: ${chat._id}`);
+    logger.debug(`✅ Chat saved: ${chat._id}`);
 
     // Open an agent request when the customer clearly asks for a person (and keep context on open ones).
     try {
       await trackCustomerMessage({ io: getIO(), restaurantId, phone: fromNumber, name: "", customerMessage, botReply });
     } catch (handoffError) {
-      console.warn("⚠️  Agent request tracking failed:", handoffError.message);
+      logger.warn("⚠️  Agent request tracking failed:", handoffError.message);
     }
 
     // ✅ REAL-TIME EMISSION
@@ -281,9 +282,9 @@ exports.saveWhatsAppBotMessage = async (req, res) => {
         chatId: chat._id,
       });
 
-      console.log(`✅ Emitted to chat-admins: whatsapp-new-message`);
+      logger.debug(`✅ Emitted to chat-admins: whatsapp-new-message`);
     } catch (socketErr) {
-      console.warn("⚠️  Socket emission failed:", socketErr.message);
+      logger.warn("⚠️  Socket emission failed:", socketErr.message);
     }
 
     res.status(201).json({
@@ -293,7 +294,7 @@ exports.saveWhatsAppBotMessage = async (req, res) => {
     });
 
   } catch (error) {
-    console.error("❌ Save WhatsApp Message Error:", error);
+    logger.error("❌ Save WhatsApp Message Error:", error);
 
     if (error.code === 11000) {
       return res.status(400).json({

@@ -1,4 +1,5 @@
 const express = require("express");
+const logger = require("../utils/logger");
 const router  = express.Router();
 const auth = require("../middleware/auth");
 const {
@@ -27,6 +28,6 @@ router.patch("/:id/reschedule",     auth, rescheduleReminder);
 router.delete("/:id",               auth, deleteReminder);
 
 // ✅ Confirm load
-console.log("✅ Registered: GET/POST /api/reminders");
+logger.debug("✅ Registered: GET/POST /api/reminders");
 
 module.exports = router;

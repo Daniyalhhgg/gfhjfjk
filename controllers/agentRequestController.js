@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const logger = require("../utils/logger");
 const AgentRequest = require("../models/AgentRequest");
 const HumanModeState = require("../models/HumanModeState");
 const HandoffKeyword = require("../models/HandoffKeyword");
@@ -133,7 +134,7 @@ async function upsertAgentRequest({ io, restaurantId = DEFAULT_RESTAURANT, phone
       entityId: digitsOnly(phone),
     });
   } catch (error) {
-    console.error("Agent request dashboard notification failed:", error.message);
+    logger.error("Agent request dashboard notification failed:", error.message);
   }
   return { request: created, created: true };
 }
@@ -206,7 +207,7 @@ exports.createFromWhatsApp = async (req, res) => {
         });
       } catch (error) {
         csWarning = `CS WhatsApp alert failed: ${error.response?.data?.error?.message || error.message}`;
-        console.error(csWarning);
+        logger.error(csWarning);
       }
     }
     res.status(result?.created ? 201 : 200).json({
@@ -216,7 +217,7 @@ exports.createFromWhatsApp = async (req, res) => {
       ...(csWarning ? { warning: csWarning } : {}),
     });
   } catch (error) {
-    console.error("createFromWhatsApp agent request error:", error);
+    logger.error("createFromWhatsApp agent request error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -247,7 +248,7 @@ exports.createInformationNeededAlert = async (req, res) => {
       notificationSkipped: !notification,
     });
   } catch (error) {
-    console.error("Could not create unavailable-information alert:", error);
+    logger.error("Could not create unavailable-information alert:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -334,7 +335,7 @@ exports.resolve = async (req, res) => {
           }
         );
       } catch (rollbackError) {
-        console.error(`Could not restore request ${updated._id} after mode update failed:`, rollbackError);
+        logger.error(`Could not restore request ${updated._id} after mode update failed:`, rollbackError);
       }
       throw error;
     }
@@ -348,7 +349,7 @@ exports.resolve = async (req, res) => {
         delivered = true;
       } catch (error) {
         deliveryWarning = `Request was resolved, but the customer message could not be sent: ${error.response?.data?.error?.message || error.message}`;
-        console.error(deliveryWarning);
+        logger.error(deliveryWarning);
       }
       if (delivered) {
         try {
@@ -377,7 +378,7 @@ exports.resolve = async (req, res) => {
         }
       }
       if (deliveryWarning) {
-        console.error(deliveryWarning);
+        logger.error(deliveryWarning);
       }
     }
     res.json({ success: true, data: toClient(updated), ...(deliveryWarning ? { warning: deliveryWarning } : {}) });

@@ -1,6 +1,10 @@
 const mongoose = require("mongoose");
+const logger = require("../utils/logger");
+const waClient = require("../services/whatsappClient");
+const { getTimezone } = require("../services/hotelConfig");
 const axios = require("axios");
 const cloudinary = require("cloudinary").v2;
+const { DEFAULT_RESTAURANT_ID } = require("../config/tenant");
 const Booking = require("../models/Booking");
 const WeddingBooking = require("../models/WeddingBooking");
 const Chat = require("../models/Chat");
@@ -63,7 +67,7 @@ const logPaymentEnvStatus = (context = "call") => {
   const numberOk = Boolean(number) && !isPlaceholderValue(number);
   const ibanOk = Boolean(iban) && !isPlaceholderValue(iban);
   const configured = Boolean(titleOk && (numberOk || ibanOk));
-  console.log(
+  logger.debug(
     `[payment env ${context}] PAYMENT_ACCOUNT_TITLE: ${envPresence("PAYMENT_ACCOUNT_TITLE")}, PAYMENT_ACCOUNT_NUMBER: ${envPresence("PAYMENT_ACCOUNT_NUMBER")}, PAYMENT_IBAN: ${envPresence("PAYMENT_IBAN")}, PAYMENT_BANK_NAME: ${envPresence("PAYMENT_BANK_NAME")}, configured: ${configured}`
   );
   return configured;
@@ -135,7 +139,7 @@ const paymentInstructions = (booking) => {
       message,
     };
   } catch (error) {
-    console.error("paymentInstructions() failed:", error.message);
+    logger.error("paymentInstructions() failed:", error.message);
     return unconfiguredPayment(booking);
   }
 };
@@ -150,7 +154,7 @@ const notifyDashboard = (req, booking, event, title, message) => publishDashboar
   message,
   entityType: "booking",
   entityId: String(booking._id),
-}).catch((error) => console.error(`Dashboard ${event} notification failed:`, error));
+}).catch((error) => logger.error(`Dashboard ${event} notification failed:`, error));
 
 const emitBooking = (req, event, booking) => {
   const io = req.app.get("io");
@@ -177,7 +181,7 @@ const formatPkDate = (value) => {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "Not recorded";
   return new Intl.DateTimeFormat("en-PK", {
-    timeZone: process.env.SLOT_TIMEZONE || "Asia/Karachi",
+    timeZone: getTimezone(),
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -269,26 +273,14 @@ const proofConfirmQuestion = (language) => {
   return "Is this payment proof confirmed? Please reply Yes or No.";
 };
 async function sendWhatsAppText(to, body) {
-  if (!process.env.WHATSAPP_PHONE_NUMBER_ID || !process.env.WHATSAPP_ACCESS_TOKEN) {
-    throw new Error("WhatsApp Cloud API credentials are not configured.");
-  }
-  await axios.post(
-    `https://graph.facebook.com/v18.0/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`,
-    {
-      messaging_product: "whatsapp",
-      to: digitsOnly(to),
-      type: "text",
-      text: { body },
-    },
-    { headers: { Authorization: `Bearer ${process.env.WHATSAPP_ACCESS_TOKEN}`, "Content-Type": "application/json" } }
-  );
+  await waClient.sendText(to, body);
 }
 async function notifyCsTeam({
   caption,
   mediaUrl,
   mediaType = "image",
   mediaFilename = "",
-  restaurantId = "restaurant-1",
+  restaurantId = DEFAULT_RESTAURANT_ID,
   scheduleType = "human_request",
   alertType = scheduleType,
 }) {
@@ -304,7 +296,7 @@ async function notifyCsTeam({
     const accessToken = cleanEnvValue(process.env.WHATSAPP_ACCESS_TOKEN || process.env.WHATSAPP_TOKEN);
     if (!csNumber) return `Configure the ${recipientType} WhatsApp recipient in CRM Support > WhatsApp Alert Numbers.`;
     if (!phoneNumberId || !accessToken) {
-      console.error("WhatsApp CS notify skipped: WHATSAPP_PHONE_NUMBER_ID or WHATSAPP_ACCESS_TOKEN is missing after trim.");
+      logger.error("WhatsApp CS notify skipped: WHATSAPP_PHONE_NUMBER_ID or WHATSAPP_ACCESS_TOKEN is missing after trim.");
       return "WhatsApp Cloud API credentials are not configured.";
     }
     const payload = mediaUrl
@@ -324,26 +316,25 @@ async function notifyCsTeam({
         type: "text",
         text: { body: caption },
       };
-    const url = `https://graph.facebook.com/v18.0/${phoneNumberId}/messages`;
-    const options = { headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" } };
+    const options = { phoneNumberId, accessToken };
     let response;
     try {
-      response = await axios.post(url, payload, options);
+      response = await waClient.sendMessage(payload, options);
     } catch (error) {
       if (!mediaUrl || error.response?.status !== 400) throw error;
-      console.warn("WhatsApp CS media alert was rejected; trying text alert with proof link.", {
+      logger.warn("WhatsApp CS media alert was rejected; trying text alert with proof link.", {
         restaurantId,
         recipientType,
         recipientLastFour: digitsOnly(csNumber).slice(-4),
         error: error.response?.data?.error?.message || error.message,
       });
-      response = await axios.post(url, {
+      response = await waClient.sendMessage({
         messaging_product: "whatsapp",
         to: digitsOnly(csNumber),
         type: "text",
         text: { body: `${caption}\n\nScreenshot: ${mediaUrl}` },
       }, options);
-      console.info("WhatsApp CS text fallback accepted by Meta", {
+      logger.info("WhatsApp CS text fallback accepted by Meta", {
         restaurantId,
         recipientType,
         recipientLastFour: digitsOnly(csNumber).slice(-4),
@@ -351,7 +342,7 @@ async function notifyCsTeam({
       });
       return "";
     }
-    console.info("WhatsApp CS alert accepted by Meta", {
+    logger.info("WhatsApp CS alert accepted by Meta", {
       restaurantId,
       recipientType,
       recipientLastFour: digitsOnly(csNumber).slice(-4),
@@ -360,11 +351,11 @@ async function notifyCsTeam({
     return "";
   } catch (error) {
     const meta = error.response?.data;
-    console.error("WhatsApp CS notify failed:", error.message);
+    logger.error("WhatsApp CS notify failed:", error.message);
     if (meta) {
-      console.error("Meta API error response:", JSON.stringify(meta));
+      logger.error("Meta API error response:", JSON.stringify(meta));
     } else if (error.response) {
-      console.error("WhatsApp HTTP status:", error.response.status, error.response.statusText);
+      logger.error("WhatsApp HTTP status:", error.response.status, error.response.statusText);
     }
     return `CS WhatsApp notification failed: ${meta?.error?.message || error.message}`;
   }
@@ -466,7 +457,7 @@ async function confirmAndNotify(req, booking) {
     sendError = error.response?.data?.error?.message || error.message || "WhatsApp confirmation could not be sent.";
     booking.confirmationMessageStatus = "failed";
     booking.confirmationMessageError = sendError.slice(0, 500);
-    console.error("Booking confirmed, but WhatsApp confirmation failed:", sendError);
+    logger.error("Booking confirmed, but WhatsApp confirmation failed:", sendError);
   }
 
   await booking.save();
@@ -605,7 +596,7 @@ async function scheduleBookingReminder(booking) {
     return "";
   } catch (error) {
     await Reminder.findByIdAndDelete(reminder._id);
-    console.error("Could not schedule booking reminder:", error.message);
+    logger.error("Could not schedule booking reminder:", error.message);
     return `Booking confirmed, but its reminder could not be scheduled: ${error.message}`;
   }
 }
@@ -651,21 +642,21 @@ exports.getAllBookings = async (req, res) => {
   try {
     const restaurantId = req.admin.restaurantId;
 
-    console.log(`\n📅 getAllBookings:`);
-    console.log(`   Restaurant: ${restaurantId}`);
+    logger.debug(`\n📅 getAllBookings:`);
+    logger.debug(`   Restaurant: ${restaurantId}`);
 
     const bookings = await Booking.find({
       restaurantId: restaurantId
     }).sort({ createdAt: -1 });
 
-    console.log(`✅ Found ${bookings.length} bookings`);
+    logger.debug(`✅ Found ${bookings.length} bookings`);
 
     res.json({
       success: true,
       data: bookings
     });
   } catch (error) {
-    console.error("❌ Get All Bookings Error:", error);
+    logger.error("❌ Get All Bookings Error:", error);
     res.status(500).json({
       success: false,
       message: error.message
@@ -680,8 +671,8 @@ exports.createBooking = async (req, res) => {
   try {
     const restaurantId = req.admin.restaurantId;
 
-    console.log(`\n📝 createBooking:`);
-    console.log(`   Restaurant: ${restaurantId}`);
+    logger.debug(`\n📝 createBooking:`);
+    logger.debug(`   Restaurant: ${restaurantId}`);
 
     const availability = await checkBookingCapacity(req.body, restaurantId);
     if (availability && !availability.available) {
@@ -713,7 +704,7 @@ exports.createBooking = async (req, res) => {
     emitBooking(req, "new_booking", booking);
     const reminderWarning = booking.status === "confirmed" ? await scheduleBookingReminder(booking) : "";
 
-    console.log(`✅ Booking created: ${booking._id}`);
+    logger.debug(`✅ Booking created: ${booking._id}`);
 
     res.status(201).json({
       success: true,
@@ -721,7 +712,7 @@ exports.createBooking = async (req, res) => {
       ...(reminderWarning ? { warning: reminderWarning } : {}),
     });
   } catch (error) {
-    console.error("❌ Create Booking Error:", error);
+    logger.error("❌ Create Booking Error:", error);
     res.status(error.status || 500).json({
       success: false,
       message: error.message
@@ -737,7 +728,7 @@ exports.getBookingById = async (req, res) => {
     const { id } = req.params;
     if (!mongoose.isValidObjectId(id)) return res.status(400).json({ success: false, message: "Invalid booking id" });
 
-    console.log(`\n📅 getBookingById: ${id}`);
+    logger.debug(`\n📅 getBookingById: ${id}`);
 
     const booking = await Booking.findOne({ _id: id, restaurantId: req.admin.restaurantId });
 
@@ -748,14 +739,14 @@ exports.getBookingById = async (req, res) => {
       });
     }
 
-    console.log(`✅ Booking found: ${booking._id}`);
+    logger.debug(`✅ Booking found: ${booking._id}`);
 
     res.json({
       success: true,
       data: booking
     });
   } catch (error) {
-    console.error("❌ Get Booking Error:", error);
+    logger.error("❌ Get Booking Error:", error);
     res.status(500).json({
       success: false,
       message: error.message
@@ -859,7 +850,7 @@ exports.createBookingFromWhatsApp = async (req, res) => {
       ? payload.bookingDate.slice(0, 10)
       : payload.bookingDate && !Number.isNaN(new Date(payload.bookingDate).getTime())
         ? new Intl.DateTimeFormat("en-CA", {
-          timeZone: "Asia/Karachi",
+          timeZone: getTimezone(),
           year: "numeric",
           month: "2-digit",
           day: "2-digit",
@@ -910,7 +901,7 @@ exports.createBookingFromWhatsApp = async (req, res) => {
       notes: parsed.notes || "",
     });
 
-    console.log("✅ Booking created:", booking._id);
+    logger.debug("✅ Booking created:", booking._id);
 
     emitBooking(req, "new_booking", booking);
     if (booking.status === "pending") {
@@ -920,13 +911,13 @@ exports.createBookingFromWhatsApp = async (req, res) => {
         scheduleType: "booking_alert",
         alertType: "booking_issue",
       }).then((warning) => {
-        if (warning) console.error("New pending booking WhatsApp alert was not sent:", warning);
-      }).catch((error) => console.error("New pending booking WhatsApp alert failed:", error.message));
+        if (warning) logger.error("New pending booking WhatsApp alert was not sent:", warning);
+      }).catch((error) => logger.error("New pending booking WhatsApp alert failed:", error.message));
     }
 
     let payment = paymentInstructions(booking);
     if (!payment || typeof payment !== "object") {
-      console.error("paymentInstructions() returned empty after booking save; sending unconfigured payload");
+      logger.error("paymentInstructions() returned empty after booking save; sending unconfigured payload");
       payment = unconfiguredPayment(booking);
     }
 
@@ -939,7 +930,7 @@ exports.createBookingFromWhatsApp = async (req, res) => {
     });
 
   } catch (error) {
-    console.error("❌ Create Booking from WhatsApp Error:", error);
+    logger.error("❌ Create Booking from WhatsApp Error:", error);
     res.status(error.status || 500).json({
       success: false,
       message: error.message
@@ -958,9 +949,9 @@ exports.updateBookingStatus = async (req, res) => {
     const statuses = ["pending", "pending_payment_verification", "confirmed", "checked_in", "completed", "cancelled", "no_show"];
     if (!statuses.includes(status)) return res.status(400).json({ success: false, message: `status must be one of: ${statuses.join(", ")}` });
 
-    console.log(`\n📅 updateBookingStatus:`);
-    console.log(`   ID: ${id}`);
-    console.log(`   Status: ${status}`);
+    logger.debug(`\n📅 updateBookingStatus:`);
+    logger.debug(`   ID: ${id}`);
+    logger.debug(`   Status: ${status}`);
 
     const booking = await Booking.findOne({ _id: id, restaurantId: req.admin.restaurantId });
     if (!booking) return res.status(404).json({ success: false, message: "Booking not found" });
@@ -1015,7 +1006,7 @@ exports.updateBookingStatus = async (req, res) => {
           cancellationWarning = error.response?.data?.error?.message || error.message || "WhatsApp cancellation message could not be sent.";
           booking.cancellationMessageStatus = "failed";
           booking.cancellationMessageError = cancellationWarning.slice(0, 500);
-          console.error(`Booking ${booking._id} was cancelled, but the customer WhatsApp message failed:`, cancellationWarning);
+          logger.error(`Booking ${booking._id} was cancelled, but the customer WhatsApp message failed:`, cancellationWarning);
         }
         await booking.save();
         try {
@@ -1044,13 +1035,13 @@ exports.updateBookingStatus = async (req, res) => {
         } catch (error) {
           const historyError = `Cancellation message history could not be saved: ${error.message}`;
           cancellationWarning = [cancellationWarning, historyError].filter(Boolean).join(" ");
-          console.error(`Booking ${booking._id} cancellation message history save failed:`, error.message);
+          logger.error(`Booking ${booking._id} cancellation message history save failed:`, error.message);
         }
       }
     }
     if (booking) emitBooking(req, "booking_updated", booking);
 
-    console.log(`✅ Booking status updated: ${booking._id}`);
+    logger.debug(`✅ Booking status updated: ${booking._id}`);
 
     res.json({
       success: true,
@@ -1060,7 +1051,7 @@ exports.updateBookingStatus = async (req, res) => {
       } : {}),
     });
   } catch (error) {
-    console.error("❌ Update Booking Status Error:", error);
+    logger.error("❌ Update Booking Status Error:", error);
     res.status(500).json({
       success: false,
       message: error.message
@@ -1080,7 +1071,7 @@ exports.confirmBooking = async (req, res) => {
     if (result.error) return res.status(409).json({ success: false, message: result.error });
     res.json({ success: true, data: result.booking, ...(result.warning ? { warning: result.warning } : {}) });
   } catch (error) {
-    console.error("confirmBooking error:", error);
+    logger.error("confirmBooking error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -1116,9 +1107,9 @@ exports.updateBooking = async (req, res) => {
         updateData[field] = req.body[field];
       }
     });
-    console.log(`\n✏️ updateBooking:`);
-    console.log(`   ID: ${id}`);
-    console.log(`   Fields:`, updateData);
+    logger.debug(`\n✏️ updateBooking:`);
+    logger.debug(`   ID: ${id}`);
+    logger.debug(`   Fields:`, updateData);
 
     const existingBooking = await Booking.findOne({ _id: id, restaurantId: req.admin.restaurantId });
     if (!existingBooking) return res.status(404).json({ success: false, message: "Booking not found" });
@@ -1167,11 +1158,11 @@ exports.updateBooking = async (req, res) => {
     if (booking.status === "cancelled") await cancelBookingReminder(booking);
     emitBooking(req, "booking_updated", booking);
 
-    console.log(`✅ Booking fully updated: ${booking._id}`);
+    logger.debug(`✅ Booking fully updated: ${booking._id}`);
 
     res.json({ success: true, data: booking });
   } catch (error) {
-    console.error("❌ Update Booking Error:", error);
+    logger.error("❌ Update Booking Error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -1243,9 +1234,7 @@ exports.capturePaymentScreenshot = async (req, res) => {
       if (requiredConfig.some((value) => !value)) {
         return res.status(503).json({ success: false, message: "WhatsApp media and Cloudinary upload credentials must be configured to save incoming media." });
       }
-      const media = await axios.get(`https://graph.facebook.com/v18.0/${encodeURIComponent(mediaId)}`, {
-        headers: { Authorization: `Bearer ${whatsAppAccessToken}` },
-      });
+      const media = await waClient.getMedia(mediaId, { accessToken: whatsAppAccessToken });
       if (typeof media.data?.url !== "string" || !media.data.url.startsWith("https://")) {
         return res.status(502).json({ success: false, message: "WhatsApp did not provide a valid media URL." });
       }
@@ -1334,7 +1323,7 @@ exports.capturePaymentScreenshot = async (req, res) => {
         message: `${attachedBooking.customerName || "Customer"} · ${bookingName}${amount ? ` · Rs ${amount.toLocaleString("en-PK")}` : ""}`,
         entityType: "booking",
         entityId: String(attachedBooking._id),
-      }).catch((error) => console.error("Dashboard payment proof notification failed:", error));
+      }).catch((error) => logger.error("Dashboard payment proof notification failed:", error));
     }
     await Chat.create({
       restaurantId,
@@ -1360,7 +1349,7 @@ exports.capturePaymentScreenshot = async (req, res) => {
         const settings = await getSupportSettings(restaurantId);
         sendPaymentAlert = isSupportTypeAvailable(settings, "payment_alert");
       } catch (error) {
-        console.error("Could not check payment-alert schedule:", error.message);
+        logger.error("Could not check payment-alert schedule:", error.message);
       }
     }
     if (io) {
@@ -1406,7 +1395,7 @@ exports.capturePaymentScreenshot = async (req, res) => {
         csWarning = notifyResult || "";
       } catch (error) {
         csWarning = `Proof was saved, but the CS WhatsApp notification failed: ${error.response?.data?.error?.message || error.message}`;
-        console.error(csWarning);
+        logger.error(csWarning);
       }
     }
     let humanSupportAvailable = false;
@@ -1415,7 +1404,7 @@ exports.capturePaymentScreenshot = async (req, res) => {
         const settings = await getSupportSettings(restaurantId);
         humanSupportAvailable = isSupportTypeAvailable(settings, "human_request");
       } catch (error) {
-        console.error("Could not check human-support availability for media reply:", error.message);
+        logger.error("Could not check human-support availability for media reply:", error.message);
       }
     }
     const customerReply = attachedBooking
@@ -1441,7 +1430,7 @@ exports.capturePaymentScreenshot = async (req, res) => {
         status: "sent",
         isBookingRelated: Boolean(attachedBooking),
         bookingId: booking?._id || null,
-      }).catch((error) => console.error("Customer media reply log failed:", error.message));
+      }).catch((error) => logger.error("Customer media reply log failed:", error.message));
     }
     res.json({
       success: true,
@@ -1454,7 +1443,7 @@ exports.capturePaymentScreenshot = async (req, res) => {
       screenshotUrl,
     });
   } catch (error) {
-    console.error("capturePaymentScreenshot error:", error);
+    logger.error("capturePaymentScreenshot error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -1492,7 +1481,7 @@ exports.verifyPayment = async (req, res) => {
       ...(result.warning ? { warning: result.warning } : {}),
     });
   } catch (error) {
-    console.error("verifyPayment error:", error);
+    logger.error("verifyPayment error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -1509,7 +1498,7 @@ exports.checkInBooking = async (req, res) => {
     emitBooking(req, "booking_updated", booking);
     res.json({ success: true, data: booking, loyalty });
   } catch (error) {
-    console.error("checkInBooking error:", error);
+    logger.error("checkInBooking error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -1527,7 +1516,7 @@ exports.sendTodayBookingFollowUp = async (req, res) => {
       return res.status(400).json({ success: false, message: "Invalid booking type." });
     }
 
-    const timezone = process.env.SLOT_TIMEZONE || "Asia/Karachi";
+    const timezone = getTimezone();
     const dateKey = (value) => {
       if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}/.test(value)) return value.slice(0, 10);
       if (!value) return "";
@@ -1571,7 +1560,7 @@ exports.sendTodayBookingFollowUp = async (req, res) => {
       await sendWhatsAppTextService(booking.customerPhone, cleanMessage);
     } catch (error) {
       const sendError = error.response?.data?.error?.message || error.message;
-      console.error(`Today booking follow-up WhatsApp send failed for ${booking._id}:`, sendError);
+      logger.error(`Today booking follow-up WhatsApp send failed for ${booking._id}:`, sendError);
       return res.status(502).json({ success: false, message: `WhatsApp message could not be sent: ${sendError}` });
     }
 
@@ -1603,12 +1592,12 @@ exports.sendTodayBookingFollowUp = async (req, res) => {
       });
     } catch (error) {
       warning = `Message was sent, but it could not be saved to Chat History: ${error.message}`;
-      console.error(`Today booking follow-up history save failed for ${booking._id}:`, error.message);
+      logger.error(`Today booking follow-up history save failed for ${booking._id}:`, error.message);
     }
 
     return res.json({ success: true, message: "WhatsApp message sent.", ...(warning ? { warning } : {}) });
   } catch (error) {
-    console.error("sendTodayBookingFollowUp error:", error);
+    logger.error("sendTodayBookingFollowUp error:", error);
     return res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -1674,14 +1663,14 @@ exports.confirmPaymentProof = async (req, res) => {
       warning = notifyResult || "";
     } catch (error) {
       warning = `Proof was saved, but the CS WhatsApp notification failed: ${error.response?.data?.error?.message || error.message}`;
-      console.error(warning);
+      logger.error(warning);
     }
     const customerReply = warning
       ? customerCsNotifyFailureText(language)
       : notificationSkipped ? proofSavedForSupportHoursText(language) : customerWaitText(language);
     res.json({ success: true, data: { active: true, booking, replyText: customerReply, bookingType: match.type }, ...(warning ? { warning } : {}) });
   } catch (error) {
-    console.error("confirmPaymentProof error:", error);
+    logger.error("confirmPaymentProof error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -1740,7 +1729,7 @@ exports.declineAdvancePayment = async (req, res) => {
       warning = notifyResult || "";
     } catch (error) {
       warning = `Saved in CRM, but the CS WhatsApp notification failed: ${error.response?.data?.error?.message || error.message}`;
-      console.error(warning);
+      logger.error(warning);
     }
     const customerReply = warning
       ? customerCsNotifyFailureText(language)
@@ -1752,7 +1741,7 @@ exports.declineAdvancePayment = async (req, res) => {
           : "Understood. Your details are saved. Our team will contact you shortly.";
     res.json({ success: true, data: { active: true, booking, replyText: customerReply }, ...(warning ? { warning } : {}) });
   } catch (error) {
-    console.error("declineAdvancePayment error:", error);
+    logger.error("declineAdvancePayment error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -1849,7 +1838,7 @@ exports.getCustomerBookingContext = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("getCustomerBookingContext error:", error);
+    logger.error("getCustomerBookingContext error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };

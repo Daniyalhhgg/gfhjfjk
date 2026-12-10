@@ -1,4 +1,5 @@
 const Setting = require("../models/Setting");
+const logger = require("../utils/logger");
 
 const DEFAULT_AI_AGENTS = [
   { id: "ava", name: "Ava", role: "Query Handling", pages: ["inquiries", "chat", "bookings", "agentrequests", "wedding-bookings", "corporate-bookings"] },
@@ -44,7 +45,7 @@ exports.getAiAgentSettings = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("getAiAgentSettings error:", error);
+    logger.error("getAiAgentSettings error:", error);
     res.status(500).json({ success: false, message: "Could not load AI agent settings." });
   }
 };
@@ -119,7 +120,7 @@ exports.updateAiAgentSettings = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("updateAiAgentSettings error:", error);
+    logger.error("updateAiAgentSettings error:", error);
     res.status(500).json({ success: false, message: "Could not save AI agent settings." });
   }
 };

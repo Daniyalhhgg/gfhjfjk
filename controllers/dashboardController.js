@@ -1,4 +1,5 @@
 const Chat = require('../models/Chat');
+const { getTimezone } = require("../services/hotelConfig");
 const Booking = require('../models/Booking');
 const WeddingBooking = require('../models/WeddingBooking');
 const RoomType = require('../models/RoomType');
@@ -135,7 +136,7 @@ exports.getDashboardOverview = async (req, res) => {
 
     const { start: todayStart, end: tomorrowStart } = getZonedDayBounds(
       new Date(),
-      process.env.SLOT_TIMEZONE || 'Asia/Karachi',
+      getTimezone(),
     );
 
     const [todayChats, todayBookings] = await Promise.all([
@@ -200,7 +201,7 @@ exports.getActivityTimeline = async (req, res) => {
   try {
     const restaurantId = req.admin.restaurantId;
     const days = Math.max(1, Math.min(365, parseInt(req.query.days || 7, 10) || 7));
-    const timezone = process.env.SLOT_TIMEZONE || 'Asia/Karachi';
+    const timezone = getTimezone();
 
     const startDate = new Date();
     startDate.setDate(startDate.getDate() - days);

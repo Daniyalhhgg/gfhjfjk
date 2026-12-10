@@ -1,4 +1,5 @@
 const BroadcastSchedule = require("../models/BroadcastSchedule");
+const logger = require("../utils/logger");
 const { computeNextBroadcastRun } = require("../utils/serverBroadcastSchedule");
 const { broadcastMessage } = require("../controllers/broadcastController");
 
@@ -82,7 +83,7 @@ async function processOneDueSchedule() {
         lockExpiresAt: null,
       },
     });
-    console.error(`[BroadcastSchedule] Job ${job._id} failed:`, error.message);
+    logger.error(`[BroadcastSchedule] Job ${job._id} failed:`, error.message);
   }
   return true;
 }
@@ -95,7 +96,7 @@ async function pollDueSchedules() {
       // Process due jobs serially to avoid overwhelming WhatsApp Cloud API.
     }
   } catch (error) {
-    console.error("[BroadcastSchedule] Poll failed:", error.message);
+    logger.error("[BroadcastSchedule] Poll failed:", error.message);
   } finally {
     processing = false;
   }
@@ -106,7 +107,7 @@ function startBroadcastScheduleWorker() {
   timer = setInterval(pollDueSchedules, POLL_INTERVAL_MS);
   timer.unref?.();
   void pollDueSchedules();
-  console.log("[BroadcastSchedule] Persistent broadcast scheduler started.");
+  logger.debug("[BroadcastSchedule] Persistent broadcast scheduler started.");
 }
 
 module.exports = { startBroadcastScheduleWorker, pollDueSchedules, processOneDueSchedule };

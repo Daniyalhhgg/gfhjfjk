@@ -1,4 +1,5 @@
 const SupportSettings = require("../models/SupportSettings");
+const logger = require("../utils/logger");
 const {
   getSupportSettings,
   getSupportAvailability,
@@ -142,7 +143,7 @@ exports.getSettings = async (req, res) => {
     const data = await getSupportSettings(req.admin.restaurantId || DEFAULT_RESTAURANT);
     res.json({ success: true, data });
   } catch (error) {
-    console.error("Could not load support settings:", error);
+    logger.error("Could not load support settings:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -181,7 +182,7 @@ exports.saveSettings = async (req, res) => {
     }));
     res.json({ success: true, data: settings.toObject() });
   } catch (error) {
-    console.error("Could not save support settings:", error);
+    logger.error("Could not save support settings:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -198,7 +199,7 @@ exports.saveWhatsappAlertNumbers = async (req, res) => {
     ).lean();
     res.json({ success: true, data: settings.whatsappAlertNumbers });
   } catch (error) {
-    console.error("Could not save WhatsApp alert numbers:", error);
+    logger.error("Could not save WhatsApp alert numbers:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -241,7 +242,7 @@ exports.evaluateHandoff = async (req, res) => {
         : "",
     });
   } catch (error) {
-    console.error("Could not evaluate dynamic handoff rules:", error);
+    logger.error("Could not evaluate dynamic handoff rules:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };

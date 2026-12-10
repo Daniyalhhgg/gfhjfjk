@@ -1,5 +1,7 @@
 const mongoose = require("mongoose");
-const axios = require("axios");
+const logger = require("../utils/logger");
+const waClient = require("../services/whatsappClient");
+const { getTimezone } = require("../services/hotelConfig");
 const Chat = require("../models/Chat");
 const WeddingHall = require("../models/WeddingHall");
 const WeddingHallDate = require("../models/WeddingHallDate");
@@ -136,7 +138,7 @@ const notifyNewWeddingEnquiry = (req, booking) => publishDashboardNotification(r
   message: `${booking.customerName || booking.customerPhone} · Wedding booking`,
   entityType: "wedding_booking",
   entityId: String(booking._id),
-}).catch((error) => console.error("New wedding enquiry dashboard notification failed:", error));
+}).catch((error) => logger.error("New wedding enquiry dashboard notification failed:", error));
 const notifyCustomerDeclined = (req, booking) => publishDashboardNotification(req, {
   restaurantId: booking.restaurantId,
   sourceKey: `customer_declined:wedding:${booking._id}:${booking.updatedAt?.getTime() || Date.now()}`,
@@ -145,7 +147,7 @@ const notifyCustomerDeclined = (req, booking) => publishDashboardNotification(re
   message: `${booking.customerName || booking.customerPhone} · ${booking.stageHistory?.[booking.stageHistory.length - 1]?.note || "Customer declined the proposed options."}`,
   entityType: "wedding_booking",
   entityId: String(booking._id),
-}).catch((error) => console.error("Wedding decline dashboard notification failed:", error));
+}).catch((error) => logger.error("Wedding decline dashboard notification failed:", error));
 const notifyCustomerAgreed = (req, booking) => publishDashboardNotification(req, {
   restaurantId: booking.restaurantId,
   sourceKey: `customer_agreed:wedding:${booking._id}:${booking.updatedAt?.getTime() || Date.now()}`,
@@ -154,7 +156,7 @@ const notifyCustomerAgreed = (req, booking) => publishDashboardNotification(req,
   message: `${booking.customerName || booking.customerPhone} · ${booking.hallName || "Venue"} · ${booking.answers.weddingDate || "Date to confirm"}`,
   entityType: "wedding_booking",
   entityId: String(booking._id),
-}).catch((error) => console.error("Wedding agreement dashboard notification failed:", error));
+}).catch((error) => logger.error("Wedding agreement dashboard notification failed:", error));
 
 function availabilityColor(statuses, halls) {
   if (halls.length && halls.every((hall) => statuses.get(String(hall._id))?.status === "available")) return "all_available";
@@ -196,7 +198,7 @@ exports.getHalls = async (req, res) => {
     const halls = await WeddingHall.find({ restaurantId: restaurantFor(req), venueType: "wedding_hall", ...(req.query.includeInactive === "true" ? {} : { isActive: true }) }).sort({ name: 1 }).lean();
     res.json({ success: true, data: halls });
   } catch (error) {
-    console.error("getHalls error:", error);
+    logger.error("getHalls error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -216,7 +218,7 @@ exports.updateHall = async (req, res) => {
     if (!hall) return res.status(404).json({ success: false, message: "Wedding hall not found." });
     res.json({ success: true, data: hall });
   } catch (error) {
-    console.error("updateHall error:", error);
+    logger.error("updateHall error:", error);
     res.status(error.code === 11000 ? 409 : 500).json({ success: false, message: error.code === 11000 ? "Hall name already exists." : error.message });
   }
 };
@@ -247,7 +249,7 @@ exports.getHallMonth = async (req, res) => {
     }
     res.json({ success: true, data: { month: req.query.month, halls, days } });
   } catch (error) {
-    console.error("getHallMonth error:", error);
+    logger.error("getHallMonth error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -265,7 +267,7 @@ exports.checkHallAvailability = async (req, res) => {
     const data = selected || halls;
     res.json({ success: true, available: selected ? selected.status === "available" : halls.some((hall) => hall.status === "available"), data });
   } catch (error) {
-    console.error("checkHallAvailability error:", error);
+    logger.error("checkHallAvailability error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -282,7 +284,7 @@ exports.suggestHallDates = async (req, res) => {
     const suggestions = await findSuggestions(restaurantId, fromDate, hallId, limit, guests);
     res.json({ success: true, data: suggestions });
   } catch (error) {
-    console.error("suggestHallDates error:", error);
+    logger.error("suggestHallDates error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -327,7 +329,7 @@ exports.updateHallDate = async (req, res) => {
     );
     res.json({ success: true, data: record });
   } catch (error) {
-    console.error("updateHallDate error:", error);
+    logger.error("updateHallDate error:", error);
     res.status(error.code === 11000 ? 409 : 500).json({ success: false, message: error.message });
   }
 };
@@ -355,7 +357,7 @@ exports.startEnquiry = async (req, res) => {
     if (booking.isModified()) await booking.save();
     res.json({ success: true, data: { bookingId: booking._id, questionIndex: booking.currentQuestionIndex, complete: !question, question: question?.prompt || "", questionKey: question?.key || null, answers: booking.answers } });
   } catch (error) {
-    console.error("startEnquiry error:", error);
+    logger.error("startEnquiry error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -393,7 +395,7 @@ exports.saveEnquiryAnswer = async (req, res) => {
     const nextQuestion = QUESTIONS[booking.currentQuestionIndex];
     res.json({ success: true, data: { bookingId: booking._id, questionIndex: booking.currentQuestionIndex, complete: !nextQuestion, question: nextQuestion?.prompt || "", questionKey: nextQuestion?.key || null, answers: booking.answers } });
   } catch (error) {
-    console.error("saveEnquiryAnswer error:", error);
+    logger.error("saveEnquiryAnswer error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -525,7 +527,7 @@ function weddingPaymentRequestMessage(booking, payment, language) {
   const amount = `Rs ${Number(booking.quotation.advanceRequired).toLocaleString("en-PK")}`;
   const percent = Number(booking.quotation.advancePercent ?? booking.advancePercent ?? 20);
   const deadline = booking.paymentDeadlineAt
-    ? new Date(booking.paymentDeadlineAt).toLocaleString("en-PK", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Karachi" })
+    ? new Date(booking.paymentDeadlineAt).toLocaleString("en-PK", { dateStyle: "medium", timeStyle: "short", timeZone: getTimezone() })
     : "";
   const details = [
     `Bank: ${payment.bankName}`,
@@ -871,7 +873,7 @@ exports.handleEnquiryMessage = async (req, res) => {
     await booking.save();
     res.json({ success: true, data: { active: true, bookingId: booking._id, complete, questionIndex: booking.currentQuestionIndex, replyText, answers: booking.answers } });
   } catch (error) {
-    console.error("handleWeddingEnquiryMessage error:", error);
+    logger.error("handleWeddingEnquiryMessage error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -887,7 +889,7 @@ exports.checkEnquiryHalls = async (req, res) => {
     const alternatives = candidates.length ? [] : await findSuggestions(restaurantFor(req), date, "", 5, guests);
     res.json({ success: true, data: { date: dateKey(date), guests, halls, availableHalls: candidates, alternatives } });
   } catch (error) {
-    console.error("checkEnquiryHalls error:", error);
+    logger.error("checkEnquiryHalls error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -900,7 +902,7 @@ exports.getBookings = async (req, res) => {
     const data = await populatedBooking(WeddingBooking.find(query).sort({ updatedAt: -1 })).lean();
     res.json({ success: true, data });
   } catch (error) {
-    console.error("getWeddingBookings error:", error);
+    logger.error("getWeddingBookings error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -912,7 +914,7 @@ exports.getBooking = async (req, res) => {
     if (!data) return res.status(404).json({ success: false, message: "Wedding booking not found." });
     res.json({ success: true, data });
   } catch (error) {
-    console.error("getWeddingBooking error:", error);
+    logger.error("getWeddingBooking error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -935,7 +937,7 @@ exports.createBooking = async (req, res) => {
     void notifyNewWeddingEnquiry(req, booking);
     res.status(201).json({ success: true, data: booking });
   } catch (error) {
-    console.error("createWeddingBooking error:", error);
+    logger.error("createWeddingBooking error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -966,7 +968,7 @@ exports.updateBooking = async (req, res) => {
     if (booking.stage === "no_booking" && previousStage !== "no_booking") void notifyCustomerDeclined(req, booking);
     res.json({ success: true, data: await populatedBooking(WeddingBooking.findById(booking._id)) });
   } catch (error) {
-    console.error("updateWeddingBooking error:", error);
+    logger.error("updateWeddingBooking error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -1031,7 +1033,7 @@ exports.updateStage = async (req, res) => {
     if (booking.stage === "no_booking" && previousStage !== "no_booking" && !rejectingPaymentProof) void notifyCustomerDeclined(req, booking);
     res.json({ success: true, data: await populatedBooking(WeddingBooking.findById(booking._id)) });
   } catch (error) {
-    console.error("updateWeddingStage error:", error);
+    logger.error("updateWeddingStage error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -1062,7 +1064,7 @@ exports.cancelBooking = async (req, res) => {
       ...(warning ? { warning } : {}),
     });
   } catch (error) {
-    console.error("cancelWeddingBooking error:", error);
+    logger.error("cancelWeddingBooking error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -1143,7 +1145,7 @@ exports.createQuotation = async (req, res) => {
     await booking.save();
     res.json({ success: true, data: await populatedBooking(WeddingBooking.findById(booking._id)) });
   } catch (error) {
-    console.error("createWeddingQuotation error:", error);
+    logger.error("createWeddingQuotation error:", error);
     res.status(error.message.startsWith("Unknown wedding add-on") || error.message.startsWith("Invalid quantity") ? 400 : 500).json({ success: false, message: error.message });
   }
 };
@@ -1162,7 +1164,7 @@ exports.verifyPayment = async (req, res) => {
     await booking.save();
     res.json({ success: true, data: await populatedBooking(WeddingBooking.findById(booking._id)) });
   } catch (error) {
-    console.error("verifyWeddingPayment error:", error);
+    logger.error("verifyWeddingPayment error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -1287,7 +1289,7 @@ async function scheduleWeddingReminder(booking) {
     return "";
   } catch (error) {
     if (reminder) await Reminder.deleteOne({ _id: reminder._id });
-    console.error("Could not schedule wedding reminder:", error.message);
+    logger.error("Could not schedule wedding reminder:", error.message);
     return `Pre-wedding reminder could not be scheduled: ${error.message}`;
   }
 }
@@ -1309,12 +1311,7 @@ exports.confirmBooking = async (req, res) => {
     let confirmationWarning = "";
     try {
       if (!process.env.WHATSAPP_PHONE_NUMBER_ID || !process.env.WHATSAPP_ACCESS_TOKEN) throw new Error("WhatsApp Cloud API credentials are not configured.");
-      await axios.post(`https://graph.facebook.com/v18.0/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`, {
-        messaging_product: "whatsapp",
-        to: booking.customerPhone.replace(/\D/g, ""),
-        type: "text",
-        text: { body: message },
-      }, { headers: { Authorization: `Bearer ${process.env.WHATSAPP_ACCESS_TOKEN}`, "Content-Type": "application/json" } });
+      await waClient.sendText(booking.customerPhone, message);
       booking.confirmationMessageStatus = "sent";
       booking.confirmationMessageError = "";
     } catch (error) {
@@ -1322,7 +1319,7 @@ exports.confirmBooking = async (req, res) => {
       confirmationWarning = `Wedding confirmed, but its WhatsApp message failed: ${sendError}. Open Chat History and resend it in Agent mode.`;
       booking.confirmationMessageStatus = "failed";
       booking.confirmationMessageError = sendError.slice(0, 500);
-      console.error("Wedding confirmed, but WhatsApp confirmation failed:", sendError);
+      logger.error("Wedding confirmed, but WhatsApp confirmation failed:", sendError);
     }
     await Chat.create({
       restaurantId: booking.restaurantId,
@@ -1341,7 +1338,7 @@ exports.confirmBooking = async (req, res) => {
     await booking.save();
     res.json({ success: true, data: await populatedBooking(WeddingBooking.findById(booking._id)), ...(confirmationWarning || reminderWarning ? { warning: [confirmationWarning, reminderWarning].filter(Boolean).join(" ") } : {}) });
   } catch (error) {
-    console.error("confirmWeddingBooking error:", error);
+    logger.error("confirmWeddingBooking error:", error);
     res.status(409).json({ success: false, message: error.message });
   }
 };
@@ -1356,7 +1353,7 @@ exports.reviewAiReply = async (req, res) => {
     await booking.save();
     res.json({ success: true, data: reply });
   } catch (error) {
-    console.error("reviewWeddingAiReply error:", error);
+    logger.error("reviewWeddingAiReply error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -1370,7 +1367,7 @@ exports.sendFollowUpLater = async (req, res) => {
     await booking.save();
     res.json({ success: true, data: await populatedBooking(WeddingBooking.findById(booking._id)) });
   } catch (error) {
-    console.error("sendWeddingFollowUp error:", error);
+    logger.error("sendWeddingFollowUp error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -1386,7 +1383,7 @@ exports.confirmNoBooking = async (req, res) => {
     if (previousStage !== "no_booking") void notifyCustomerDeclined(req, booking);
     res.json({ success: true, data: await populatedBooking(WeddingBooking.findById(booking._id)) });
   } catch (error) {
-    console.error("markWeddingNoBooking error:", error);
+    logger.error("markWeddingNoBooking error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -1402,7 +1399,7 @@ exports.scheduleReminder = async (req, res) => {
     await booking.save();
     res.json({ success: true, data: await populatedBooking(WeddingBooking.findById(booking._id)) });
   } catch (error) {
-    console.error("scheduleWeddingReminder error:", error);
+    logger.error("scheduleWeddingReminder error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };

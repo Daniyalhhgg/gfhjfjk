@@ -1,4 +1,5 @@
 const { isAllowedOrigin, describeOriginConfig } = require("../config/allowedOrigins");
+const logger = require("../utils/logger");
 // realtime/socket.js
 const { Server } = require("socket.io");
 
@@ -8,7 +9,7 @@ let io;
  * Initialize Socket.IO. Origins are checked with config/allowedOrigins.js (the single source of truth).
  */
 const initSocket = (server) => {
-  console.log(`🔌 Socket.IO initialisation. ${describeOriginConfig()}`);
+  logger.debug(`🔌 Socket.IO initialisation. ${describeOriginConfig()}`);
 
   io = new Server(server, {
     cors: {
@@ -19,7 +20,7 @@ const initSocket = (server) => {
         if (isAllowedOrigin(origin)) {
           callback(null, true);
         } else {
-          console.warn(`🚫 CORS Blocked Origin: ${origin}`);
+          logger.warn(`🚫 CORS Blocked Origin: ${origin}`);
           callback(new Error('Not allowed by CORS'));
         }
       },
@@ -36,31 +37,31 @@ const initSocket = (server) => {
 
   // ==================== CONNECTION HANDLERS ====================
   io.on("connection", (socket) => {
-    console.log(`✅ NEW SOCKET CONNECTION | ID: ${socket.id}`);
+    logger.debug(`✅ NEW SOCKET CONNECTION | ID: ${socket.id}`);
 
     socket.on("join-chat-admins", () => {
       socket.join("chat-admins");
       const roomSize = io.sockets.adapter.rooms.get("chat-admins")?.size || 0;
-      console.log(`👥 Admin joined chat-admins room. Total: ${roomSize}`);
+      logger.debug(`👥 Admin joined chat-admins room. Total: ${roomSize}`);
     });
 
     socket.on("join-customer-room", (phone) => {
       if (phone) {
         socket.join(`customer-${phone}`);
-        console.log(`📱 Customer room joined: customer-${phone}`);
+        logger.debug(`📱 Customer room joined: customer-${phone}`);
       }
     });
 
     socket.on("disconnect", () => {
-      console.log(`❌ Socket disconnected: ${socket.id}`);
+      logger.debug(`❌ Socket disconnected: ${socket.id}`);
     });
 
     socket.on("error", (error) => {
-      console.error(`🔴 Socket Error [${socket.id}]:`, error);
+      logger.error(`🔴 Socket Error [${socket.id}]:`, error);
     });
   });
 
-  console.log("✅ Socket.IO initialized successfully with strict CORS");
+  logger.debug("✅ Socket.IO initialized successfully with strict CORS");
   return io;
 };
 
@@ -69,7 +70,7 @@ const initSocket = (server) => {
  */
 const getIO = () => {
   if (!io) {
-    console.error("❌ Socket.IO not initialized yet!");
+    logger.error("❌ Socket.IO not initialized yet!");
     return null;
   }
   return io;

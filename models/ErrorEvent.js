@@ -17,7 +17,7 @@ const errorEventSchema = new mongoose.Schema({
   detail: { type: String, default: '', maxlength: 1000 },
   context: { type: mongoose.Schema.Types.Mixed, default: null },
   count: { type: Number, default: 1, min: 1 },
-  createdAt: { type: Date, default: Date.now, index: true },
+  createdAt: { type: Date, default: Date.now },
 });
 
 errorEventSchema.index({ createdAt: 1 }, { expireAfterSeconds: RETENTION_DAYS * 24 * 60 * 60 });

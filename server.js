@@ -62,6 +62,7 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 app.use(require('./middleware/csrfOrigin'));
+app.use(require('./middleware/safeErrors').maskServerErrors);
 
 // ======================
 // LOGGER
@@ -181,6 +182,11 @@ app.use((req, res) => {
     message: `Route not found: ${req.originalUrl}`
   });
 });
+
+// ======================
+// ERROR HANDLER (must be last)
+// ======================
+app.use(require('./middleware/safeErrors').errorHandler);
 
 // ======================
 // START SERVER

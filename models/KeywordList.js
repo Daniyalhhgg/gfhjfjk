@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { activityPlugin } = require("../services/activityLog");
 const { DEFAULT_RESTAURANT_ID } = require("../config/tenant");
 
 // Word lists the bot logic uses (step P4.3). Staff edit them on Bot > Keywords; nothing in code holds the words.
@@ -18,5 +19,7 @@ const keywordListSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 keywordListSchema.index({ restaurantId: 1, key: 1 }, { unique: true });
+
+keywordListSchema.plugin(activityPlugin, { entity: "keyword_list" });
 
 module.exports = mongoose.models.KeywordList || mongoose.model("KeywordList", keywordListSchema);

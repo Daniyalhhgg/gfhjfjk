@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { activityPlugin } = require("../services/activityLog");
 
 const STAGES = [
   "inquiry", "package_offer", "interested", "event_details", "hall_check",
@@ -129,5 +130,7 @@ weddingBookingSchema.index({ restaurantId: 1, stage: 1, updatedAt: -1 });
 weddingBookingSchema.index({ restaurantId: 1, customerPhone: 1, createdAt: -1 });
 
 weddingBookingSchema.statics.stages = STAGES;
+
+weddingBookingSchema.plugin(activityPlugin, { entity: "wedding_booking", customerPhone: "customerPhone", statusField: "stage" });
 
 module.exports = mongoose.model("WeddingBooking", weddingBookingSchema);

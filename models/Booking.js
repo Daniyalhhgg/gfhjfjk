@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { activityPlugin } = require("../services/activityLog");
 
 const childPolicySnapshotSchema = new mongoose.Schema({
   enabled: { type: Boolean, default: false },
@@ -266,5 +267,7 @@ bookingSchema.index(
   { restaurantId: 1, requestKey: 1 },
   { unique: true, partialFilterExpression: { requestKey: { $type: "string" } } }
 );
+
+bookingSchema.plugin(activityPlugin, { entity: "booking", customerPhone: "customerPhone", statusField: "status" });
 
 module.exports = mongoose.model("Booking", bookingSchema);

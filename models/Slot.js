@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { activityPlugin, withoutBookedCounters } = require("../services/activityLog");
 
 const STATUSES = ["available", "limited", "full"];
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -30,5 +31,7 @@ const slotSchema = new mongoose.Schema(
 );
 
 slotSchema.index({ restaurantId: 1, date: 1, category: 1 }, { unique: true });
+
+slotSchema.plugin(activityPlugin, { entity: "slot", ignore: ["updatedBy"], normalize: withoutBookedCounters });
 
 module.exports = mongoose.model("Slot", slotSchema);

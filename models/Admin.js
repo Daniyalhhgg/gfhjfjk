@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { activityPlugin } = require("../services/activityLog");
 const bcrypt = require('bcryptjs');
 
 const adminSchema = new mongoose.Schema({
@@ -53,5 +54,7 @@ adminSchema.pre('save', async function () {
 adminSchema.methods.comparePassword = async function (enteredPassword) {
   return await bcrypt.compare(enteredPassword, this.password);
 };
+
+adminSchema.plugin(activityPlugin, { entity: "admin" });
 
 module.exports = mongoose.model('Admin', adminSchema);

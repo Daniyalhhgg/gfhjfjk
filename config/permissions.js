@@ -11,6 +11,7 @@ const PERMISSIONS = Object.freeze({
   'services.view': ['admin', 'manager'],
   'bot.view': ['admin', 'manager'],
   'bot.edit': ['admin', 'manager'],
+  'activity.view': ['admin', 'manager'],
 });
 
 const can = (role, permission) => {

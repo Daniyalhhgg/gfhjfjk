@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { activityPlugin } = require("../services/activityLog");
 
 const loyaltySchema = new mongoose.Schema({
   enabled: { type: Boolean, default: true },
@@ -177,5 +178,7 @@ const menuSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 menuSchema.index({ restaurantId: 1, category: 1 }, { unique: true });
+
+menuSchema.plugin(activityPlugin, { entity: "menu" });
 
 module.exports = mongoose.model("Menu", menuSchema);

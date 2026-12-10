@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { activityPlugin } = require("../services/activityLog");
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const KINDS = ["slot", "room", "event", "walkin"];
@@ -44,6 +45,8 @@ const categorySchema = new mongoose.Schema({
 }, { timestamps: true });
 
 categorySchema.index({ restaurantId: 1, name: 1 }, { unique: true });
+
+categorySchema.plugin(activityPlugin, { entity: "category" });
 
 module.exports = mongoose.model("Category", categorySchema);
 module.exports.KINDS = KINDS;

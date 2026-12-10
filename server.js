@@ -66,6 +66,7 @@ app.options(/.*/, cors());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
+app.use(require('./middleware/activityContext'));
 app.use(require('./middleware/csrfOrigin'));
 app.use(require('./middleware/safeErrors').maskServerErrors);
 
@@ -154,6 +155,7 @@ app.use('/api/weddings', require('./routes/weddingRoutes'));
 app.use('/api/corporate', require('./routes/corporateRoutes'));
 app.use('/api/agent-requests', require('./routes/agentRequestRoutes'));
 app.use('/api/errors', require('./routes/errorLogRoutes'));
+app.use('/api/activity', require('./routes/activityRoutes'));
 app.use('/api/payment-accounts', require('./routes/paymentAccountRoutes'));
 app.use('/api/categories', require('./routes/categoryRoutes'));
 app.use('/api', require('./routes/botTextRoutes'));

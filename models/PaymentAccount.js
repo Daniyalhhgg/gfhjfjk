@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { activityPlugin } = require("../services/activityLog");
 
 // A bank or wallet account the hotel gives to customers for advance payments (step P2.4).
 const paymentAccountSchema = new mongoose.Schema({
@@ -18,5 +19,7 @@ const paymentAccountSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 paymentAccountSchema.index({ restaurantId: 1, active: 1 });
+
+paymentAccountSchema.plugin(activityPlugin, { entity: "payment_account" });
 
 module.exports = mongoose.model('PaymentAccount', paymentAccountSchema);

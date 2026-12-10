@@ -47,6 +47,7 @@ const ERROR_CATALOG = Object.freeze({
   SERVICE_NOT_SUPPORTED: { severity: SEVERITY.WARNING, httpStatus: 200, actionKey: 'fix_input', message: 'This service is booked by room type or package, not by guest count.' },
   SLOT_INVALID: { severity: SEVERITY.WARNING, httpStatus: 200, actionKey: 'fix_input', message: 'This time is not one of the service time slots.' },
   UNKNOWN_BAND: { severity: SEVERITY.WARNING, httpStatus: 200, actionKey: 'fix_input', message: 'This age group does not exist in the child policy.' },
+  ACTIVITY_APPEND_ONLY: { severity: SEVERITY.ERROR, httpStatus: 403, actionKey: 'none', message: 'The activity history cannot be changed or deleted.' },
   REPLY_LANGUAGE_MISMATCH: { severity: SEVERITY.WARNING, httpStatus: 200, actionKey: 'none', message: 'The bot reply was written in a different language than the customer uses.' },
   CLIENT_ERROR_REPORTED: { severity: SEVERITY.ERROR, httpStatus: 202, actionKey: 'none', message: 'A problem in the CRM screen was reported.' },
   WORKFLOW_ERROR_REPORTED: { severity: SEVERITY.ERROR, httpStatus: 202, actionKey: 'none', message: 'A problem in the WhatsApp bot workflow was reported.' },

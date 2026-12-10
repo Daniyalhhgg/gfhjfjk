@@ -1,4 +1,5 @@
 const jwt = require('jsonwebtoken');
+const { setActor } = require("../services/activityContext");
 const logger = require('../utils/logger');
 const Admin = require('../models/Admin');
 const { AUTH_COOKIE_NAME } = require('../utils/authCookie');
@@ -50,6 +51,7 @@ const auth = async (req, res, next) => {
     req.adminId = admin._id;     // 🔥 Admin ID
     req.restaurantId = admin.restaurantId;  // 🔥 Restaurant ID
     req.decodedToken = decoded;  // 🔥 Decoded token
+    setActor({ type: "staff", id: admin._id, name: admin.name || admin.email });
 
     logger.debug(`   ✅ Admin attached to request`);
 

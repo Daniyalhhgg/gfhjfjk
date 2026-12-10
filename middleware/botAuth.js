@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 const auth = require('./auth');
 const { DEFAULT_RESTAURANT_ID } = require('../config/tenant');
+const { setActor } = require('../services/activityContext');
 
 const KEY_HEADER = 'x-api-key';
 
@@ -28,6 +29,7 @@ const reject = (res) => res.status(401).json({
 // The bot never chooses the hotel: it always acts on the configured one.
 const grantBotAccess = (req, next) => {
   req.restaurantId = DEFAULT_RESTAURANT_ID;
+  setActor({ type: 'bot', id: 'whatsapp-bot', name: 'WhatsApp bot' });
   return next();
 };
 

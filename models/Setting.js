@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { activityPlugin } = require("../services/activityLog");
 
 const agentPromptVersionSchema = new mongoose.Schema({
   revision: { type: Number, required: true },
@@ -99,5 +100,7 @@ const settingSchema = new mongoose.Schema({
     history: { type: [agentPromptVersionSchema], default: [] },
   },
 }, { timestamps: true });
+
+settingSchema.plugin(activityPlugin, { entity: "setting" });
 
 module.exports = mongoose.model("Setting", settingSchema);

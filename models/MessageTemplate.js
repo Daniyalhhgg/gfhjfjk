@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { activityPlugin } = require("../services/activityLog");
 const { DEFAULT_RESTAURANT_ID } = require("../config/tenant");
 
 // Every customer-facing sentence the system sends, in three languages (step P4.2). Duties name who "speaks" the message (P4.10).
@@ -23,6 +24,8 @@ const messageTemplateSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 messageTemplateSchema.index({ restaurantId: 1, key: 1 }, { unique: true });
+
+messageTemplateSchema.plugin(activityPlugin, { entity: "message_template" });
 
 module.exports = mongoose.models.MessageTemplate || mongoose.model("MessageTemplate", messageTemplateSchema);
 module.exports.DUTIES = DUTIES;

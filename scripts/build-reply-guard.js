@@ -28,9 +28,10 @@ const buildNodeCode = (code) => {
 if (!guardResult.guarded) return [{ json: { ...input, output: raw, guarded: false } }];
 return [{ json: { ...input, output: guardResult.reply, guarded: true, originalOutput: raw } }];`;
   const languageLine = "const language = ((($('Resolve customer language').first().json || {}).data || {}).language || 'en');";
-  const from = code.includes(START) ? code.indexOf(START) : code.indexOf("// Customer's language, same rule the rest of the workflow uses.");
+  // On a repeat run the earlier language line sits just above the generated block, so cut from there.
+  const from = code.includes(START) ? code.lastIndexOf(languageLine, code.indexOf(START)) : code.indexOf("// Customer's language, same rule the rest of the workflow uses.");
   if (from < 0) throw new Error("The safety node does not have the expected shape.");
-  const head = code.slice(0, from);
+  const head = code.slice(0, from).split(`${languageLine}\n`).join("");
   return `${head}${languageLine}\n${block}\n${call}\n`;
 };
 

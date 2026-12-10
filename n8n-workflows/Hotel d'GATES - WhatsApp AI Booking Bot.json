@@ -227,7 +227,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ { restaurantId: 'restaurant-1', customerPhone: $('Read message details').first().json.fromNumber, mediaId: $('Read message details').first().json.mediaId, mediaType: $('Read message details').first().json.messageType, caption: $('Read message details').first().json.userMessage || '', saveOnly: true } }}",
+        "jsonBody": "={{ { restaurantId: $('Workflow settings').first().json.restaurantId, customerPhone: $('Read message details').first().json.fromNumber, mediaId: $('Read message details').first().json.mediaId, mediaType: $('Read message details').first().json.messageType, caption: $('Read message details').first().json.userMessage || '', saveOnly: true } }}",
         "options": {
           "response": {
             "response": {
@@ -295,7 +295,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ { restaurantId: 'restaurant-1', phone: $('Read message details').first().json.fromNumber, message: $('Read message details').first().json.userMessage } }}",
+        "jsonBody": "={{ { restaurantId: $('Workflow settings').first().json.restaurantId, phone: $('Read message details').first().json.fromNumber, message: $('Read message details').first().json.userMessage } }}",
         "options": {
           "response": {
             "response": {
@@ -361,7 +361,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ { restaurantId: 'restaurant-1', customerPhone: $('Read message details').first().json.fromNumber, mediaId: $('Read message details').first().json.mediaId, mediaType: $('Read message details').first().json.messageType, caption: $('Read message details').first().json.userMessage || '', saveOnly: true } }}",
+        "jsonBody": "={{ { restaurantId: $('Workflow settings').first().json.restaurantId, customerPhone: $('Read message details').first().json.fromNumber, mediaId: $('Read message details').first().json.mediaId, mediaType: $('Read message details').first().json.messageType, caption: $('Read message details').first().json.userMessage || '', saveOnly: true } }}",
         "options": {
           "response": {
             "response": {
@@ -448,7 +448,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ { restaurantId: 'restaurant-1', customerPhone: $('Read message details').first().json.fromNumber, mediaId: $('Read message details').first().json.mediaId, mediaType: $('Read message details').first().json.messageType, caption: $('Read message details').first().json.userMessage || '' } }}",
+        "jsonBody": "={{ { restaurantId: $('Workflow settings').first().json.restaurantId, customerPhone: $('Read message details').first().json.fromNumber, mediaId: $('Read message details').first().json.mediaId, mediaType: $('Read message details').first().json.messageType, caption: $('Read message details').first().json.userMessage || '' } }}",
         "options": {
           "response": {
             "response": {
@@ -535,7 +535,10 @@
           "id": "7jEgcxbHmIsq6HBM",
           "name": "WhatsApp account"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
     },
     {
       "parameters": {
@@ -559,7 +562,10 @@
           "id": "7jEgcxbHmIsq6HBM",
           "name": "WhatsApp account"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
     },
     {
       "parameters": {
@@ -569,7 +575,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ (() => { let evaluation = {}; try { evaluation = $('Evaluate dynamic handoff rules').first().json; } catch (e) { try { evaluation = $('Evaluate media-caption handoff rules').first().json; } catch (e2) {} } let message = ''; try { message = $('Final customer message').first().json.userMessage || ''; } catch (e) {} message = message || $('Read message details').first().json.userMessage || ''; return { restaurantId: 'restaurant-1', phone: $('Read message details').first().json.fromNumber, message, reason: evaluation.matched ? 'human_requested' : 'bot_handoff', keyword: evaluation.keyword || '' }; })() }}",
+        "jsonBody": "={{ (() => { let evaluation = {}; try { evaluation = $('Evaluate dynamic handoff rules').first().json; } catch (e) { try { evaluation = $('Evaluate media-caption handoff rules').first().json; } catch (e2) {} } let message = ''; try { message = $('Final customer message').first().json.userMessage || ''; } catch (e) {} message = message || $('Read message details').first().json.userMessage || ''; return { restaurantId: $('Workflow settings').first().json.restaurantId, phone: $('Read message details').first().json.fromNumber, message, reason: evaluation.matched ? 'human_requested' : 'bot_handoff', keyword: evaluation.keyword || '' }; })() }}",
         "options": {
           "response": {
             "response": {
@@ -620,7 +626,10 @@
           "id": "7jEgcxbHmIsq6HBM",
           "name": "WhatsApp account"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
     },
     {
       "parameters": {
@@ -646,7 +655,10 @@
           "name": "WhatsApp account"
         }
       },
-      "notes": "Sends the CS team the customer number and message."
+      "notes": "Sends the CS team the customer number and message.",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
     },
     {
       "parameters": {
@@ -656,7 +668,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ { fromNumber: $('Final customer message').first().json.fromNumber, customerMessage: $('Final customer message').first().json.userMessage || '', botReply: String($node[\"Reply: connecting you to a person\"].parameter.textBody || ''), restaurantId: 'restaurant-1' } }}",
+        "jsonBody": "={{ { fromNumber: $('Final customer message').first().json.fromNumber, customerMessage: $('Final customer message').first().json.userMessage || '', botReply: String($node[\"Reply: connecting you to a person\"].parameter.textBody || ''), restaurantId: $('Workflow settings').first().json.restaurantId } }}",
         "options": {
           "response": {
             "response": {
@@ -822,7 +834,7 @@
             {
               "id": "43d1ae84-75cc-40fc-8a75-60844fcaf47c",
               "name": "restaurantId",
-              "value": "restaurant-1",
+              "value": "={{ $('Workflow settings').first().json.restaurantId }}",
               "type": "string"
             },
             {
@@ -869,7 +881,7 @@
             {
               "id": "1b2e8297-8c7a-4051-92bb-cbccc6b97f9e",
               "name": "restaurantId",
-              "value": "restaurant-1",
+              "value": "={{ $('Workflow settings').first().json.restaurantId }}",
               "type": "string"
             }
           ]
@@ -1141,7 +1153,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ { restaurantId: 'restaurant-1', fromNumber: $('Final customer message').first().json.fromNumber } }}",
+        "jsonBody": "={{ { restaurantId: $('Workflow settings').first().json.restaurantId, fromNumber: $('Final customer message').first().json.fromNumber } }}",
         "options": {
           "response": {
             "response": {
@@ -1243,7 +1255,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ { restaurantId: 'restaurant-1', phone: $('Final customer message').first().json.fromNumber, message: $('Final customer message').first().json.userMessage || '' } }}",
+        "jsonBody": "={{ { restaurantId: $('Workflow settings').first().json.restaurantId, phone: $('Final customer message').first().json.fromNumber, message: $('Final customer message').first().json.userMessage || '' } }}",
         "options": {
           "response": {
             "response": {
@@ -1313,7 +1325,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ { customerId: $('Read message details').first().json.fromNumber, customerMessage: $('Read message details').first().json.userMessage || '', botReply: '', fromNumber: $('Read message details').first().json.fromNumber, phone: $('Read message details').first().json.fromNumber, direction: 'customer', source: 'whatsapp', restaurantId: 'restaurant-1' } }}",
+        "jsonBody": "={{ { customerId: $('Read message details').first().json.fromNumber, customerMessage: $('Read message details').first().json.userMessage || '', botReply: '', fromNumber: $('Read message details').first().json.fromNumber, phone: $('Read message details').first().json.fromNumber, direction: 'customer', source: 'whatsapp', restaurantId: $('Workflow settings').first().json.restaurantId } }}",
         "options": {
           "response": {
             "response": {
@@ -1337,7 +1349,8 @@
           "id": "Wz9ioRvsKWLXFBlA",
           "name": "Header Auth account"
         }
-      }
+      },
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
@@ -1347,7 +1360,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ { restaurantId: 'restaurant-1', customerPhone: $('Final customer message').first().json.fromNumber, message: $('Final customer message').first().json.userMessage || '' } }}",
+        "jsonBody": "={{ { restaurantId: $('Workflow settings').first().json.restaurantId, customerPhone: $('Final customer message').first().json.fromNumber, message: $('Final customer message').first().json.userMessage || '' } }}",
         "options": {
           "response": {
             "response": {
@@ -1432,7 +1445,10 @@
           "id": "7jEgcxbHmIsq6HBM",
           "name": "WhatsApp account"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
     },
     {
       "parameters": {
@@ -1442,7 +1458,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ { customerId: $('Final customer message').first().json.fromNumber, customerMessage: $('Final customer message').first().json.userMessage || '', botReply: $('Check: did customer refuse the advance?').first().json.data.replyText, fromNumber: $('Final customer message').first().json.fromNumber, phone: $('Final customer message').first().json.fromNumber, direction: 'bot', source: 'advance_payment_handoff', restaurantId: 'restaurant-1' } }}",
+        "jsonBody": "={{ { customerId: $('Final customer message').first().json.fromNumber, customerMessage: $('Final customer message').first().json.userMessage || '', botReply: $('Check: did customer refuse the advance?').first().json.data.replyText, fromNumber: $('Final customer message').first().json.fromNumber, phone: $('Final customer message').first().json.fromNumber, direction: 'bot', source: 'advance_payment_handoff', restaurantId: $('Workflow settings').first().json.restaurantId } }}",
         "options": {
           "response": {
             "response": {
@@ -1495,7 +1511,10 @@
           "name": "Header Auth account"
         }
       },
-      "onError": "continueErrorOutput"
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500
     },
     {
       "parameters": {
@@ -1524,7 +1543,10 @@
           "name": "Header Auth account"
         }
       },
-      "onError": "continueErrorOutput"
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500
     },
     {
       "parameters": {
@@ -1553,7 +1575,10 @@
           "name": "Header Auth account"
         }
       },
-      "onError": "continueErrorOutput"
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500
     },
     {
       "parameters": {
@@ -1597,7 +1622,10 @@
         }
       },
       "onError": "continueErrorOutput",
-      "notes": "The prompt is edited in the CRM (Bot Instructions page)."
+      "notes": "The prompt is edited in the CRM (Bot Instructions page).",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500
     },
     {
       "parameters": {
@@ -1626,11 +1654,14 @@
           "name": "Header Auth account"
         }
       },
-      "onError": "continueErrorOutput"
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500
     },
     {
       "parameters": {
-        "url": "={{ $('Workflow settings').first().json.crmBaseUrl + '/api/bookings/customer-context?restaurantId=restaurant-1&phone=' + encodeURIComponent($('Build menu knowledge for AI').first().json.fromNumber) }}",
+        "url": "={{ $('Workflow settings').first().json.crmBaseUrl + '/api/bookings/customer-context?restaurantId=' + encodeURIComponent($('Workflow settings').first().json.restaurantId) + '&phone=' + encodeURIComponent($('Build menu knowledge for AI').first().json.fromNumber) }}",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "options": {
@@ -1655,7 +1686,10 @@
           "name": "Header Auth account"
         }
       },
-      "onError": "continueErrorOutput"
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500
     },
     {
       "parameters": {
@@ -1686,7 +1720,10 @@
         }
       },
       "onError": "continueRegularOutput",
-      "notes": "Next 14 days of availability from the CRM calendar, so the AI can say available / limited / full before taking details."
+      "notes": "Next 14 days of availability from the CRM calendar, so the AI can say available / limited / full before taking details.",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500
     },
     {
       "parameters": {
@@ -1708,7 +1745,8 @@
       "notesInFlow": true,
       "retryOnFail": true,
       "waitBetweenTries": 2000,
-      "notes": "Answers using the live CRM data and this customer's own chat memory."
+      "notes": "Answers using the live CRM data and this customer's own chat memory.",
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -1924,7 +1962,8 @@
           "id": "7jEgcxbHmIsq6HBM",
           "name": "WhatsApp account"
         }
-      }
+      },
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
@@ -1997,7 +2036,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ { fromNumber: $('Final customer message').first().json.fromNumber, requestKey: $('Read message details').first().json.messageId, bookingData: { restaurantId: 'restaurant-1', customerName: $('Read booking JSON').first().json.customer.name, customerEmail: $('Read booking JSON').first().json.customer.email || '', customerPhone: $('Read booking JSON').first().json.customer.phone, package: $('Read booking JSON').first().json.order.package, bookingCategory: $('Read booking JSON').first().json.order.category || '', selectedItems: $('Read booking JSON').first().json.order.selectedItems || [], bookingDetails: $('Read booking JSON').first().json.order.bookingDetails || [], childrenUnderAge: $('Read booking JSON').first().json.order.childrenUnderAge, guardianAccompanied: $('Read booking JSON').first().json.order.guardianAccompanied, numberOfPersons: Number($('Read booking JSON').first().json.order.persons), bookingDate: $('Read booking JSON').first().json.order.date, bookingTime: String($('Read booking JSON').first().json.order.time || '15:00').split(' to ')[0].split(' - ')[0].trim(), roomTypeId: $('Read booking JSON').first().json.order.roomTypeId || undefined, roomType: $('Read booking JSON').first().json.order.roomType || '', checkOutDate: $('Read booking JSON').first().json.order.checkOutDate || undefined, numberOfRooms: Number($('Read booking JSON').first().json.order.numberOfRooms || 1), specialRequests: $('Read booking JSON').first().json.order.special_request || '', totalAmount: Number($('Read booking JSON').first().json.order.totalAmount), source: 'whatsapp_bot' } } }}",
+        "jsonBody": "={{ { fromNumber: $('Final customer message').first().json.fromNumber, requestKey: $('Read message details').first().json.messageId, bookingData: { restaurantId: $('Workflow settings').first().json.restaurantId, customerName: $('Read booking JSON').first().json.customer.name, customerEmail: $('Read booking JSON').first().json.customer.email || '', customerPhone: $('Read booking JSON').first().json.customer.phone, package: $('Read booking JSON').first().json.order.package, bookingCategory: $('Read booking JSON').first().json.order.category || '', selectedItems: $('Read booking JSON').first().json.order.selectedItems || [], bookingDetails: $('Read booking JSON').first().json.order.bookingDetails || [], childrenUnderAge: $('Read booking JSON').first().json.order.childrenUnderAge, guardianAccompanied: $('Read booking JSON').first().json.order.guardianAccompanied, numberOfPersons: Number($('Read booking JSON').first().json.order.persons), bookingDate: $('Read booking JSON').first().json.order.date, bookingTime: String($('Read booking JSON').first().json.order.time || '15:00').split(' to ')[0].split(' - ')[0].trim(), roomTypeId: $('Read booking JSON').first().json.order.roomTypeId || undefined, roomType: $('Read booking JSON').first().json.order.roomType || '', checkOutDate: $('Read booking JSON').first().json.order.checkOutDate || undefined, numberOfRooms: Number($('Read booking JSON').first().json.order.numberOfRooms || 1), specialRequests: $('Read booking JSON').first().json.order.special_request || '', totalAmount: Number($('Read booking JSON').first().json.order.totalAmount), source: 'whatsapp_bot' } } }}",
         "options": {
           "response": {
             "response": {
@@ -2122,7 +2161,10 @@
         }
       },
       "onError": "continueErrorOutput",
-      "notes": "Total, 20% advance and company account number."
+      "notes": "Total, 20% advance and company account number.",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
     },
     {
       "parameters": {
@@ -2132,7 +2174,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ (() => { const response = JSON.parse($('Save booking in CRM').first().json.data); const booking = response.data; const percent = Number(booking.advancePercent ?? 20); const amount = Number(booking.advanceAmount || 0).toLocaleString('en-PK'); const source = String($('Final customer message').first().json.userMessage || ''); const roman = ((($('Resolve customer language').first().json || {}).data || {}).language || 'en') === 'roman'; const urdu = ((($('Resolve customer language').first().json || {}).data || {}).language || 'en') === 'ur'; const botReply = urdu ? `آپ کی بکنگ کی درخواست موصول ہو گئی ہے اور ابھی زیرِ التوا ہے۔ ایڈوانس ${percent}% یعنی Rs ${amount} ہے۔ ادائیگی کا ثبوت موصول ہونے اور تصدیق کے بعد بکنگ کنفرم ہوگی۔` : roman ? `Aapki booking request pending hai. Advance ${percent}% yani Rs ${amount} hai. Payment ke baad screenshot isi WhatsApp par bhej dein. Booking proof milne aur verify hone ke baad confirm hogi.` : `Your booking request is pending. The required advance is ${percent}% (Rs ${amount}). After paying, please send the payment screenshot here on WhatsApp. The booking will be confirmed after the proof is verified.`; return { customerId: $('Final customer message').first().json.fromNumber, customerMessage: $('Final customer message').first().json.userMessage || '', botReply, fromNumber: $('Final customer message').first().json.fromNumber, phone: $('Final customer message').first().json.fromNumber, direction: 'bot', source: 'booking_payment_instructions', restaurantId: 'restaurant-1' }; })() }}",
+        "jsonBody": "={{ (() => { const response = JSON.parse($('Save booking in CRM').first().json.data); const booking = response.data; const percent = Number(booking.advancePercent ?? 20); const amount = Number(booking.advanceAmount || 0).toLocaleString('en-PK'); const source = String($('Final customer message').first().json.userMessage || ''); const roman = ((($('Resolve customer language').first().json || {}).data || {}).language || 'en') === 'roman'; const urdu = ((($('Resolve customer language').first().json || {}).data || {}).language || 'en') === 'ur'; const botReply = urdu ? `آپ کی بکنگ کی درخواست موصول ہو گئی ہے اور ابھی زیرِ التوا ہے۔ ایڈوانس ${percent}% یعنی Rs ${amount} ہے۔ ادائیگی کا ثبوت موصول ہونے اور تصدیق کے بعد بکنگ کنفرم ہوگی۔` : roman ? `Aapki booking request pending hai. Advance ${percent}% yani Rs ${amount} hai. Payment ke baad screenshot isi WhatsApp par bhej dein. Booking proof milne aur verify hone ke baad confirm hogi.` : `Your booking request is pending. The required advance is ${percent}% (Rs ${amount}). After paying, please send the payment screenshot here on WhatsApp. The booking will be confirmed after the proof is verified.`; return { customerId: $('Final customer message').first().json.fromNumber, customerMessage: $('Final customer message').first().json.userMessage || '', botReply, fromNumber: $('Final customer message').first().json.fromNumber, phone: $('Final customer message').first().json.fromNumber, direction: 'bot', source: 'booking_payment_instructions', restaurantId: $('Workflow settings').first().json.restaurantId }; })() }}",
         "options": {
           "response": {
             "response": {
@@ -2166,7 +2208,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ { restaurantId: 'restaurant-1', phone: $('Read message details').first().json.fromNumber, reason: 'bot_handoff', alertType: 'booking_issue', notifyCs: true, message: 'Booking SAVED as pending, but the company payment account is not set in the backend (PAYMENT_ACCOUNT_* variables). Please send the account details to this customer on WhatsApp.' } }}",
+        "jsonBody": "={{ { restaurantId: $('Workflow settings').first().json.restaurantId, phone: $('Read message details').first().json.fromNumber, reason: 'bot_handoff', alertType: 'booking_issue', notifyCs: true, message: 'Booking SAVED as pending, but the company payment account is not set in the backend (PAYMENT_ACCOUNT_* variables). Please send the account details to this customer on WhatsApp.' } }}",
         "options": {
           "response": {
             "response": {
@@ -2215,7 +2257,10 @@
           "id": "7jEgcxbHmIsq6HBM",
           "name": "WhatsApp account"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
     },
     {
       "parameters": {
@@ -2225,7 +2270,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ { fromNumber: $('Final customer message').first().json.fromNumber, customerMessage: $('Final customer message').first().json.userMessage || '', botReply: String($node[\"Reply: team will share payment details\"].parameter.textBody || ''), restaurantId: 'restaurant-1' } }}",
+        "jsonBody": "={{ { fromNumber: $('Final customer message').first().json.fromNumber, customerMessage: $('Final customer message').first().json.userMessage || '', botReply: String($node[\"Reply: team will share payment details\"].parameter.textBody || ''), restaurantId: $('Workflow settings').first().json.restaurantId } }}",
         "options": {
           "response": {
             "response": {
@@ -2260,7 +2305,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ { restaurantId: 'restaurant-1', phone: $('Read message details').first().json.fromNumber, reason: 'bot_handoff', alertType: 'booking_issue', notifyCs: true, message: 'Booking could not be saved in the CRM. ' + (() => { try { const r = JSON.parse($('Save booking in CRM').first().json.data); return (r.message || '') + ' | package: ' + $('Read booking JSON').first().json.order.package + ' | date: ' + $('Read booking JSON').first().json.order.date + ' | guests: ' + $('Read booking JSON').first().json.order.persons + ' | name: ' + $('Read booking JSON').first().json.customer.name; } catch (e) { return 'Please check the booking manually.'; } })() } }}",
+        "jsonBody": "={{ { restaurantId: $('Workflow settings').first().json.restaurantId, phone: $('Read message details').first().json.fromNumber, reason: 'bot_handoff', alertType: 'booking_issue', notifyCs: true, message: 'Booking could not be saved in the CRM. ' + (() => { try { const r = JSON.parse($('Save booking in CRM').first().json.data); return (r.message || '') + ' | package: ' + $('Read booking JSON').first().json.order.package + ' | date: ' + $('Read booking JSON').first().json.order.date + ' | guests: ' + $('Read booking JSON').first().json.order.persons + ' | name: ' + $('Read booking JSON').first().json.customer.name; } catch (e) { return 'Please check the booking manually.'; } })() } }}",
         "options": {
           "response": {
             "response": {
@@ -2309,7 +2354,10 @@
           "id": "7jEgcxbHmIsq6HBM",
           "name": "WhatsApp account"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
     },
     {
       "parameters": {
@@ -2319,7 +2367,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ { fromNumber: $('Final customer message').first().json.fromNumber, customerMessage: $('Final customer message').first().json.userMessage || '', botReply: String($node[\"Reply: team will confirm booking\"].parameter.textBody || ''), restaurantId: 'restaurant-1' } }}",
+        "jsonBody": "={{ { fromNumber: $('Final customer message').first().json.fromNumber, customerMessage: $('Final customer message').first().json.userMessage || '', botReply: String($node[\"Reply: team will confirm booking\"].parameter.textBody || ''), restaurantId: $('Workflow settings').first().json.restaurantId } }}",
         "options": {
           "response": {
             "response": {
@@ -2435,7 +2483,10 @@
           "id": "7jEgcxbHmIsq6HBM",
           "name": "WhatsApp account"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
     },
     {
       "parameters": {
@@ -2459,7 +2510,10 @@
           "id": "7jEgcxbHmIsq6HBM",
           "name": "WhatsApp account"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
     },
     {
       "parameters": {
@@ -2498,7 +2552,8 @@
           "id": "7jEgcxbHmIsq6HBM",
           "name": "WhatsApp account"
         }
-      }
+      },
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
@@ -2508,7 +2563,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ (() => {\nconst menus = Array.isArray($('Load menus and prices').first().json.data) ? $('Load menus and prices').first().json.data : [];\nconst menu = menus.find((item) => item.category === $json.category && item.isActive !== false);\nconst media = menu?.media || {};\nconst isRoomCategory = (($('Load services').first().json.data || []).find((service) => service.name === $json.category) || {}).kind === 'room';\nconst isHttpsUrl = (url) => typeof url === 'string' && url.toLowerCase().startsWith('https://');\nconst imageUrls = Array.isArray(media.imageUrls) ? media.imageUrls : [];\nconst imageOrders = Array.isArray(media.imageOrder) ? media.imageOrder : [];\nconst menuImages = imageUrls.map((url, index) => {\n  const configuredOrder = Number(imageOrders[index]);\n  return { type: 'image', url, index, order: Number.isInteger(configuredOrder) && configuredOrder > 0 ? configuredOrder : index + 1, caption: menu?.captionAfterImage || '' };\n}).sort((left, right) => left.order - right.order || left.index - right.index);\nconst serviceMediaAssets = menu ? [\n  ...menuImages,\n  ...(Array.isArray(media.pdfUrls) ? media.pdfUrls.map((url) => ({ type: 'document', url })) : []),\n  ...(isHttpsUrl(media.videoUrl) ? [{ type: 'video', url: media.videoUrl }] : []),\n  ...(isHttpsUrl(media.voiceNoteUrl) ? [{ type: 'audio', url: media.voiceNoteUrl }] : []),\n] : [];\nconst offerAssets = Array.isArray(menu?.activeOffers) ? menu.activeOffers.flatMap((offer) => {\n  const caption = [offer.title, offer.discountText].filter(Boolean).join(' - ');\n  return [\n    ...(isHttpsUrl(offer.imageUrl) ? [{ type: 'image', url: offer.imageUrl, caption }] : []),\n    ...(isHttpsUrl(offer.voiceNoteUrl) ? [{ type: 'audio', url: offer.voiceNoteUrl }] : []),\n  ];\n}) : [];\nconst menuAssets = [...serviceMediaAssets, ...offerAssets];\nconst roomTypes = Array.isArray($('Load room types').first().json.data) ? $('Load room types').first().json.data.filter((room) => room && room.isActive !== false) : [];\nconst roomAssets = isRoomCategory ? roomTypes.flatMap((room) => {\n  const urls = Array.isArray(room.imageUrls) ? room.imageUrls.filter(isHttpsUrl) : [];\n  const caption = [String(room.name || '').trim(), 'Rs ' + Number(room.baseRate || 0).toLocaleString('en-PK') + ' + Tax per room / night', String(room.description || '').trim(), Array.isArray(room.amenities) && room.amenities.length ? 'Includes: ' + room.amenities.join(', ') : ''].filter(Boolean).join('\\n').slice(0, 1000);\n  const selectedUrls = $json.sendAllRoomImages === true ? urls : urls.slice(0, 1);\n  return selectedUrls.map((url, index) => ({ type: 'image', url, caption: index === 0 ? caption : '' }));\n}) : [];\nconst selectedRoomAssets = roomAssets;\nconst mediaMode = $json.mediaMode || 'all';\nconst requestedTypes = Array.isArray($json.requestedMediaTypes) ? $json.requestedMediaTypes : [];\nconst items = mediaMode === 'offers'\n  ? offerAssets\n  : mediaMode === 'types'\n    ? [...serviceMediaAssets, ...selectedRoomAssets].filter((asset) => requestedTypes.includes(asset.type))\n    : [...menuAssets, ...selectedRoomAssets];\nreturn { fromNumber: $json.fromNumber, customerMessage: $('Final customer message').first().json.userMessage || '', botReply: $json.output || '', botMedia: items.filter((asset) => isHttpsUrl(asset.url)).map(({ type, url, caption }) => ({ type, url, caption })), restaurantId: 'restaurant-1' };\n})() }}",
+        "jsonBody": "={{ (() => {\nconst menus = Array.isArray($('Load menus and prices').first().json.data) ? $('Load menus and prices').first().json.data : [];\nconst menu = menus.find((item) => item.category === $json.category && item.isActive !== false);\nconst media = menu?.media || {};\nconst isRoomCategory = (($('Load services').first().json.data || []).find((service) => service.name === $json.category) || {}).kind === 'room';\nconst isHttpsUrl = (url) => typeof url === 'string' && url.toLowerCase().startsWith('https://');\nconst imageUrls = Array.isArray(media.imageUrls) ? media.imageUrls : [];\nconst imageOrders = Array.isArray(media.imageOrder) ? media.imageOrder : [];\nconst menuImages = imageUrls.map((url, index) => {\n  const configuredOrder = Number(imageOrders[index]);\n  return { type: 'image', url, index, order: Number.isInteger(configuredOrder) && configuredOrder > 0 ? configuredOrder : index + 1, caption: menu?.captionAfterImage || '' };\n}).sort((left, right) => left.order - right.order || left.index - right.index);\nconst serviceMediaAssets = menu ? [\n  ...menuImages,\n  ...(Array.isArray(media.pdfUrls) ? media.pdfUrls.map((url) => ({ type: 'document', url })) : []),\n  ...(isHttpsUrl(media.videoUrl) ? [{ type: 'video', url: media.videoUrl }] : []),\n  ...(isHttpsUrl(media.voiceNoteUrl) ? [{ type: 'audio', url: media.voiceNoteUrl }] : []),\n] : [];\nconst offerAssets = Array.isArray(menu?.activeOffers) ? menu.activeOffers.flatMap((offer) => {\n  const caption = [offer.title, offer.discountText].filter(Boolean).join(' - ');\n  return [\n    ...(isHttpsUrl(offer.imageUrl) ? [{ type: 'image', url: offer.imageUrl, caption }] : []),\n    ...(isHttpsUrl(offer.voiceNoteUrl) ? [{ type: 'audio', url: offer.voiceNoteUrl }] : []),\n  ];\n}) : [];\nconst menuAssets = [...serviceMediaAssets, ...offerAssets];\nconst roomTypes = Array.isArray($('Load room types').first().json.data) ? $('Load room types').first().json.data.filter((room) => room && room.isActive !== false) : [];\nconst roomAssets = isRoomCategory ? roomTypes.flatMap((room) => {\n  const urls = Array.isArray(room.imageUrls) ? room.imageUrls.filter(isHttpsUrl) : [];\n  const caption = [String(room.name || '').trim(), 'Rs ' + Number(room.baseRate || 0).toLocaleString('en-PK') + ' + Tax per room / night', String(room.description || '').trim(), Array.isArray(room.amenities) && room.amenities.length ? 'Includes: ' + room.amenities.join(', ') : ''].filter(Boolean).join('\\n').slice(0, 1000);\n  const selectedUrls = $json.sendAllRoomImages === true ? urls : urls.slice(0, 1);\n  return selectedUrls.map((url, index) => ({ type: 'image', url, caption: index === 0 ? caption : '' }));\n}) : [];\nconst selectedRoomAssets = roomAssets;\nconst mediaMode = $json.mediaMode || 'all';\nconst requestedTypes = Array.isArray($json.requestedMediaTypes) ? $json.requestedMediaTypes : [];\nconst items = mediaMode === 'offers'\n  ? offerAssets\n  : mediaMode === 'types'\n    ? [...serviceMediaAssets, ...selectedRoomAssets].filter((asset) => requestedTypes.includes(asset.type))\n    : [...menuAssets, ...selectedRoomAssets];\nreturn { fromNumber: $json.fromNumber, customerMessage: $('Final customer message').first().json.userMessage || '', botReply: $json.output || '', botMedia: items.filter((asset) => isHttpsUrl(asset.url)).map(({ type, url, caption }) => ({ type, url, caption })), restaurantId: $('Workflow settings').first().json.restaurantId };\n})() }}",
         "options": {
           "response": {
             "response": {
@@ -2607,7 +2662,10 @@
           "id": "7jEgcxbHmIsq6HBM",
           "name": "WhatsApp account"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
     },
     {
       "parameters": {
@@ -2631,7 +2689,10 @@
           "id": "7jEgcxbHmIsq6HBM",
           "name": "WhatsApp account"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
     },
     {
       "parameters": {
@@ -2657,7 +2718,8 @@
           "id": "7jEgcxbHmIsq6HBM",
           "name": "WhatsApp account"
         }
-      }
+      },
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
@@ -2667,7 +2729,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ (() => { const settings = $('Evaluate dynamic handoff rules').first().json || {}; const raw = String($('Check AI reply (safety)').first().json.output || ''); const marker = raw.includes('***HUMAN_HANDOFF***'); const unavailableRequest = settings.success === true && settings.matched === true && settings.humanHandoffAvailable === false; const fallback = settings.supportUnavailableMessage || 'Our human support team is currently unavailable. I can still help you here.'; const ctx = $('Load customer bookings and payments').first().json.data || {}; const records = [...(ctx.bookings || []), ...(ctx.eventBookings || [])]; const active = records.filter((booking) => ['pending', 'pending_payment_verification', 'cs_verification', 'advance_payment', 'agreement'].includes(String(booking.status || booking.stage || '').toLowerCase())); const proofOnFile = active.some((booking) => booking.paymentProofOnFile === true); const claimsProof = /(?:proof|screenshot|screen\\s*shot|receipt|رسید|اسکرین\\s*شاٹ|ثبوت).{0,45}(?:mil\\s*(?:gaya|gayi|gya|gyi)|aa\\s*gaya|a\\s*gaya|received|receive\\s*ho|گیا|گئی|موصول|آ\\s*گیا|مل\\s*گیا|team.{0,20}verif)/i.test(raw); const source = String($('Final customer message').first().json.userMessage || ''); const isUrdu = ((($('Resolve customer language').first().json || {}).data || {}).language || 'en') === 'ur'; const isRoman = ((($('Resolve customer language').first().json || {}).data || {}).language || 'en') === 'roman'; const proofFallback = isUrdu ? 'آپ کا ادائیگی کا اسکرین شاٹ ابھی بکنگ کے ساتھ موصول نہیں ہوا۔ براہِ کرم اسے دوبارہ یہیں بھیجیں تاکہ ہماری ٹیم تصدیق کر سکے۔' : isRoman ? 'Aapka payment screenshot abhi booking ke sath receive nahi hua. Meherbani karke screenshot dobara yahin bhej dein taake hamari team verify kar sake.' : 'I cannot see a payment screenshot linked to your booking yet. Please resend it here so our team can verify it.'; const reply = unavailableRequest || (marker && settings.humanHandoffAvailable === false) ? fallback : claimsProof && !proofOnFile ? proofFallback : raw; return { customerId: $('Final customer message').first().json.fromNumber, customerMessage: $('Final customer message').first().json.userMessage || '', botReply: reply.replace(/\\s*\\*\\*\\*HUMAN_HANDOFF\\*\\*\\*\\s*/g, '').replace(/\\s*\\[\\[STAFF_INFO_NEEDED\\]\\]\\s*/g, '').trim(), fromNumber: $('Final customer message').first().json.fromNumber, phone: $('Final customer message').first().json.fromNumber, direction: 'bot', source: 'whatsapp', restaurantId: 'restaurant-1' }; })() }}",
+        "jsonBody": "={{ (() => { const settings = $('Evaluate dynamic handoff rules').first().json || {}; const raw = String($('Check AI reply (safety)').first().json.output || ''); const marker = raw.includes('***HUMAN_HANDOFF***'); const unavailableRequest = settings.success === true && settings.matched === true && settings.humanHandoffAvailable === false; const fallback = settings.supportUnavailableMessage || 'Our human support team is currently unavailable. I can still help you here.'; const ctx = $('Load customer bookings and payments').first().json.data || {}; const records = [...(ctx.bookings || []), ...(ctx.eventBookings || [])]; const active = records.filter((booking) => ['pending', 'pending_payment_verification', 'cs_verification', 'advance_payment', 'agreement'].includes(String(booking.status || booking.stage || '').toLowerCase())); const proofOnFile = active.some((booking) => booking.paymentProofOnFile === true); const claimsProof = /(?:proof|screenshot|screen\\s*shot|receipt|رسید|اسکرین\\s*شاٹ|ثبوت).{0,45}(?:mil\\s*(?:gaya|gayi|gya|gyi)|aa\\s*gaya|a\\s*gaya|received|receive\\s*ho|گیا|گئی|موصول|آ\\s*گیا|مل\\s*گیا|team.{0,20}verif)/i.test(raw); const source = String($('Final customer message').first().json.userMessage || ''); const isUrdu = ((($('Resolve customer language').first().json || {}).data || {}).language || 'en') === 'ur'; const isRoman = ((($('Resolve customer language').first().json || {}).data || {}).language || 'en') === 'roman'; const proofFallback = isUrdu ? 'آپ کا ادائیگی کا اسکرین شاٹ ابھی بکنگ کے ساتھ موصول نہیں ہوا۔ براہِ کرم اسے دوبارہ یہیں بھیجیں تاکہ ہماری ٹیم تصدیق کر سکے۔' : isRoman ? 'Aapka payment screenshot abhi booking ke sath receive nahi hua. Meherbani karke screenshot dobara yahin bhej dein taake hamari team verify kar sake.' : 'I cannot see a payment screenshot linked to your booking yet. Please resend it here so our team can verify it.'; const reply = unavailableRequest || (marker && settings.humanHandoffAvailable === false) ? fallback : claimsProof && !proofOnFile ? proofFallback : raw; return { customerId: $('Final customer message').first().json.fromNumber, customerMessage: $('Final customer message').first().json.userMessage || '', botReply: reply.replace(/\\s*\\*\\*\\*HUMAN_HANDOFF\\*\\*\\*\\s*/g, '').replace(/\\s*\\[\\[STAFF_INFO_NEEDED\\]\\]\\s*/g, '').trim(), fromNumber: $('Final customer message').first().json.fromNumber, phone: $('Final customer message').first().json.fromNumber, direction: 'bot', source: 'whatsapp', restaurantId: $('Workflow settings').first().json.restaurantId }; })() }}",
         "options": {
           "response": {
             "response": {
@@ -2691,7 +2753,8 @@
           "id": "Wz9ioRvsKWLXFBlA",
           "name": "Header Auth account"
         }
-      }
+      },
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
@@ -2715,7 +2778,10 @@
           "id": "7jEgcxbHmIsq6HBM",
           "name": "WhatsApp account"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
     },
     {
       "parameters": {
@@ -2760,7 +2826,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ { restaurantId: 'restaurant-1', phone: $('Read message details').first().json.fromNumber, customerMessage: $('Final customer message').first().json.userMessage || '', botReply: String($('Check AI reply (safety)').first().json.output || '').replace(/\\s*\\[\\[STAFF_INFO_NEEDED\\]\\]\\s*/g, '').trim(), sourceMessageId: $('Read message details').first().json.messages[0].id } }}",
+        "jsonBody": "={{ { restaurantId: $('Workflow settings').first().json.restaurantId, phone: $('Read message details').first().json.fromNumber, customerMessage: $('Final customer message').first().json.userMessage || '', botReply: String($('Check AI reply (safety)').first().json.output || '').replace(/\\s*\\[\\[STAFF_INFO_NEEDED\\]\\]\\s*/g, '').trim(), sourceMessageId: $('Read message details').first().json.messages[0].id } }}",
         "options": {
           "response": {
             "response": {
@@ -2816,7 +2882,10 @@
       },
       "onError": "continueRegularOutput",
       "notesInFlow": true,
-      "notes": "Loads the editable address and Google Maps link from CRM for each customer reply."
+      "notes": "Loads the editable address and Google Maps link from CRM for each customer reply.",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500
     },
     {
       "id": "0887b24b-0b16-416b-ab82-a672b62293a7",
@@ -2886,7 +2955,10 @@
           "id": "7jEgcxbHmIsq6HBM",
           "name": "WhatsApp account"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
     },
     {
       "parameters": {
@@ -2896,7 +2968,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ { customerId: $('Final customer message').first().json.fromNumber, customerMessage: $('Final customer message').first().json.userMessage || '', botReply: $json.childPolicyReply, fromNumber: $('Final customer message').first().json.fromNumber, phone: $('Final customer message').first().json.fromNumber, direction: 'bot', source: 'whatsapp', restaurantId: 'restaurant-1' } }}",
+        "jsonBody": "={{ { customerId: $('Final customer message').first().json.fromNumber, customerMessage: $('Final customer message').first().json.userMessage || '', botReply: $json.childPolicyReply, fromNumber: $('Final customer message').first().json.fromNumber, phone: $('Final customer message').first().json.fromNumber, direction: 'bot', source: 'whatsapp', restaurantId: $('Workflow settings').first().json.restaurantId } }}",
         "options": {
           "response": {
             "response": {
@@ -2963,7 +3035,10 @@
           "name": "Header Auth account"
         }
       },
-      "onError": "continueErrorOutput"
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500
     },
     {
       "parameters": {
@@ -3126,6 +3201,63 @@
           "name": "Header Auth account"
         }
       }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Workflow settings').first().json.crmBaseUrl }}/api/message-templates/render",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { key: 'holding_reply', language: ((($('Resolve customer language').first().json || {}).data || {}).language || 'en') } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        748,
+        3604
+      ],
+      "name": "Write holding reply (AI failed)",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Wz9ioRvsKWLXFBlA",
+          "name": "Header Auth account"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1000,
+      "id": "b636abfc-8db6-4eca-a29f-b75755798007"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "={{ $('Read message details').first().json.toNumber }}",
+        "recipientPhoneNumber": "={{ '+' + $('Final customer message').first().json.fromNumber }}",
+        "textBody": "={{ (($('Write holding reply (AI failed)').first().json || {}).data || {}).text || 'Thank you for your message. Our team will get back to you shortly.' }}",
+        "additionalFields": {}
+      },
+      "id": "ce4ff710-27e1-4811-99c3-2c616c6fc6ca",
+      "name": "Reply: holding message (AI failed)",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        1008,
+        3604
+      ],
+      "webhookId": "655013fa-892d-473c-99b3-162fd2a53acc",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "7jEgcxbHmIsq6HBM",
+          "name": "WhatsApp account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
     }
   ],
   "pinData": {},
@@ -3714,6 +3846,18 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Write holding reply (AI failed)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Create Human Agent Request in CRM",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -4230,6 +4374,17 @@
           {
             "node": "AI Agent (the brain)",
             "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write holding reply (AI failed)": {
+      "main": [
+        [
+          {
+            "node": "Reply: holding message (AI failed)",
+            "type": "main",
             "index": 0
           }
         ]

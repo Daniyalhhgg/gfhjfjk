@@ -1,0 +1,52 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const workflow = JSON.parse(fs.readFileSync(
+  path.join(__dirname, "..", "n8n-workflows", "Hotel d'GATES - WhatsApp AI Booking Bot.json"),
+  "utf8",
+));
+const byName = Object.fromEntries(workflow.nodes.map((node) => [node.name, node]));
+const connections = workflow.connections;
+
+test("every connection points to a node that exists", () => {
+  for (const [from, outputs] of Object.entries(connections)) {
+    assert.ok(byName[from], `source ${from}`);
+    for (const branches of Object.values(outputs)) {
+      for (const branch of branches) for (const target of branch) assert.ok(byName[target.node], `${from} -> ${target.node}`);
+    }
+  }
+});
+
+test("when the AI fails the customer gets a holding message and the team is asked", () => {
+  const agent = byName["AI Agent (the brain)"];
+  assert.equal(agent.onError, "continueErrorOutput");
+  const failureBranch = connections["AI Agent (the brain)"].main[1].map((target) => target.node);
+  assert.deepEqual(failureBranch.sort(), ["Create Human Agent Request in CRM", "Write holding reply (AI failed)"]);
+  assert.deepEqual(connections["Write holding reply (AI failed)"].main[0].map((target) => target.node), ["Reply: holding message (AI failed)"]);
+  assert.match(byName["Write holding reply (AI failed)"].parameters.jsonBody, /holding_reply/);
+});
+
+test("every message sent to a customer is retried", () => {
+  const sends = workflow.nodes.filter((node) => node.type === "n8n-nodes-base.whatsApp" && node.parameters.operation === "send");
+  assert.ok(sends.length >= 15);
+  for (const node of sends) assert.equal(node.retryOnFail, true, node.name);
+});
+
+test("the CRM data loaders are retried", () => {
+  for (const name of ["Load services", "Load menus and prices", "Load room types", "Load customer bookings and payments", "Load upcoming availability"]) {
+    assert.equal(byName[name].retryOnFail, true, name);
+  }
+});
+
+test("a failed read-receipt or chat-history save never stops the reply", () => {
+  for (const name of ["Mark as read (normal reply)", "Mark as read (hand-off)", "Save chat in CRM", "Send menu pictures", "Save message for the agent (bot stays silent)"]) {
+    assert.equal(byName[name].onError, "continueRegularOutput", name);
+  }
+});
+
+test("the restaurant id is written once, in the node Workflow settings", () => {
+  const holders = workflow.nodes.filter((node) => JSON.stringify(node.parameters).includes("restaurant-1")).map((node) => node.name);
+  assert.deepEqual(holders, ["Workflow settings"]);
+});

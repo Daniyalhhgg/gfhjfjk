@@ -1,31 +1,14 @@
-const { isAllowedOrigin } = require("../config/allowedOrigins");
+const { isAllowedOrigin, describeOriginConfig } = require("../config/allowedOrigins");
 // realtime/socket.js
 const { Server } = require("socket.io");
 
 let io;
 
 /**
- * ✅ Initialize Socket.IO with STRICT CORS
+ * Initialize Socket.IO. Origins are checked with config/allowedOrigins.js (the single source of truth).
  */
 const initSocket = (server) => {
-  const allowedOrigins = [
-    "https://crm-frontend-omega-six.vercel.app",
-    "https://hotelcrmfrontend.vercel.app",
-    "https://crm-frontend-fzlmf8woj-daniyal1.vercel.app",
-    "http://localhost:5173",
-    "http://localhost:3000",
-    "http://localhost:5174",
-    "http://localhost:5175"
-  ];
-
-  console.log(`
-╔════════════════════════════════════════════╗
-║ 🔌 SOCKET.IO INITIALIZATION               ║
-╠════════════════════════════════════════════╣
-║ Allowed Origins:
-${allowedOrigins.map(o => `║ • ${o}`).join("\n")}
-╚════════════════════════════════════════════╝
-  `);
+  console.log(`🔌 Socket.IO initialisation. ${describeOriginConfig()}`);
 
   io = new Server(server, {
     cors: {

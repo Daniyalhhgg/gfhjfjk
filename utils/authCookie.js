@@ -1,11 +1,24 @@
 const AUTH_COOKIE_NAME = "crm_token";
 
+const SAME_SITE_VALUES = new Set(["lax", "strict", "none"]);
+
+// AUTH_COOKIE_SAMESITE: "lax" (recommended when the CRM and the API share the parent domain,
+// for example dgates.upsellerai.com and api.upsellerai.com), "strict", or "none" (frontend on another site).
+// When it is not set, production keeps "none" and other environments use "lax".
+const getSameSite = (secure) => {
+  const configured = String(process.env.AUTH_COOKIE_SAMESITE || "").trim().toLowerCase();
+  if (SAME_SITE_VALUES.has(configured)) return configured;
+  return secure ? "none" : "lax";
+};
+
 const getCookieAttributes = () => {
   const secure = process.env.NODE_ENV === "production";
+  const sameSite = getSameSite(secure);
   return {
     httpOnly: true,
-    secure,
-    sameSite: secure ? "none" : "lax",
+    // Browsers reject SameSite=None cookies that are not Secure.
+    secure: secure || sameSite === "none",
+    sameSite,
     path: "/",
   };
 };

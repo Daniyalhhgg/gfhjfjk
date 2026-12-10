@@ -83,7 +83,12 @@ Admin login JWTs are now held in an `HttpOnly` cookie instead of being returned 
 | Variable | Notes |
 |---|---|
 | `WHATSAPP_ACCESS_TOKEN` (or `WHATSAPP_TOKEN`) | Either name works now; the backend uses whichever is set everywhere. If the CRM shows "Message was NOT delivered ... access token", the token has expired: create a new permanent System User token in Meta Business settings. |
-| `ALLOWED_ORIGINS` | Optional, comma separated. New Vercel preview URLs of `hotelcrmfrontend`, `crm-frontend…-daniyal1` and `hotel-d-gates-ai-frontend` are allowed automatically. |
+| `ALLOWED_ORIGINS` | **Set this in production.** Comma separated exact origins that may use the CRM, for example `https://dgates.upsellerai.com`. While it is not set, a built-in list is used. Localhost is allowed only when `NODE_ENV` is not `production`. |
+| `ALLOWED_ORIGIN_PATTERNS` | Optional, comma separated regular expressions for Vercel preview addresses. Every pattern must contain your team suffix, for example `^https://crm-frontend[a-z0-9-]*-daniyal1\.vercel\.app$`. Never allow a pattern without it. |
+| `AUTH_COOKIE_SAMESITE` | `lax` (recommended when the CRM and API share the parent domain, such as `dgates.upsellerai.com` and `api.upsellerai.com`), `strict`, or `none`. When unset, production uses `none`. |
+| `N8N_API_KEY` | **Required.** Bot routes reject every request when it is not set. Must match the key in n8n's Header Auth credential (header name `x-api-key`). |
+| `DEFAULT_RESTAURANT_ID` | Optional. The hotel this server serves. Defaults to `restaurant-1`. |
+| `LOGIN_MAX_FAILURES`, `LOGIN_WINDOW_MINUTES`, `LOGIN_LOCK_MINUTES`, `MIN_PASSWORD_LENGTH` | Optional. Defaults: 5 failed logins in 15 minutes lock that IP and email for 15 minutes; passwords need at least 8 characters. |
 | `PAYMENT_ACCOUNT_TITLE`, `PAYMENT_ACCOUNT_NUMBER`, `PAYMENT_IBAN` | Without these the customer cannot be sent the account number. The booking is still saved and the CS team is alerted. |
 
 **AI prompt:** the CRM now replaces an older stored prompt once with the current built-in prompt (the old text stays in the history on the Bot Instructions page). After that, your own edits are kept.

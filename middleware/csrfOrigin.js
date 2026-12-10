@@ -2,7 +2,7 @@ const { isAllowedOrigin } = require("../config/allowedOrigins");
 const { AUTH_COOKIE_NAME } = require("../utils/authCookie");
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
-const AUTH_ENTRYPOINTS = new Set(["/api/auth/login", "/api/auth/register"]);
+const AUTH_ENTRYPOINTS = new Set(["/api/auth/login"]);
 
 module.exports = (req, res, next) => {
   if (SAFE_METHODS.has(req.method)) return next();

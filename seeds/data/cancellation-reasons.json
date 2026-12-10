@@ -1,0 +1,10 @@
+{
+  "reasons": [
+    "Customer asked to cancel",
+    "Customer changed the date",
+    "Payment was not received in time",
+    "Hall or slot is no longer available",
+    "Duplicate booking",
+    "Booking made by mistake"
+  ]
+}

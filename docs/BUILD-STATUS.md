@@ -1,6 +1,6 @@
 # Build status and release checklist
 
-Written by Claude on 2026-12-10. Claude never deploys, never runs scripts against production and never changes the production n8n. Everything below was tested in a scratch copy only (backend 330 tests, frontend 28 tests, hardcoded-value guards, build). Nothing has been run against the real database, a live page or n8n.
+Written by Claude on 2026-12-10. Claude never deploys, never runs scripts against production and never changes the production n8n. Everything below was tested in a scratch copy only (backend 348 tests, frontend 40 tests, hardcoded-value guards, build). Nothing has been run against the real database, a live page or n8n.
 
 ## What is built (in code, not live)
 
@@ -19,11 +19,14 @@ Written by Claude on 2026-12-10. Claude never deploys, never runs scripts agains
 | P5.2 Customer profile and notes | Per customer: preferences (diet, children, favourite service, preferred hall), tags, do-not-contact, marketing consent (value, time, who). Notes are `staff` (team only) or `bot` (also given to the AI). Staff routes `/api/customers/:phone/profile` and `/notes`; bot routes `GET /api/bot/customer/:phone` and `POST /api/bot/customer/preferences`. All changes go to the activity history | `models/CustomerProfile.js`, `models/CustomerNote.js`, `services/customerProfileService.js` |
 | P4.8 (part) | Repeated WhatsApp message or booking is handled once. If the AI fails, the customer gets a holding message (template `holding_reply`) and the team is asked. Every WhatsApp send is retried 3 times, CRM data loaders 3 times. A failed read receipt or chat-history save no longer stops the reply | `POST /api/chats/whatsapp/claim`, `requestKey` on bookings |
 | P4.11 | Child age bands, booking draft, simulator page. The workflow gives the AI the tool `booking_price`; the CRM then asks the questions and writes the price text | `services/childPricing.js`, `bookingDraftService.js`, `bookingQuoteText.js`, default prompt version 10 |
+| P5.3 Customer timeline | One list per customer, newest first: messages, bookings, payments, notes, handoffs, reminders, visits, changes, errors. Filter by type, "Show older" for more. `GET /api/customers/:phone/timeline`. Screen: Customers, "Profile" button | `services/customerTimeline.js`, `src/pages/CustomerProfilePage.jsx` |
+| P5.4 Booking history and cancel reason | Booking detail shows who changed what and when. Cancelling needs a reason from a list (editable at `GET/PUT /api/settings/cancellation-reasons`) or own text (at least 5 characters, 3 letters). Saved with who cancelled and when; the payment-deadline auto-cancel records "system" | `services/cancellationReasons.js`, `src/components/BookingHistory.jsx`, `src/components/CancellationReasonPicker.jsx` |
+| P5.5 Reports | Bookings by source, quotes without booking, payments verified by staff, handoff reasons, bot error rate. Period picker, definition text, CSV export (`GET /api/reports`, `/api/reports/:key?format=csv`). Screen: Overview, Reports | `services/reports.js`, `src/pages/Reports.jsx` |
 
 ## Not built yet
 
-- P5.2 has no screen yet (the profile and notes panel arrives with the customer timeline, P5.3). Nothing yet stops a broadcast to a customer marked do-not-contact; that check is added in the broadcast phase (P7).
-- P5.1 has no screen yet (the booking history panel is P5.4, the customer timeline P5.3). P4.7 customer brief, P4.10 agent personas, P4.12 and P4.13.
+- Nothing yet stops a broadcast to a customer marked do-not-contact; that check is added in the broadcast phase (P7).
+- Timeline has no inquiries, quotes or broadcasts yet. The quotes-without-booking report covers only the last 3 days (drafts expire). The P5.5 check "totals match the dashboard" waits for P6.1. P4.7 customer brief, P4.10 agent personas, P4.12 and P4.13.
 - P4.9: the workflow does not yet call `/api/bot/check-reply` to regenerate a wrong-language reply once (the check and the error code `REPLY_LANGUAGE_MISMATCH` exist). The slot, menu-picture and child checks stay inside the safety node.
 - P4.8: a real message outbox (Bull/Redis queue that keeps unsent messages across restarts) is not built; the workflow retries are the interim. Some HTTP nodes (voice note download, booking saves) still stop the flow on error on purpose, so the customer is not told something false.
 - P4.11: the old child-count code is still inside the safety node and the two child nodes (they are a safety net and are not deleted yet). Bookings are saved with the old child policy fields, so age bands change the quote but not the saved booking rules.

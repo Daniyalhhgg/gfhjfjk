@@ -15,6 +15,7 @@ const menuCategoryForPackage = require("../utils/menuCategory");
 const { checkAvailability, timeToMinutes } = require("../services/availabilityService");
 const { getRoomAvailability, dateObject: roomDateObject } = require("../services/roomAvailabilityService");
 const { scheduleJob, cancelJob } = require("../services/reminderQueue");
+const { validateReason } = require("../services/cancellationReasons");
 const { parseReminderDateTime } = require("../utils/dateParser");
 const { publishDashboardNotification } = require("../services/dashboardNotificationService");
 const { getSupportSettings, isSupportTypeAvailable } = require("../services/supportSettings");
@@ -906,12 +907,12 @@ exports.updateBookingStatus = async (req, res) => {
 
     const booking = await Booking.findOne({ _id: id, restaurantId: req.admin.restaurantId });
     if (!booking) return res.status(404).json({ success: false, message: "Booking not found" });
-    const cancellationReason = String(remarks || "").trim();
-    if (status === "cancelled" && !cancellationReason) {
-      return res.status(400).json({ success: false, message: "Enter a cancellation reason to send to the customer." });
-    }
-    if (status === "cancelled" && cancellationReason.length > 500) {
-      return res.status(400).json({ success: false, message: "Cancellation reason must be 500 characters or fewer." });
+    // A cancellation needs a real reason: one from the hotel's list or text of at least 5 characters (step P5.4).
+    let cancellationReason = String(remarks || "").trim();
+    if (status === "cancelled") {
+      try { cancellationReason = validateReason(cancellationReason); } catch (error) {
+        return res.status(error.httpStatus || 400).json({ success: false, code: error.code, message: error.message });
+      }
     }
     if (status === "confirmed") {
       const result = await confirmAndNotify(req, booking);
@@ -921,6 +922,10 @@ exports.updateBookingStatus = async (req, res) => {
     const previousStatus = booking.status;
     booking.status = status;
     if (String(remarks || "").trim()) booking.csRemarks = String(remarks).trim().slice(0, 1000);
+    if (status === "cancelled" && previousStatus !== "cancelled") {
+      booking.cancellationReason = cancellationReason;
+      booking.cancelledBy = { type: "staff", id: String(req.admin._id), name: req.admin.name || req.admin.email || "" };
+    }
     if (status === "cancelled" && ["verifying", "proof_received", "unpaid", "payment_declined"].includes(booking.paymentStatus)) {
       booking.paymentStatus = "rejected";
       booking.paymentDeclineReason = cancellationReason.slice(0, 500);

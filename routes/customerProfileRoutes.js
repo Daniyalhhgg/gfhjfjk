@@ -8,6 +8,7 @@ const router = express.Router();
 
 router.get("/:phone/profile", auth, requirePermission("customers.view"), controller.getProfile);
 router.patch("/:phone/profile", auth, requirePermission("customers.edit"), controller.updateProfile);
+router.get("/:phone/timeline", auth, requirePermission("customers.view"), controller.timeline);
 router.get("/:phone/notes", auth, requirePermission("customers.view"), controller.listNotes);
 router.post("/:phone/notes", auth, requirePermission("customers.edit"), controller.addNote);
 router.delete("/:phone/notes/:noteId", auth, requirePermission("customers.edit"), controller.deleteNote);

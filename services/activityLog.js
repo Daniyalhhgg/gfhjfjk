@@ -85,7 +85,8 @@ const recordActivity = async ({ restaurantId, entityType, entityId, customerPhon
   }
 };
 
-const phoneOf = (config, copy) => (config.customerPhone && copy ? String(copy[config.customerPhone] || "") : "");
+// Numbers are stored as digits only, so "+92 300 1234567" and "923001234567" find the same history.
+const phoneOf = (config, copy) => (config.customerPhone && copy ? String(copy[config.customerPhone] || "").replace(/\D/g, "") : "");
 
 // What happened to a record, from its before and after copies. A status change is named separately so it is easy to find.
 const describeChange = (config, beforeCopy, afterCopy) => {

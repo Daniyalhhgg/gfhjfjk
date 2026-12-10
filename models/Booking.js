@@ -197,12 +197,25 @@ const bookingSchema = new mongoose.Schema(
     cancellationMessageStatus: { type: String, enum: ["not_sent", "sent", "failed"], default: "not_sent" },
     cancellationMessageError: { type: String, default: "", trim: true, maxlength: 500 },
     checkedInAt: { type: Date, default: null },
+    // Who cancelled, why, and when the status last changed (step P5.4).
+    cancelledBy: {
+      type: { type: String, enum: ["staff", "bot", "system", "customer", ""], default: "" },
+      id: { type: String, default: "", trim: true },
+      name: { type: String, default: "", trim: true },
+    },
+    cancellationReason: { type: String, default: "", trim: true, maxlength: 500 },
+    statusChangedAt: { type: Date, default: null },
     offerApplied: { type: String, default: "", trim: true },
   },
   {
     timestamps: true,
   }
 );
+
+// The time of the last status change, whoever changes it (step P5.4).
+bookingSchema.pre("save", function stampStatusChange() {
+  if (this.isNew || this.isModified("status")) this.statusChangedAt = new Date();
+});
 
 // =========================
 // PRE-SAVE: Normalize package name from n8n AI Agent

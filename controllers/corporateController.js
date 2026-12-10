@@ -11,6 +11,7 @@ const { scheduleJob } = require("../services/reminderQueue");
 const { publishDashboardNotification } = require("../services/dashboardNotificationService");
 const { getBookingPaymentPolicyForCategory, fallbackAdvancePercent, calculateAdvanceAmount, setPaymentDeadline, deadlinePolicySnapshot } = require("../services/bookingPaymentPolicy");
 const { sendEventBookingCancellation } = require("../services/eventBookingCancellation");
+const { validateReason } = require("../services/cancellationReasons");
 
 const { DEFAULT_RESTAURANT_ID: RESTAURANT_ID } = require("../config/tenant");
 const SETUPS = ["Theatre", "Classroom", "U-Shape", "Boardroom", "Banquet"];
@@ -422,8 +423,7 @@ exports.cancelBooking = async (req, res) => {
     const booking = await WeddingBooking.findOne({ _id: req.params.id, restaurantId: req.admin.restaurantId, bookingType: "corporate" });
     if (!booking) return res.status(404).json({ success: false, message: "Corporate booking not found." });
     const reason = String(req.body.reason || "").trim();
-    if (!reason) return res.status(400).json({ success: false, message: "A cancellation reason is required." });
-    if (reason.length > 500) return res.status(400).json({ success: false, message: "Cancellation reason must be 500 characters or fewer." });
+    try { validateReason(reason); } catch (error) { return res.status(error.httpStatus || 400).json({ success: false, code: error.code, message: error.message }); }
     if (["executed", "feedback"].includes(booking.stage)) return res.status(409).json({ success: false, message: "Completed corporate events cannot be cancelled." });
     if (booking.stage === "no_booking" && booking.cancellationMessageStatus !== "failed") {
       return res.status(409).json({ success: false, message: "This corporate booking is already cancelled." });

@@ -12,6 +12,7 @@ const PERMISSIONS = Object.freeze({
   'bot.view': ['admin', 'manager'],
   'bot.edit': ['admin', 'manager'],
   'activity.view': ['admin', 'manager'],
+  'reports.view': ['admin', 'manager'],
   'customers.view': ['admin', 'manager'],
   'customers.edit': ['admin', 'manager'],
 });

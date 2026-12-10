@@ -38,6 +38,8 @@ const aiTeamLabelsSchema = new mongoose.Schema({
 
 const settingSchema = new mongoose.Schema({
   restaurantId: { type: String, required: true, unique: true, trim: true },
+  // Reasons staff pick from when cancelling a booking. Empty means the starting list is used (step P5.4).
+  cancellationReasons: { type: [{ type: String, trim: true, maxlength: 500 }], default: [] },
   // Hotel identity. Empty values fall back to config/hotelDefaults.js (read through services/hotelConfig.js).
   hotel: {
     name: { type: String, default: "", trim: true, maxlength: 120 },

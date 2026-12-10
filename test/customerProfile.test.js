@@ -112,7 +112,7 @@ test("the bot can set preferences but not the customer's name", async () => {
 
 test("the routes need the right permissions", () => {
   const routes = profileRoutes.stack.filter((layer) => layer.route).map((layer) => `${Object.keys(layer.route.methods)[0]} ${layer.route.path}`);
-  assert.deepEqual(routes.sort(), ["delete /:phone/notes/:noteId", "get /:phone/notes", "get /:phone/profile", "patch /:phone/profile", "post /:phone/notes"]);
+  assert.deepEqual(routes.sort(), ["delete /:phone/notes/:noteId", "get /:phone/notes", "get /:phone/profile", "get /:phone/timeline", "patch /:phone/profile", "post /:phone/notes"]);
   assert.deepEqual(PERMISSIONS["customers.edit"], ["admin", "manager"]);
   const botPaths = botRoutes.stack.filter((layer) => layer.route).map((layer) => layer.route.path);
   assert.ok(botPaths.includes("/bot/customer/:phone") && botPaths.includes("/bot/customer/preferences"));

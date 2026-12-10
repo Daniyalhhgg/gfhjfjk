@@ -32,6 +32,7 @@ const { checkBookingPrice, handlePriceCheck } = require("../services/pricing");
 const { findServiceProblem, resolveCategory, timeSlotsFor } = require("../services/categoryService");
 const { paymentInstructionsFor, buildInstructions: buildPaymentInstructions, accountSnapshot } = require("../services/paymentAccountService");
 const { isRecentPaymentProofRequest, mediaUnreadableReply } = require("../services/whatsappMediaIntent");
+const { detectLanguageNow } = require("../services/languageService");
 
 const cleanEnvValue = (value) => String(value ?? "")
   .replace(/^\uFEFF/, "")
@@ -99,15 +100,7 @@ const formatPkDate = (value) => {
 };
 const moneyPk = (value) => `Rs ${Number(value || 0).toLocaleString("en-PK")}`;
 const digitsOnly = (value) => String(value || "").replace(/\D/g, "");
-const detectLanguage = (text, fallback = "en") => {
-  const source = String(text || "");
-  if ([...source].some((character) => {
-    const code = character.codePointAt(0);
-    return code >= 1536 && code <= 1791;
-  })) return "ur";
-  if (/\b(hai|hain|kya|kar|karo|chahiye|mujhe|aap|apko|aapki|aapka|mein|main|nahi|bhi|ka|ki|ke|ko|se|mera|meri|bata|bhej|karein|raha|rahi|theek|han|haan|ji|shukriya)\b/i.test(source)) return "roman";
-  return fallback || "en";
-};
+const detectLanguage = (text, fallback = "en") => detectLanguageNow(text, fallback);
 const bookingDetailLines = (booking) => [
   `Package: ${booking.package || "Not recorded"}`,
   booking.bookingCategory ? `Category: ${booking.bookingCategory}` : "",

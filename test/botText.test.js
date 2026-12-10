@@ -152,3 +152,11 @@ test("the starting templates render in each language", async () => {
     for (const lang of ["en", "roman", "ur"]) assert.equal((await templates.renderMessage(item.key, lang)).language, lang);
   }
 });
+
+test("code that must answer at once reads the language from the word lists and keeps the old language for short replies", () => {
+  assert.equal(language.detectLanguageNow("mujhe booking chahiye please", "en"), "roman");
+  assert.equal(language.detectLanguageNow("I would like to book a table for dinner", "roman"), "en");
+  assert.equal(language.detectLanguageNow("ok", "roman"), "roman");
+  assert.equal(language.detectLanguageNow("", "ur"), "ur");
+  assert.equal(language.detectLanguageNow("مجھے بکنگ چاہیے", "en"), "ur");
+});

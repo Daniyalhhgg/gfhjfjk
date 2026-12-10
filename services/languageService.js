@@ -2,7 +2,7 @@ const CustomerLanguage = require("../models/CustomerLanguage");
 const AppError = require("../errors/AppError");
 const { DEFAULT_RESTAURANT_ID } = require("../config/tenant");
 const { getHotel } = require("./hotelConfig");
-const { loadKeywordLists, wordsOf, matchedWords } = require("./keywordService");
+const { loadKeywordLists, peekKeywordLists, wordsOf, matchedWords } = require("./keywordService");
 
 // One place decides which language a customer is talking in (step P4.1). The answer is stored per phone number, so
 // a short reply ("ok", "7"), a date, an emoji, a photo or a voice note never flips the language.
@@ -82,4 +82,11 @@ const setLanguage = async ({ phone, language, restaurantId = DEFAULT_RESTAURANT_
   return { language: saved.language, source: "staff" };
 };
 
-module.exports = { LANGUAGES, detectFromText, resolveLanguage, setLanguage, normalizePhone };
+// For code that answers at once: the language of one text with the staff-edited word lists, or the fallback when the
+// text does not say (a short reply keeps the language the customer already used).
+const detectLanguageNow = (text, fallback = "en", restaurantId = DEFAULT_RESTAURANT_ID) => {
+  const { language } = detectFromText(text, peekKeywordLists(restaurantId));
+  return language || fallback || "en";
+};
+
+module.exports = { LANGUAGES, detectLanguageNow, detectFromText, resolveLanguage, setLanguage, normalizePhone };

@@ -15,6 +15,13 @@ const normalizeWords = (value) => [...new Set((Array.isArray(value) ? value : []
 const asLists = (rows) => Object.fromEntries(rows.map((row) => [row.key, row]));
 const defaults = () => asLists(DEFAULT_KEYWORD_LISTS.map((item) => ({ ...item, active: true })));
 
+// Lists for code that cannot wait for the database: the cached lists, or the starting lists. A refresh starts in the background.
+const peekKeywordLists = (restaurantId = DEFAULT_RESTAURANT_ID) => {
+  const hit = cache.get(restaurantId);
+  if (!hit || Date.now() - hit.loadedAt >= CACHE_MS) loadKeywordLists(restaurantId).catch(() => {});
+  return hit?.lists || defaults();
+};
+
 const clearKeywordCache = (restaurantId) => { if (restaurantId) cache.delete(restaurantId); else cache.clear(); };
 
 const loadKeywordLists = async (restaurantId = DEFAULT_RESTAURANT_ID) => {
@@ -54,4 +61,4 @@ const validateKeywordInput = (body = {}) => {
   return { words, purpose: String(body.purpose || "").trim().slice(0, 240), active: body.active !== false };
 };
 
-module.exports = { loadKeywordLists, clearKeywordCache, wordsOf, containsWord, matchedWords, normalizeWords, validateKeywordInput, LANGS };
+module.exports = { peekKeywordLists, loadKeywordLists, clearKeywordCache, wordsOf, containsWord, matchedWords, normalizeWords, validateKeywordInput, LANGS };

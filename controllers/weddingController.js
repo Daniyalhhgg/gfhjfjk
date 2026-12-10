@@ -15,6 +15,7 @@ const WEDDING_CATEGORY = "Wedding Package";
 const { resolvePaymentAccount } = require("../services/paymentAccountService");
 const { getBookingPaymentPolicyForCategory, fallbackAdvancePercent, calculateAdvanceAmount, setPaymentDeadline, deadlinePolicySnapshot } = require("../services/bookingPaymentPolicy");
 const { sendEventBookingCancellation } = require("../services/eventBookingCancellation");
+const { detectLanguageNow } = require("../services/languageService");
 
 const { DEFAULT_RESTAURANT_ID: RESTAURANT_ID } = require("../config/tenant");
 const QUESTIONS = [
@@ -44,15 +45,7 @@ const dayDate = (value) => {
   return Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value ? null : date;
 };
 const dateKey = (value) => new Date(value).toISOString().slice(0, 10);
-const customerLanguage = (message, fallback = "en") => {
-  const text = String(message || "");
-  if ([...text].some((character) => {
-    const code = character.codePointAt(0);
-    return code >= 1536 && code <= 1791;
-  })) return "ur";
-  if (/\b(hai|hain|kya|kar|karo|chahiye|mujhe|aap|apko|aapki|aapka|mein|main|nahi|bhi|ka|ki|ke|ko|se|mera|meri|bata|bhej|karein|raha|rahi|haan|han|ji|theek)\b/i.test(text)) return "roman";
-  return fallback;
-};
+const customerLanguage = (message, fallback = "en") => detectLanguageNow(message, fallback);
 const localizedQuestion = (index, language) => {
   const prompts = {
     en: [

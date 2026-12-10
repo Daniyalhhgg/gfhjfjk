@@ -1,6 +1,6 @@
 # Build status and release checklist
 
-Written by Claude on 2026-12-10. Claude never deploys, never runs scripts against production and never changes the production n8n. Everything below was tested in a scratch copy only (backend 348 tests, frontend 40 tests, hardcoded-value guards, build). Nothing has been run against the real database, a live page or n8n.
+Written by Claude on 2026-12-10. Claude never deploys, never runs scripts against production and never changes the production n8n. Everything below was tested in a scratch copy only (backend 356 tests, frontend 47 tests, hardcoded-value guards, build). Nothing has been run against the real database, a live page or n8n.
 
 ## What is built (in code, not live)
 
@@ -22,10 +22,16 @@ Written by Claude on 2026-12-10. Claude never deploys, never runs scripts agains
 | P5.3 Customer timeline | One list per customer, newest first: messages, bookings, payments, notes, handoffs, reminders, visits, changes, errors. Filter by type, "Show older" for more. `GET /api/customers/:phone/timeline`. Screen: Customers, "Profile" button | `services/customerTimeline.js`, `src/pages/CustomerProfilePage.jsx` |
 | P5.4 Booking history and cancel reason | Booking detail shows who changed what and when. Cancelling needs a reason from a list (editable at `GET/PUT /api/settings/cancellation-reasons`) or own text (at least 5 characters, 3 letters). Saved with who cancelled and when; the payment-deadline auto-cancel records "system" | `services/cancellationReasons.js`, `src/components/BookingHistory.jsx`, `src/components/CancellationReasonPicker.jsx` |
 | P5.5 Reports | Bookings by source, quotes without booking, payments verified by staff, handoff reasons, bot error rate. Period picker, definition text, CSV export (`GET /api/reports`, `/api/reports/:key?format=csv`). Screen: Overview, Reports | `services/reports.js`, `src/pages/Reports.jsx` |
+| P6.1 Metric catalogue and endpoint | `GET /api/dashboard/metrics?period&from&to&dateBasis&services&status&source&compare`. Standard, wedding and corporate bookings are counted together, grouped in MongoDB by hotel-timezone day, status, service and source. Every number has a code and a written definition (`metrics/catalog.js`). Stage-to-status rule for events is one table, same as the Bookings page | `metrics/catalog.js`, `services/dashboardMetrics.js` |
+| P6.2 Dashboard on the endpoint | The two old card grids ("all-time" and "performance") are replaced by one panel that asks the server once. Cards show the active period in their title line and an (i) button with the definition | `src/components/dashboard/MetricsPanel.jsx`, `MetricCard.jsx` |
+| P6.3 Filter bar | Period (today, 7 days, 30 days, this month, all time, custom), "booked on / event on", services (from the CRM, incl. wedding and corporate), all 7 statuses, source (bot, staff, phone). Saved in the address bar | `src/components/dashboard/MetricsFilterBar.jsx`, `src/utils/metricFilters.js` |
+| P6.4 Comparisons | Compared with the equal period just before. When the earlier value is below the minimum (default 5, `Setting.dashboard.minComparisonBase`) the card shows the plain change ("+3, previous 0"); rates show points | `services/dashboardMetrics.js` (`compare`) |
+| P6.5 Same numbers everywhere | Customers page "Total bookings" and the sidebar badge read the all-time total from the same endpoint. Bookings page gets the missing "Checked in" and "No-show" tabs | `src/hooks/useBookingTotals.js`, `src/pages/Bookings.jsx` |
 
 ## Not built yet
 
 - Nothing yet stops a broadcast to a customer marked do-not-contact; that check is added in the broadcast phase (P7).
+- Phase 6: the charts, inquiry, slot and menu-lead tabs of the Dashboard still compute in the browser from their own date filter; only the number cards use the server (the big Dashboard.jsx split is not done). The event stage-to-status rule exists twice (server `metrics/catalog.js`, Bookings page) because the repos are separate; a test keeps the server rule and its MongoDB form equal. Event-day basis uses the hotel timezone for the stored date, which is right for hotels east of UTC. There is no screen yet to change the comparison minimum.
 - Timeline has no inquiries, quotes or broadcasts yet. The quotes-without-booking report covers only the last 3 days (drafts expire). The P5.5 check "totals match the dashboard" waits for P6.1. P4.7 customer brief, P4.10 agent personas, P4.12 and P4.13.
 - P4.9: the workflow does not yet call `/api/bot/check-reply` to regenerate a wrong-language reply once (the check and the error code `REPLY_LANGUAGE_MISMATCH` exist). The slot, menu-picture and child checks stay inside the safety node.
 - P4.8: a real message outbox (Bull/Redis queue that keeps unsent messages across restarts) is not built; the workflow retries are the interim. Some HTTP nodes (voice note download, booking saves) still stop the flow on error on purpose, so the customer is not told something false.

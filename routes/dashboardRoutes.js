@@ -8,6 +8,7 @@ const {
   getBookingTrends,
   getRecentActivity,
 } = require('../controllers/dashboardController');
+const { metrics } = require('../controllers/dashboardMetricsController');
 
 const auth = require('../middleware/auth');
 
@@ -16,6 +17,9 @@ const auth = require('../middleware/auth');
 // 📊 DASHBOARD OVERVIEW
 // ==============================
 router.get('/overview', auth, getDashboardOverview);
+
+// One set of numbers for the Dashboard, Customers and sidebar (step P6.1)
+router.get('/metrics', auth, metrics);
 
 
 // ==============================

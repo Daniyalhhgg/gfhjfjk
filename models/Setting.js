@@ -40,6 +40,8 @@ const settingSchema = new mongoose.Schema({
   restaurantId: { type: String, required: true, unique: true, trim: true },
   // Reasons staff pick from when cancelling a booking. Empty means the starting list is used (step P5.4).
   cancellationReasons: { type: [{ type: String, trim: true, maxlength: 500 }], default: [] },
+  // Dashboard comparisons show the plain change instead of a percentage when the earlier value is below this number (step P6.4).
+  dashboard: { minComparisonBase: { type: Number, min: 1, max: 1000, default: null } },
   // Hotel identity. Empty values fall back to config/hotelDefaults.js (read through services/hotelConfig.js).
   hotel: {
     name: { type: String, default: "", trim: true, maxlength: 120 },

@@ -1,6 +1,6 @@
 # Build status and release checklist
 
-Written by Claude on 2026-12-10. Claude never deploys, never runs scripts against production and never changes the production n8n. Everything below was tested in a scratch copy only (backend 356 tests, frontend 47 tests, hardcoded-value guards, build). Nothing has been run against the real database, a live page or n8n.
+Written by Claude on 2026-12-10. Claude never deploys, never runs scripts against production and never changes the production n8n. Everything below was tested in a scratch copy only (backend 379 tests, frontend 57 tests, hardcoded-value guards, build). Nothing has been run against the real database, a live page or n8n.
 
 ## What is built (in code, not live)
 
@@ -27,6 +27,20 @@ Written by Claude on 2026-12-10. Claude never deploys, never runs scripts agains
 | P6.3 Filter bar | Period (today, 7 days, 30 days, this month, all time, custom), "booked on / event on", services (from the CRM, incl. wedding and corporate), all 7 statuses, source (bot, staff, phone). Saved in the address bar | `src/components/dashboard/MetricsFilterBar.jsx`, `src/utils/metricFilters.js` |
 | P6.4 Comparisons | Compared with the equal period just before. When the earlier value is below the minimum (default 5, `Setting.dashboard.minComparisonBase`) the card shows the plain change ("+3, previous 0"); rates show points | `services/dashboardMetrics.js` (`compare`) |
 | P6.5 Same numbers everywhere | Customers page "Total bookings" and the sidebar badge read the all-time total from the same endpoint. Bookings page gets the missing "Checked in" and "No-show" tabs | `src/hooks/useBookingTotals.js`, `src/pages/Bookings.jsx` |
+| P7.1 WhatsApp errors in plain words | Every Meta error code becomes one of our codes with a message and an action (outside 24 hours, undeliverable number, rate limit, expired token, template fields, template missing, bad media). Only the rate limit is retried | `services/whatsappErrors.js`, `errors/catalog.js` |
+| P7.2 Server-side campaigns | "Send now" and schedules both create a campaign on the server and answer at once. A worker sends in batches, one customer at a time, and a failing customer never stops the rest. Stopping a campaign stops sending. Customers marked do-not-contact or who withdrew marketing consent are skipped and counted | `models/BroadcastCampaign.js`, `BroadcastRecipient.js`, `services/broadcastCampaignService.js`, `broadcastWorker.js` |
+| P7.3 Result box | Live progress bar, counts per customer and per part (picture, video, voice, file, text), pre-flight warnings, failures grouped by reason with customer names and last four digits, what to do, "Resend failed" and "Export failed list" | `src/components/BroadcastResult.jsx`, `src/utils/broadcastCampaign.js` |
+| P7.4 History | Past broadcasts list (manual, scheduled, resend). Failed broadcast messages show in the customer timeline and raise one dashboard notification per campaign | `src/components/BroadcastHistory.jsx`, `services/customerTimeline.js` |
+| P7.5 Clean-up | Audience rules moved out of the controller into one service. Venue groups come from a seed file, not code. The browser no longer builds its own audience on the Dashboard; it asks the server only | `services/broadcastAudience.js`, `seeds/data/broadcast-venue-groups.json`, `Dashboard.jsx` |
+| P7.6 Template library | Templates are read from Meta, kept in the CRM, given purposes (broadcast, reminder, follow-up, payment) and one default per purpose. Broadcast and reminders pick from the library; the old `.env` names are used only while the library has no approved template | `models/WhatsAppTemplate.js`, `services/whatsappTemplates.js`, `/api/whatsapp-templates` |
+| P7.7 Parts are independent | Inside 24 hours the picture/video/voice/file go as free messages and the text as its own message. Outside: media template that carries the text, else the text template. A failed picture or broken video never stops the text | `services/broadcastDelivery.js` |
+
+## Phase 7 limits (read before relying on it)
+- No Bull/Redis. The worker claims campaigns from MongoDB (same pattern as the schedule worker), polling every 3 seconds.
+- There is no WhatsApp templates screen yet. The list, sync and default choice work through `/api/whatsapp-templates`. Sync needs `WHATSAPP_BUSINESS_ACCOUNT_ID` in `.env`.
+- Follow-up and payment messages still use their old way; only broadcast and reminders read the library. P7.8 waits for P8.8 and P9.2.
+- Dead code left for P9.5: `components/Broadcast.jsx`, `utils/whatsappDelivery.js`. Some zero-byte placeholder files exist in the repo (`services/broadcastQueue.js`, `services/whatsappBroadcastSender.js`, `models/BroadcastRun.js`, `controllers/broadcastConsentController.js`, `test/whatsappBroadcastSender.test.js`); delete them when convenient.
+- Workflow impact of Phase 7: none. The n8n workflow never calls campaign, broadcast or template-sync endpoints.
 
 ## Not built yet
 

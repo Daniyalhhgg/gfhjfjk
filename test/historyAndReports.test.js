@@ -16,6 +16,7 @@ const Chat = require("../models/Chat");
 const AgentRequest = require("../models/AgentRequest");
 const Reminder = require("../models/Reminder");
 const ErrorEvent = require("../models/ErrorEvent");
+const BroadcastRecipient = require("../models/BroadcastRecipient");
 const ActivityEvent = require("../models/ActivityEvent");
 const WeddingBooking = require("../models/WeddingBooking");
 const CustomerNote = require("../models/CustomerNote");
@@ -87,6 +88,7 @@ const stubTimelineData = () => {
   AgentRequest.find = finder([{ _id: "h1", reason: "human_requested", keyword: "agent", lastMessage: "I want a person", createdAt: at(20), resolvedAt: at(25) }]);
   Reminder.find = finder([{ _id: "r1", reason: "payment_pending", reminderDate: "2026-12-12", reminderTime: "10:00 AM", status: "pending", createdAt: at(15) }]);
   CustomerNote.find = finder([{ text: "Prefers a quiet table", visibility: "bot", author: { name: "Sara" }, at: at(40) }]);
+  BroadcastRecipient.find = finder([]);
   ErrorEvent.find = finder([{ code: "WA_SEND_FAILED", refId: "abc", detail: "timeout", createdAt: at(50) }]);
   ActivityEvent.find = finder([
     { entity: { type: "booking", id: "b1" }, action: "status_changed", changedFields: ["status"], before: { status: "pending" }, after: { status: "confirmed" }, actor: { type: "staff", name: "Sara" }, at: at(35) },

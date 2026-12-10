@@ -1,3 +1,4 @@
+const { pickTemplate } = require("../services/whatsappTemplates");
 const mongoose = require("mongoose");
 const logger = require("../utils/logger");
 const { getTimezone } = require("../services/hotelConfig");
@@ -22,13 +23,13 @@ function delayFromReminder(reminder) {
   const receivedAt = new Date(reminder.customerWindowExpiresAt).getTime() - 24 * 60 * 60 * 1000;
   return Math.round((new Date(reminder.reminderAt).getTime() - receivedAt) / 60000);
 }
-function assertDeliveryConfigured({ reminderAt, customerWindowExpiresAt }) {
+async function assertDeliveryConfigured({ reminderAt, customerWindowExpiresAt, restaurantId }) {
   const missing = [];
   if (!process.env.MISTRAL_API_KEY) missing.push("MISTRAL_API_KEY");
   if (!process.env.WHATSAPP_PHONE_NUMBER_ID) missing.push("WHATSAPP_PHONE_NUMBER_ID");
   if (!(process.env.WHATSAPP_ACCESS_TOKEN || process.env.WHATSAPP_TOKEN)) missing.push("WHATSAPP_ACCESS_TOKEN");
   const requiresTemplate = !customerWindowExpiresAt || reminderAt >= customerWindowExpiresAt;
-  if (requiresTemplate && !process.env.WHATSAPP_REMINDER_TEMPLATE_NAME) missing.push("WHATSAPP_REMINDER_TEMPLATE_NAME (required when the reminder is outside the 24-hour WhatsApp window)");
+  if (requiresTemplate && !(await pickTemplate({ restaurantId, purpose: "reminder", headerType: "none" }))) missing.push("an approved reminder template (WhatsApp templates page, or WHATSAPP_REMINDER_TEMPLATE_NAME) — required when the reminder is outside the 24-hour WhatsApp window");
   if (missing.length) throw Object.assign(new Error(`Scheduled WhatsApp reminders are not configured: ${missing.join(", ")}.`), { status: 503 });
 }
 
@@ -113,7 +114,7 @@ async function createScheduledReminder({ data, restaurantId, source, sourceMessa
     if (latestInbound?.createdAt) customerWindowExpiresAt = new Date(new Date(latestInbound.createdAt).getTime() + 24 * 60 * 60 * 1000);
   }
   try {
-    assertDeliveryConfigured({ reminderAt, customerWindowExpiresAt });
+    await assertDeliveryConfigured({ reminderAt, customerWindowExpiresAt, restaurantId });
   } catch (error) {
     throw Object.assign(error, { status: 503 });
   }

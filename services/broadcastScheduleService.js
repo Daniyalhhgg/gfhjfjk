@@ -1,7 +1,7 @@
 const BroadcastSchedule = require("../models/BroadcastSchedule");
 const logger = require("../utils/logger");
 const { computeNextBroadcastRun } = require("../utils/serverBroadcastSchedule");
-const { broadcastMessage } = require("../controllers/broadcastController");
+const { createCampaign } = require("./broadcastCampaignService");
 
 const POLL_INTERVAL_MS = 5000;
 const CLAIM_LEASE_MS = 2 * 60 * 60 * 1000;
@@ -32,29 +32,14 @@ async function processOneDueSchedule() {
   if (!job) return false;
 
   try {
-    let responseStatus = 200;
-    let responseBody;
-    const response = {
-      status(status) { responseStatus = status; return this; },
-      json(body) { responseBody = body; return body; },
-    };
-    await broadcastMessage({
-      admin: { restaurantId: job.restaurantId },
-      body: {
-      category: job.category,
-      item: job.item,
-      message: job.message,
-      imageUrl: job.imageUrl,
-      videoUrl: job.videoUrl,
-      audioUrl: job.audioUrl,
-      consentConfirmed: true,
-      },
-      app: { get: () => require("../realtime/socket").getIO() },
-    }, response);
-    if (responseStatus >= 400 || !responseBody?.success) {
-      throw new Error(responseBody?.message || `Broadcast failed with status ${responseStatus}.`);
-    }
-    const results = responseBody.results || { sent: 0, failed: 0 };
+    // The scheduler only starts the campaign; the campaign worker sends it and writes the result back to this job.
+    const campaign = await createCampaign({
+      restaurantId: job.restaurantId, adminId: job.createdBy, source: "schedule", scheduleId: job._id,
+      body: { category: job.category, item: job.item, message: job.message, imageUrl: job.imageUrl, videoUrl: job.videoUrl, audioUrl: job.audioUrl },
+      io: require("../realtime/socket").getIO(),
+    });
+    // With a campaign, the campaign worker writes lastResult when it finishes (writing it here too could overwrite it).
+    const noCustomers = campaign ? {} : { lastResult: "No matching customers" };
     const lastRunAt = new Date();
     const nextRunAt = job.repeat === "once" ? null : computeNextBroadcastRun(scheduleDetails(job), lastRunAt);
     await BroadcastSchedule.updateOne({ _id: job._id, status: "running" }, {
@@ -62,7 +47,7 @@ async function processOneDueSchedule() {
         status: nextRunAt ? "scheduled" : "completed",
         nextRunAt: nextRunAt || job.nextRunAt,
         lastRunAt,
-        lastResult: `${results.sent} sent · ${results.failed} failed${results.partial ? ` · ${results.partial} partial` : ""}`,
+        ...noCustomers,
         lastError: "",
         retryCount: 0,
         lockExpiresAt: null,

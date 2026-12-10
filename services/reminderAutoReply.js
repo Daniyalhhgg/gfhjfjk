@@ -1,5 +1,6 @@
 const axios = require("axios");
 const waClient = require("./whatsappClient");
+const { pickTemplate, bodyParameters } = require("./whatsappTemplates");
 
 const REASON_CONTEXT = {
   payment_pending: "The customer said they will make or confirm payment later.",
@@ -60,23 +61,20 @@ async function sendWhatsAppMessage(toPhone, message) {
   return response.data;
 }
 
-async function sendWhatsAppTemplate(toPhone, message) {
+// Outside the 24-hour window a reminder goes out as a Meta-approved template chosen from the template library by purpose
+// (step P7.6). The old .env template name is used only until the library has an approved reminder template.
+async function sendWhatsAppTemplate(toPhone, message, { restaurantId, language = "en" } = {}) {
   const { token, phoneNumberId, phone } = whatsappCredentials(toPhone);
-  const templateName = process.env.WHATSAPP_REMINDER_TEMPLATE_NAME;
-  if (!templateName) throw new Error("WHATSAPP_REMINDER_TEMPLATE_NAME must be set to an approved WhatsApp reminder template.");
+  const template = await pickTemplate({ restaurantId: restaurantId || require("../config/tenant").DEFAULT_RESTAURANT_ID, purpose: "reminder", headerType: "none", language: language === "ur" ? "ur" : "en" });
+  if (!template) throw Object.assign(new Error("No approved WhatsApp reminder template is available."), { code: "WA_TEMPLATE_MISSING" });
   const response = await waClient.sendMessage({
       messaging_product: "whatsapp",
       to: phone,
       type: "template",
       template: {
-        name: templateName,
-        language: { code: process.env.WHATSAPP_REMINDER_TEMPLATE_LANGUAGE || "en" },
-        components: [{
-          type: "body",
-          parameters: [
-            { type: "text", text: String(message).slice(0, 1024) },
-          ],
-        }],
+        name: template.name,
+        language: { code: template.language },
+        components: [{ type: "body", parameters: bodyParameters(template, { message }) }],
       },
     }, { phoneNumberId, accessToken: token, timeout: 15000 });
 
@@ -88,7 +86,7 @@ async function fireReminderAutoReply(reminder) {
   const stillInServiceWindow = reminder.customerWindowExpiresAt && new Date() < new Date(reminder.customerWindowExpiresAt);
   const delivery = stillInServiceWindow
     ? await sendWhatsAppMessage(reminder.fromNumber, message)
-    : await sendWhatsAppTemplate(reminder.fromNumber, message);
+    : await sendWhatsAppTemplate(reminder.fromNumber, message, { restaurantId: reminder.restaurantId });
   return { success: true, message, messageId: delivery?.messages?.[0]?.id || "" };
 }
 

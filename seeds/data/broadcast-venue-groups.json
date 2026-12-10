@@ -1,0 +1,5 @@
+[
+  { "name": "Wedding Halls", "venueType": "wedding_hall", "aliases": ["wedding hall", "wedding venue", "shaadi hall", "wedding", "shaadi"] },
+  { "name": "Corporate Halls", "venueType": "wedding_hall", "aliases": ["corporate hall", "event hall", "corporate"] },
+  { "name": "Board Rooms", "venueType": "boardroom", "aliases": ["board room", "boardroom", "meeting room", "corporate"] }
+]

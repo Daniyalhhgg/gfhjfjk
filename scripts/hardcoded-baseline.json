@@ -14,9 +14,6 @@
     "roman-urdu": 11,
     "service-name": 3
   },
-  "controllers/broadcastController.js": {
-    "service-name": 6
-  },
   "controllers/menuController.js": {
     "service-name": 9
   },

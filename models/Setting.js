@@ -42,6 +42,14 @@ const settingSchema = new mongoose.Schema({
   cancellationReasons: { type: [{ type: String, trim: true, maxlength: 500 }], default: [] },
   // Dashboard comparisons show the plain change instead of a percentage when the earlier value is below this number (step P6.4).
   dashboard: { minComparisonBase: { type: Number, min: 1, max: 1000, default: null } },
+  // Broadcast limits staff may change; empty means config/broadcastDefaults.js (steps P7.2 and P7.7).
+  broadcast: {
+    sendDelayMs: { type: Number, min: 0, max: 60000, default: null },
+    batchSize: { type: Number, min: 1, max: 500, default: null },
+    windowHours: { type: Number, min: 1, max: 168, default: null },
+    textMaxLength: { type: Number, min: 1, max: 4096, default: null },
+    mediaMaxMb: { image: { type: Number, default: null }, video: { type: Number, default: null }, audio: { type: Number, default: null }, document: { type: Number, default: null } },
+  },
   // Hotel identity. Empty values fall back to config/hotelDefaults.js (read through services/hotelConfig.js).
   hotel: {
     name: { type: String, default: "", trim: true, maxlength: 120 },

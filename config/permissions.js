@@ -15,6 +15,8 @@ const PERMISSIONS = Object.freeze({
   'reports.view': ['admin', 'manager'],
   'customers.view': ['admin', 'manager'],
   'customers.edit': ['admin', 'manager'],
+  'broadcast.send': ['admin', 'manager'],
+  'broadcast.view': ['admin', 'manager'],
 });
 
 const can = (role, permission) => {

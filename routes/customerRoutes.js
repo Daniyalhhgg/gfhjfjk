@@ -17,6 +17,9 @@ const {
   deleteBroadcastSchedule,
 } = require('../controllers/broadcastScheduleController');
 
+const campaigns = require('../controllers/broadcastCampaignController');
+const requirePermission = require('../middleware/requirePermission');
+
 const auth = require('../middleware/auth');
 
 logger.debug('🔍 Customer Controller Functions:');
@@ -36,6 +39,11 @@ if (typeof getCustomerDetails === 'function') {
 // Broadcast route
 if (typeof broadcastMessage === 'function') {
   router.get('/broadcast/audiences', auth, getBroadcastAudiences);
+  router.get('/broadcast/campaigns', auth, requirePermission('broadcast.view'), campaigns.list);
+  router.get('/broadcast/campaigns/:id', auth, requirePermission('broadcast.view'), campaigns.get);
+  router.get('/broadcast/campaigns/:id/failed.csv', auth, requirePermission('broadcast.view'), campaigns.exportFailed);
+  router.post('/broadcast/campaigns/:id/resend', auth, requirePermission('broadcast.send'), campaigns.resend);
+  router.post('/broadcast/campaigns/:id/cancel', auth, requirePermission('broadcast.send'), campaigns.cancel);
   router.post('/broadcast', auth, broadcastMessage);
   router.get('/broadcast/jobs', auth, listBroadcastSchedules);
   router.post('/broadcast/jobs', auth, createBroadcastSchedule);

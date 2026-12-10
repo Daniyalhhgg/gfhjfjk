@@ -6,6 +6,7 @@ const Reminder = require("../models/Reminder");
 const ErrorEvent = require("../models/ErrorEvent");
 const CustomerNote = require("../models/CustomerNote");
 const ActivityEvent = require("../models/ActivityEvent");
+const BroadcastRecipient = require("../models/BroadcastRecipient");
 const AppError = require("../errors/AppError");
 const { normalizePhone } = require("./languageService");
 
@@ -57,6 +58,13 @@ const fromNote = (row) => [entry("note", "note_added", row.at, row.text, null, {
 
 const fromError = (row) => [entry("error", "error_logged", row.createdAt, `${row.code}${row.detail ? `: ${row.detail}` : ""}`, null, { code: row.code, refId: row.refId })];
 
+// A campaign message that did not reach the customer (step P7.4).
+const fromBroadcast = (row) => {
+  const bad = (row.parts || []).filter((part) => ["failed", "skipped"].includes(part.status));
+  const summary = bad.map((part) => `${part.type}: ${part.errorCode || part.status}`).join(", ") || row.skipReason;
+  return [entry("error", "broadcast_failed", row.processedAt || row.updatedAt, summary, null, { campaignId: String(row.campaignId), codes: bad.map((part) => part.errorCode).filter(Boolean) })];
+};
+
 // A change to a booking's payment shows under "payment"; every other recorded change shows under "change".
 const fromActivity = (row) => {
   if (["customer_note"].includes(row.entity.type)) return [];
@@ -79,6 +87,7 @@ const SOURCES = [
   { types: ["note"], load: (hotel, pattern, before, limit) => CustomerNote.find({ restaurantId: hotel, phone: pattern, ...bounded("at", before) }).sort({ at: -1 }).limit(limit).lean(), map: fromNote },
   { types: ["error"], load: (hotel, pattern, before, limit) => ErrorEvent.find({ restaurantId: hotel, customerPhone: pattern, ...bounded("createdAt", before) }).sort({ createdAt: -1 }).limit(limit).lean(), map: fromError },
   { types: ["payment", "change"], load: (hotel, pattern, before, limit) => ActivityEvent.find({ restaurantId: hotel, customerPhone: pattern, ...bounded("at", before) }).sort({ at: -1 }).limit(limit).lean(), map: fromActivity },
+  { types: ["error"], load: (hotel, pattern, before, limit) => BroadcastRecipient.find({ restaurantId: hotel, phone: pattern, status: { $in: ["failed", "partial"] }, ...bounded("processedAt", before) }).sort({ processedAt: -1 }).limit(limit).lean(), map: fromBroadcast },
 ];
 
 const parseTypes = (value) => {
@@ -107,4 +116,4 @@ const getTimeline = async (restaurantId, phoneValue, { types, before, limit } = 
   return { data: lines, nextBefore: lines.length === cap ? lines[lines.length - 1].at : null };
 };
 
-module.exports = { getTimeline, phonePattern, TYPES, fromChat, fromBooking, fromEventBooking, fromHandoff, fromReminder, fromNote, fromError, fromActivity };
+module.exports = { getTimeline, phonePattern, TYPES, fromChat, fromBooking, fromEventBooking, fromHandoff, fromReminder, fromNote, fromError, fromActivity, fromBroadcast };

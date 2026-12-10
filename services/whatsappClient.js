@@ -111,6 +111,17 @@ const uploadMedia = async (form, options = {}) => {
   }), options);
 };
 
+// Lists the message templates of the WhatsApp Business Account (one page; follow `paging.next` for more).
+const getTemplates = async (wabaId, options = {}) => {
+  const accessToken = clean(options.accessToken) || getAccessToken();
+  if (!accessToken || !clean(wabaId)) throw new Error('WhatsApp Cloud API credentials are not configured.');
+  return withRetry(() => axios.get(graphUrl(`${clean(wabaId)}/message_templates`), {
+    headers: { Authorization: `Bearer ${accessToken}` },
+    params: { limit: 100, fields: 'name,id,status,category,language,components', ...(options.after ? { after: options.after } : {}) },
+    timeout: options.timeout || DEFAULT_TIMEOUT_MS,
+  }), options);
+};
+
 // Reads the reason Meta gave for a failed call.
 const describeError = (error) => {
   const meta = error && error.response && error.response.data && error.response.data.error;
@@ -136,6 +147,7 @@ module.exports = {
   markRead,
   getMedia,
   uploadMedia,
+  getTemplates,
   describeError,
   withRetry,
 };

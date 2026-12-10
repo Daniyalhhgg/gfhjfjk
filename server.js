@@ -92,6 +92,7 @@ mongoose.connect(process.env.MONGODB_URI)
     }
     try {
       require('./services/broadcastScheduleService').startBroadcastScheduleWorker();
+      require('./services/broadcastWorker').startBroadcastWorker();
     } catch (err) {
       logger.error('❌ Broadcast scheduler startup failed:', err.message);
     }
@@ -159,6 +160,7 @@ app.use('/api/agent-requests', require('./routes/agentRequestRoutes'));
 app.use('/api/errors', require('./routes/errorLogRoutes'));
 app.use('/api/activity', require('./routes/activityRoutes'));
 app.use('/api/reports', require('./routes/reportRoutes'));
+app.use('/api/whatsapp-templates', require('./routes/whatsappTemplateRoutes'));
 app.use('/api/payment-accounts', require('./routes/paymentAccountRoutes'));
 app.use('/api/categories', require('./routes/categoryRoutes'));
 app.use('/api', require('./routes/botTextRoutes'));

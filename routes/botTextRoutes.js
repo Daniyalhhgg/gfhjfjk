@@ -20,6 +20,7 @@ router.post("/message-templates/render", botAuth, controller.render);
 
 // Booking draft and child policy engine (step P4.11).
 router.post("/bot/draft/update", botAuth, draftController.update);
+router.post("/bot/check-reply", botAuth, draftController.checkReply);
 router.post("/child-policy/simulate", auth, requirePermission("services.view"), draftController.simulate);
 
 module.exports = router;

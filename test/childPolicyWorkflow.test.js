@@ -8,6 +8,7 @@ const workflow = JSON.parse(fs.readFileSync(
   "utf8",
 ));
 const safetyCode = workflow.nodes.find((node) => node.name === "Check AI reply (safety)").parameters.jsCode;
+const { withCommonNodes } = require("./helpers/workflowFixtures");
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 const runSafety = new AsyncFunction("$input", "$", safetyCode);
 const policyMenu = {
@@ -18,13 +19,14 @@ const policyMenu = {
   childPolicy: { enabled: true, ageLimit: 5, maxFreeChildren: null, requiresGuardian: false },
 };
 
-async function checkReply({ output, userMessage, recentChat = [], bookings = [], menu = policyMenu }) {
+async function checkReply({ output, userMessage, recentChat = [], bookings = [], menu = policyMenu, language }) {
   const nodes = {
     "Load customer bookings and payments": { data: { bookings, recentChat } },
     "Build menu knowledge for AI": { menuContext: JSON.stringify([menu]) },
     "Final customer message": { userMessage },
+    ...(language ? { "Resolve customer language": { data: { language } } } : {}),
   };
-  const getNode = (name) => ({ first: () => ({ json: nodes[name] || {} }) });
+  const getNode = (name) => ({ first: () => ({ json: withCommonNodes(nodes)[name] || {} }) });
   const result = await runSafety({ first: () => ({ json: { output } }) }, getNode);
   return result[0].json;
 }
@@ -34,6 +36,7 @@ test("enabled child policy replaces a price quote with the missing child-count q
     output: "Hi-Tea Buffet, 14 persons. Total Rs 33,586. Confirm karun?",
     userMessage: "Tomorrow mid slot 14 person my name Daniyal",
     recentChat: [{ customerMessage: "Meny booking karwnai ha hi tes ki", botReply: "Zaroor, kis date par?" }],
+    language: "roman",
   });
 
   assert.equal(result.childPolicyGuarded, true);
@@ -87,6 +90,7 @@ test("zero-child answers are not treated as declining the booking", async () => 
       output: "Theek hai, 5 saal se chhotay koi bachay nahi hain. Kya main Hi-Tea Buffet ki booking aage barhaun?",
       userMessage,
       recentChat,
+      language: "roman",
     });
 
     assert.equal(result.childPolicyQuoteGenerated, true, userMessage);
@@ -324,8 +328,9 @@ test("the safety node never exposes internal media-handling text to customers", 
     },
     "Build menu knowledge for AI": { menuContext: JSON.stringify([policyMenu]) },
     "Final customer message": { userMessage: "Ye lo screen shot" },
+    "Resolve customer language": { data: { language: "roman" } },
   };
-  const getNode = (name) => ({ first: () => ({ json: nodes[name] || {} }) });
+  const getNode = (name) => ({ first: () => ({ json: withCommonNodes(nodes)[name] || {} }) });
   const result = await runSafety({
     first: () => ({ json: { output: "(The system handles media uploads automatically. I should not respond to this message.)" } }),
   }, getNode);
@@ -334,12 +339,12 @@ test("the safety node never exposes internal media-handling text to customers", 
   assert.match(result[0].json.output, /screenshot mil gaya hai/i);
 });
 
-test("the workflow tells the AI to reason from age and context before using the safety fallback", () => {
+test("the workflow leaves child questions and prices to the CRM booking_price tool", () => {
   const prompt = workflow.nodes.find((node) => node.name === "AI Agent (the brain)").parameters.options.systemMessage;
   const defaultPrompt = JSON.parse(fs.readFileSync(path.join(__dirname, "../config/defaultAgentPrompt.json"), "utf8")).prompt;
 
-  assert.match(prompt, /by meaning and conversation context, not only exact keyword matches/i);
-  assert.match(prompt, /the youngest is already five/i);
-  assert.match(prompt, /genuinely ambiguous, ask one short clarification/i);
+  assert.match(prompt, /use the booking_price tool/i);
+  assert.match(prompt, /never count children or work out those totals yourself/i);
+  assert.match(prompt, /A direct no to a question about children means zero children/i);
   assert.match(defaultPrompt, /never ask an unpriced generic.*continue/i);
 });

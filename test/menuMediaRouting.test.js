@@ -8,7 +8,6 @@ const workflow = JSON.parse(fs.readFileSync(
   "utf8",
 ));
 const route = workflow.nodes.find((node) => node.name === "Route the AI answer");
-const prepNode = workflow.nodes.find((node) => node.name === "Prepare A La Carte menu reply");
 const servicePrepNode = workflow.nodes.find((node) => node.name === "Prepare service details with media");
 const collectNode = workflow.nodes.find((node) => node.name === "Collect menu pictures");
 const saveNode = workflow.nodes.find((node) => node.name === "Save menu chat in history");
@@ -16,9 +15,18 @@ const safetyNode = workflow.nodes.find((node) => node.name === "Check AI reply (
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 const runSafety = new AsyncFunction("$input", "$", safetyNode.parameters.jsCode);
 
-const nodeLookup = (values) => (name) => ({ first: () => ({ json: values[name] || {} }) });
-const getMenuPictureReply = async ({ userMessage, output, menus, roomTypes = [] }) => {
+const { withCommonNodes } = require("./helpers/workflowFixtures");
+const aLaCarteServices = [
+  { name: "D'Fusion Revolving Restaurant: A La Carte Menu", kind: "walkin", aliases: { en: ["d'fusion", "a la carte", "ala carte"] } },
+  { name: "À la carte / Restaurant Reservation", kind: "walkin", aliases: { en: ["restaurant reservation", "table reservation"] } },
+  { name: "Dinner Buffet", kind: "slot", aliases: { en: ["dinner"] } },
+  { name: "Hi-Tea Buffet", kind: "slot", aliases: { en: ["hi-tea", "hi tea"] } },
+];
+const nodeLookup = (values) => (name) => ({ first: () => ({ json: withCommonNodes(values)[name] || {} }) });
+const getMenuPictureReply = async ({ userMessage, output, menus, roomTypes = [], services, language }) => {
   const values = {
+    ...(services ? { "Load services": { data: services } } : {}),
+    ...(language ? { "Resolve customer language": { data: { language } } } : {}),
     "Final customer message": { userMessage },
     "Load customer bookings and payments": { data: { bookings: [], eventBookings: [], recentChat: [] } },
     "Load menus and prices": { data: menus },
@@ -28,8 +36,10 @@ const getMenuPictureReply = async ({ userMessage, output, menus, roomTypes = [] 
   const result = await runSafety({ first: () => ({ json: { output } }) }, nodeLookup(values));
   return result[0].json;
 };
-const prepareServiceMedia = async ({ userMessage, output, menus = [], roomTypes = [], recentChat = [] }) => {
+const prepareServiceMedia = async ({ userMessage, output, menus = [], roomTypes = [], recentChat = [], services, language }) => {
   const values = {
+    ...(services ? { "Load services": { data: services } } : {}),
+    ...(language ? { "Resolve customer language": { data: { language } } } : {}),
     "Final customer message": { userMessage, fromNumber: "923001234567" },
     "Load customer bookings and payments": { data: { recentChat } },
     "Load menus and prices": { data: menus },
@@ -52,28 +62,13 @@ const getSwitchResult = (ruleIndex, output, userMessage, recentChat = []) => {
   }));
 };
 
-test("service media routing follows the requested category before AI markers", () => {
-  const oldMarker = "Text reply. ***SEND_DINNER_IMAGES***";
-  const hiTeaMarker = "Text reply. ***SEND_HITEA_IMAGES***";
-  const newMarker = "Text reply. ***SEND_ALACARTE_IMAGES***";
-
-  assert.equal(getSwitchResult(2, hiTeaMarker, "Send your Ala carte menu"), true);
-  assert.equal(getSwitchResult(3, hiTeaMarker, "Send your Ala carte menu"), false);
-  assert.equal(getSwitchResult(4, oldMarker, "Send your Ala carte menu"), false);
-  assert.equal(getSwitchResult(8, oldMarker, "Send your Ala carte menu"), true);
-  assert.equal(getSwitchResult(8, hiTeaMarker, "Send your Ala carte menu"), true);
-  assert.equal(getSwitchResult(8, newMarker, "Send your Ala carte menu"), true);
-  assert.equal(getSwitchResult(8, "Here is the menu.", "Send your Ala carte menu"), true);
-  assert.equal(getSwitchResult(2, oldMarker, "Send your dinner buffet menu"), true);
-  assert.equal(getSwitchResult(4, oldMarker, "Send your dinner buffet menu"), true);
-  assert.equal(getSwitchResult(2, oldMarker, "Hi-Tea Buffet"), true);
-  assert.equal(getSwitchResult(2, oldMarker, "Menu picture"), true);
-});
-
-test("service menu markers take only the exact-category routing branch", () => {
+test("every service media marker takes the one media routing branch", () => {
   assert.equal(route.parameters.options.allMatchingOutputs, false);
-  assert.equal(getSwitchResult(2, "AI text. ***SEND_DINNER_IMAGES***", "Hi-Tea Buffet details"), true);
-  assert.equal(getSwitchResult(4, "AI text. ***SEND_DINNER_IMAGES***", "Hi-Tea Buffet details"), true);
+  for (const marker of ["***SEND_MEDIA:Hi-Tea Buffet***", "***SEND_DINNER_IMAGES***", "***SEND_ALACARTE_IMAGES***"]) {
+    assert.equal(getSwitchResult(2, `Text reply. ${marker}`, "Send your Ala carte menu"), true, marker);
+  }
+  assert.equal(getSwitchResult(2, "Here is the menu.", "Hi-Tea Buffet menu please"), true);
+  assert.equal(getSwitchResult(2, "Hello!", "Good morning"), false);
 });
 
 test("A La Carte menu media comes from the matching CRM category only", async () => {
@@ -89,14 +84,12 @@ test("A La Carte menu media comes from the matching CRM category only", async ()
       },
     },
   ];
-  const values = {
-    "Check AI reply (safety)": { output: "A La Carte menu is on its way. ***SEND_ALACARTE_IMAGES***" },
-    "Load menus and prices": { data: menus },
-    "Final customer message": { userMessage: "A La Carte menu please", fromNumber: "923001234567" },
-  };
-  const getNode = nodeLookup(values);
-  const prepare = new AsyncFunction("$input", "$", prepNode.parameters.jsCode);
-  const prepared = (await prepare({ first: () => ({ json: {} }) }, getNode))[0].json;
+  const { prepared, getNode } = await prepareServiceMedia({
+    userMessage: "D'Fusion A La Carte menu please",
+    output: "A La Carte menu is on its way. ***SEND_MEDIA:D'Fusion Revolving Restaurant: A La Carte Menu***",
+    menus,
+    services: aLaCarteServices,
+  });
 
   assert.equal(prepared.category, "D'Fusion Revolving Restaurant: A La Carte Menu");
   assert.equal(prepared.output, "D'Fusion A La Carte\nRs 2,500 per person");
@@ -433,19 +426,15 @@ test("affirming a bot media offer sends the exact service media from recent cont
 });
 
 test("A La Carte menu does not borrow media from the restaurant-reservation category", async () => {
-  const values = {
-    "Check AI reply (safety)": { output: "Menu attached. ***SEND_ALACARTE_IMAGES***" },
-    "Load menus and prices": {
-      data: [
-        { category: "Dinner Buffet", media: { imageUrls: ["https://cdn.example/dinner.jpg"] } },
-        { category: "À la carte / Restaurant Reservation", media: { pdfUrls: ["https://cdn.example/restaurant.pdf"] } },
-      ],
-    },
-    "Final customer message": { userMessage: "A La Carte menu please", fromNumber: "923001234567" },
-  };
-  const prepare = new AsyncFunction("$input", "$", prepNode.parameters.jsCode);
-  const getNode = nodeLookup(values);
-  const prepared = (await prepare({ first: () => ({ json: {} }) }, getNode))[0].json;
+  const { prepared, getNode } = await prepareServiceMedia({
+    userMessage: "D'Fusion A La Carte menu please",
+    output: "Menu attached. ***SEND_MEDIA:D'Fusion Revolving Restaurant: A La Carte Menu***",
+    menus: [
+      { category: "Dinner Buffet", media: { imageUrls: ["https://cdn.example/dinner.jpg"] } },
+      { category: "À la carte / Restaurant Reservation", media: { pdfUrls: ["https://cdn.example/restaurant.pdf"] } },
+    ],
+    services: aLaCarteServices,
+  });
 
   assert.equal(prepared.category, "D'Fusion Revolving Restaurant: A La Carte Menu");
   const collect = new AsyncFunction("$input", "$", collectNode.parameters.jsCode);
@@ -453,25 +442,20 @@ test("A La Carte menu does not borrow media from the restaurant-reservation cate
   assert.deepEqual(assets, []);
 });
 
-test("A La Carte image markers cannot guess the service for a generic menu request", async () => {
-  const values = {
-    "Check AI reply (safety)": { output: "A La Carte menu is ready. ***SEND_ALACARTE_IMAGES***" },
-    "Load menus and prices": {
-      data: [{
-        category: "D'Fusion Revolving Restaurant: A La Carte Menu",
-        whatsappText: "D'Fusion menu",
-        media: { imageUrls: ["https://cdn.example/dfusion.jpg"] },
-      }],
-    },
-    "Final customer message": { userMessage: "Menu picture", fromNumber: "923001234567" },
-    "Load customer bookings and payments": { data: { recentChat: [] } },
-  };
-  const prepare = new AsyncFunction("$input", "$", prepNode.parameters.jsCode);
-  const getNode = nodeLookup(values);
-  const prepared = (await prepare({ first: () => ({ json: {} }) }, getNode))[0].json;
+test("a media marker cannot guess the service for a generic menu request", async () => {
+  const { prepared, getNode } = await prepareServiceMedia({
+    userMessage: "Menu picture",
+    output: "The menu is ready. ***SEND_ALACARTE_IMAGES***",
+    menus: [{
+      category: "D'Fusion Revolving Restaurant: A La Carte Menu",
+      whatsappText: "D'Fusion menu",
+      media: { imageUrls: ["https://cdn.example/dfusion.jpg"] },
+    }],
+    services: aLaCarteServices,
+  });
 
   assert.equal(prepared.category, "");
-  assert.match(prepared.output, /Would you like the D'Fusion A La Carte menu/i);
+  assert.match(prepared.output, /which service.s menu/i);
   const collect = new AsyncFunction("$input", "$", collectNode.parameters.jsCode);
   assert.deepEqual(await collect({ first: () => ({ json: prepared }) }, getNode), []);
 });
@@ -496,12 +480,13 @@ test("restaurant-reservation details and media use only that exact CRM category"
 
 test("D'Fusion details do not borrow pictures from the restaurant-reservation category", async () => {
   const { prepared, getNode } = await prepareServiceMedia({
-    userMessage: "A La Carte menu details and pictures",
+    userMessage: "D'Fusion A La Carte menu details and pictures",
     output: "Here are the A La Carte details. ***SEND_ALACARTE_IMAGES***",
     menus: [{
       category: "À la carte / Restaurant Reservation",
       media: { imageUrls: ["https://cdn.example/reservation.jpg"] },
     }],
+    services: aLaCarteServices,
   });
 
   assert.equal(prepared.category, "D'Fusion Revolving Restaurant: A La Carte Menu");
@@ -519,6 +504,12 @@ test("ambiguous buffet requests ask for the exact service instead of guessing it
       { category: "Hi-Tea Buffet", media: { imageUrls: ["https://cdn.example/hi-tea.jpg"] } },
       { category: "Dinner Buffet", media: { imageUrls: ["https://cdn.example/dinner.jpg"] } },
     ],
+    // Two services that both answer to the word "buffet", so the request is ambiguous.
+    services: [
+      { name: "Hi-Tea Buffet", kind: "slot", aliases: { en: ["buffet"] } },
+      { name: "Dinner Buffet", kind: "slot", aliases: { en: ["buffet"] } },
+    ],
+    language: "roman",
   });
 
   assert.equal(prepared.category, "");
@@ -605,10 +596,12 @@ test("missing menu pictures are explained in the customer's language", async () 
     userMessage: "Corporate menu ki picture bhejein",
     output,
     menus,
+    language: "roman",
   });
   assert.match(romanUrdu.output, /Maazrat, is menu ki pictures/);
 
   const urdu = await getMenuPictureReply({
+    language: "ur",
     userMessage: "\u06a9\u0627\u0631\u067e\u0648\u0631\u06cc\u0679 \u0645\u06cc\u0646\u0648 \u06a9\u06cc \u062a\u0635\u0648\u06cc\u0631 \u0628\u06be\u06cc\u062c\u06cc\u06ba",
     output,
     menus,

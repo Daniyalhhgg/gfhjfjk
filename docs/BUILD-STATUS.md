@@ -1,6 +1,6 @@
 # Build status and release checklist
 
-Written by Claude on 2026-12-10. Claude never deploys, never runs scripts against production and never changes the production n8n. Everything below was tested in a scratch copy only (backend 271 tests, frontend 28 tests, hardcoded-value guards, build). Nothing has been run against the real database, a live page or n8n.
+Written by Claude on 2026-12-10. Claude never deploys, never runs scripts against production and never changes the production n8n. Everything below was tested in a scratch copy only (backend 299 tests, frontend 28 tests, hardcoded-value guards, build). Nothing has been run against the real database, a live page or n8n.
 
 ## What is built (in code, not live)
 
@@ -9,24 +9,26 @@ Written by Claude on 2026-12-10. Claude never deploys, never runs scripts agains
 | P0, P1, P2 | Built in earlier sessions | see the plan document |
 | P3 Dynamic services | Built: services drive menus, calendars, bookings, dashboard | backend `categoryService`, frontend `useCategories`, Services page |
 | P4.1 Language | Backend resolver done. The workflow uses it in 8 nodes | `services/languageService.js`, node "Resolve customer language" |
-| P4.2 Message templates | 17 templates in 3 languages, page "Bot Messages & Words" | `seeds/data/message-templates.json` |
+| P4.2 Message templates | 23 templates in 3 languages, page "Bot Messages & Words" | `seeds/data/message-templates.json` |
 | P4.3 Word lists | 6 lists, same page. Booking and wedding language read them | `seeds/keywordSeed.js` |
 | P4.4 Prompt template | Placeholders filled from live hotel facts | `services/promptTemplate.js` |
 | P4.5 Generic routing | Workflow: one media marker, services from CRM | node "Load services" |
 | P4.6 No literals | Workflow: node "Workflow settings" holds URL, API version, restaurant id | |
+| P4.9 Reply guard | The claim checks (payment received, booking confirmed or saved, payment details sent, proof on file) are one tested file; the workflow node is generated from it. Wrong-language replies are reported by `POST /api/bot/check-reply` | `services/replyGuardCore.js`, `seeds/data/reply-guard.json`, `node scripts/build-reply-guard.js` |
 | P4.8 (part) | Repeated WhatsApp message or booking is handled once | `POST /api/chats/whatsapp/claim`, `requestKey` on bookings |
 | P4.11 | Child age bands, booking draft, simulator page. The workflow gives the AI the tool `booking_price`; the CRM then asks the questions and writes the price text | `services/childPricing.js`, `bookingDraftService.js`, `bookingQuoteText.js`, default prompt version 10 |
 
 ## Not built yet
 
-- P4.7 customer brief, P4.9 reply guard, P4.10 agent personas, P4.12 and P4.13.
+- P4.7 customer brief, P4.10 agent personas, P4.12 and P4.13.
+- P4.9: the workflow does not yet call `/api/bot/check-reply` to regenerate a wrong-language reply once (the check and the error code `REPLY_LANGUAGE_MISMATCH` exist). The slot, menu-picture and child checks stay inside the safety node.
 - P4.8: message outbox with retries, holding reply when the AI fails, error branch on every HTTP node.
 - P4.11: the old child-count code is still inside the safety node and the two child nodes (they are a safety net and are not deleted yet). Bookings are saved with the old child policy fields, so age bands change the quote but not the saved booking rules.
 - Offers engine (P3.8), phases 5 to 10.
 
 ## Release order (owner does this, in this order)
 
-1. Backend: `git rm -f config/menuCategories.js`, then `npm test`, `npm run check:hardcoded`, `npm run dev`. The console must show no "Menu seed failed". The database should then hold 9 categories, 6 keyword lists and 17 message templates.
+1. Backend: `git rm -f config/menuCategories.js`, then `npm test`, `npm run check:hardcoded`, `npm run dev`. The console must show no "Menu seed failed". The database should then hold 9 categories, 6 keyword lists and 23 message templates.
 2. Set the environment values from `.env.example`, including `N8N_API_KEY` and `ALLOWED_ORIGINS`.
 3. Deploy the backend to staging first. A unique index is created on `Booking.requestKey` (only rows that have a key) and two collections appear: `processedmessages` and `bookingdrafts`.
 4. Import `n8n-workflows/Hotel d'GATES - WhatsApp AI Booking Bot.json` (the one workflow file, all changes inside; the old version is in git history) into a staging n8n. Do not touch the production workflow yet.

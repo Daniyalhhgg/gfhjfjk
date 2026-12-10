@@ -6,6 +6,7 @@ const { loadKeywordLists, wordsOf } = require("../services/keywordService");
 const { getTimezone } = require("../services/hotelConfig");
 const { updateDraft, parseEntries } = require("../services/bookingDraftService");
 const { draftText } = require("../services/bookingQuoteText");
+const { evaluateReply, replyLanguageMismatch } = require("../services/replyGuard");
 const { buildQuote, bandsOf } = require("../services/childPricing");
 
 const todayInHotel = () => new Intl.DateTimeFormat("en-CA", { timeZone: getTimezone(), year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
@@ -42,6 +43,17 @@ exports.update = async (req, res) => {
     logger.error("Booking draft update failed:", error.message);
     res.status(500).json({ success: false, message: "Could not update the booking draft." });
   }
+};
+
+// POST /api/bot/check-reply - the same reply check the workflow runs, for tests and staff tools.
+exports.checkReply = (req, res) => {
+  const { text, language, facts, recentBotReplies } = req.body || {};
+  if (typeof text !== "string" || !facts || typeof facts !== "object") {
+    return res.status(400).json({ success: false, code: "VALIDATION_FAILED", message: "text and facts are required" });
+  }
+  const wrongLanguage = replyLanguageMismatch(text, String(language || "en"));
+  if (wrongLanguage) logger.warn("REPLY_LANGUAGE_MISMATCH: expected", language, "but the reply reads as", wrongLanguage);
+  res.status(200).json({ success: true, languageMismatch: wrongLanguage ? { code: "REPLY_LANGUAGE_MISMATCH", replyLanguage: wrongLanguage } : null, ...evaluateReply({ text, language: String(language || "en"), facts, recentBotReplies: Array.isArray(recentBotReplies) ? recentBotReplies : [] }) });
 };
 
 // POST /api/child-policy/simulate - the CRM simulator: what the bot would quote for these guests.

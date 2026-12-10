@@ -8,6 +8,7 @@ const workflow = JSON.parse(fs.readFileSync(
   "utf8",
 ));
 const safetyCode = workflow.nodes.find((node) => node.name === "Check AI reply (safety)").parameters.jsCode;
+const { withCommonNodes } = require("./helpers/workflowFixtures");
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 const runSafety = new AsyncFunction("$input", "$", safetyCode);
 
@@ -17,7 +18,7 @@ async function checkReply({ output, userMessage, recentChat }) {
     "Build menu knowledge for AI": { menuContext: "[]" },
     "Final customer message": { userMessage },
   };
-  const getNode = (name) => ({ first: () => ({ json: nodes[name] || {} }) });
+  const getNode = (name) => ({ first: () => ({ json: withCommonNodes(nodes)[name] || {} }) });
   const result = await runSafety({ first: () => ({ json: { output } }) }, getNode);
   return result[0].json;
 }

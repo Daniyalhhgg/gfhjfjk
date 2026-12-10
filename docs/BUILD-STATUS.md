@@ -1,6 +1,6 @@
 # Build status and release checklist
 
-Written by Claude on 2026-12-10. Claude never deploys, never runs scripts against production and never changes the production n8n. Everything below was tested in a scratch copy only (backend 320 tests, frontend 28 tests, hardcoded-value guards, build). Nothing has been run against the real database, a live page or n8n.
+Written by Claude on 2026-12-10. Claude never deploys, never runs scripts against production and never changes the production n8n. Everything below was tested in a scratch copy only (backend 330 tests, frontend 28 tests, hardcoded-value guards, build). Nothing has been run against the real database, a live page or n8n.
 
 ## What is built (in code, not live)
 
@@ -16,11 +16,13 @@ Written by Claude on 2026-12-10. Claude never deploys, never runs scripts agains
 | P4.6 No literals | Workflow: node "Workflow settings" holds URL, API version, restaurant id | |
 | P4.9 Reply guard | The claim checks (payment received, booking confirmed or saved, payment details sent, proof on file) are one tested file; the workflow node is generated from it. Wrong-language replies are reported by `POST /api/bot/check-reply` | `services/replyGuardCore.js`, `seeds/data/reply-guard.json`, `node scripts/build-reply-guard.js` |
 | P5.1 Activity events | Every create, change and delete of bookings, wedding bookings, menus, services, slots, settings, payment accounts, templates, word lists and staff accounts is recorded (who, when, before, after). Passwords and tokens are never stored, account numbers keep 4 characters. Nobody can edit or delete a line. Read it with `GET /api/activity` (admin and manager) | `models/ActivityEvent.js`, `services/activityLog.js`, `services/activityContext.js` |
+| P5.2 Customer profile and notes | Per customer: preferences (diet, children, favourite service, preferred hall), tags, do-not-contact, marketing consent (value, time, who). Notes are `staff` (team only) or `bot` (also given to the AI). Staff routes `/api/customers/:phone/profile` and `/notes`; bot routes `GET /api/bot/customer/:phone` and `POST /api/bot/customer/preferences`. All changes go to the activity history | `models/CustomerProfile.js`, `models/CustomerNote.js`, `services/customerProfileService.js` |
 | P4.8 (part) | Repeated WhatsApp message or booking is handled once. If the AI fails, the customer gets a holding message (template `holding_reply`) and the team is asked. Every WhatsApp send is retried 3 times, CRM data loaders 3 times. A failed read receipt or chat-history save no longer stops the reply | `POST /api/chats/whatsapp/claim`, `requestKey` on bookings |
 | P4.11 | Child age bands, booking draft, simulator page. The workflow gives the AI the tool `booking_price`; the CRM then asks the questions and writes the price text | `services/childPricing.js`, `bookingDraftService.js`, `bookingQuoteText.js`, default prompt version 10 |
 
 ## Not built yet
 
+- P5.2 has no screen yet (the profile and notes panel arrives with the customer timeline, P5.3). Nothing yet stops a broadcast to a customer marked do-not-contact; that check is added in the broadcast phase (P7).
 - P5.1 has no screen yet (the booking history panel is P5.4, the customer timeline P5.3). P4.7 customer brief, P4.10 agent personas, P4.12 and P4.13.
 - P4.9: the workflow does not yet call `/api/bot/check-reply` to regenerate a wrong-language reply once (the check and the error code `REPLY_LANGUAGE_MISMATCH` exist). The slot, menu-picture and child checks stay inside the safety node.
 - P4.8: a real message outbox (Bull/Redis queue that keeps unsent messages across restarts) is not built; the workflow retries are the interim. Some HTTP nodes (voice note download, booking saves) still stop the flow on error on purpose, so the customer is not told something false.
@@ -31,7 +33,7 @@ Written by Claude on 2026-12-10. Claude never deploys, never runs scripts agains
 
 1. Backend: `git rm -f config/menuCategories.js`, then `npm test`, `npm run check:hardcoded`, `npm run dev`. The console must show no "Menu seed failed". The database should then hold 9 categories, 6 keyword lists and 23 message templates.
 2. Set the environment values from `.env.example`, including `N8N_API_KEY` and `ALLOWED_ORIGINS`.
-3. Deploy the backend to staging first. The new collection `activityevents` appears and fills as staff work; every save of a watched record now does one extra read. A unique index is created on `Booking.requestKey` (only rows that have a key) and two collections appear: `processedmessages` and `bookingdrafts`.
+3. Deploy the backend to staging first. The new collection `activityevents`, `customerprofiles` and `customernotes` appear and fills as staff work; every save of a watched record now does one extra read. A unique index is created on `Booking.requestKey` (only rows that have a key) and two collections appear: `processedmessages` and `bookingdrafts`.
 4. Import `n8n-workflows/Hotel d'GATES - WhatsApp AI Booking Bot.json` (the one workflow file, all changes inside; the old version is in git history) into a staging n8n. Do not touch the production workflow yet.
 5. Run the staging checks below. Only then repeat steps 3 and 4 in production, backend first.
 6. Frontend last.

@@ -140,6 +140,7 @@ app.use('/api/admins', require('./routes/adminRoutes'));
 app.use('/api/chats', require('./routes/chatRoutes'));
 app.use('/api/bookings', require('./routes/bookingRoutes'));
 app.use('/api/customers', require('./routes/customerRoutes'));
+app.use('/api/customers', require('./routes/customerProfileRoutes'));
 app.use('/api/dashboard', require('./routes/dashboardRoutes'));
 app.use('/api/dashboard/notifications', require('./routes/dashboardNotificationRoutes'));
 app.use('/api/webhook', require('./routes/webhookRoutes'));

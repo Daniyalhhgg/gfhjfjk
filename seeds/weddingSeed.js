@@ -229,4 +229,4 @@ async function seedCorporateData() {
   }
 }
 
-module.exports = { seedWeddingData, seedCorporateData, weddingPackages, extraPrices, weddingSaladOptions, weddingDessertOptions, weddingOffer, halls, corporateMenu, corporateSetupOptions, septemberAvailability };
+module.exports = { seedWeddingData, seedCorporateData, weddingPackages, extraPrices, weddingSaladOptions, weddingDessertOptions, weddingOffer, halls, corporateMenu, corporateSetupOptions };

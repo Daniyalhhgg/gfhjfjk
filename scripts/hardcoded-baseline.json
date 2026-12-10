@@ -6,25 +6,22 @@
     "roman-urdu": 1,
     "service-name": 1
   },
-  "config/menuCategories.js": {
-    "service-name": 5
-  },
   "controllers/agentPromptController.js": {
     "roman-urdu": 2
   },
   "controllers/bookingController.js": {
     "urdu-script": 18,
     "roman-urdu": 11,
-    "service-name": 6
+    "service-name": 3
   },
   "controllers/broadcastController.js": {
     "service-name": 6
   },
   "controllers/menuController.js": {
-    "service-name": 10
+    "service-name": 9
   },
   "controllers/slotController.js": {
-    "service-name": 14
+    "service-name": 6
   },
   "controllers/weddingController.js": {
     "service-name": 2,
@@ -32,13 +29,10 @@
     "urdu-script": 50
   },
   "models/Booking.js": {
-    "service-name": 13
+    "service-name": 12
   },
   "models/Reminder.js": {
     "restaurant-1": 1
-  },
-  "models/Slot.js": {
-    "service-name": 4
   },
   "services/availabilityService.js": {
     "service-name": 4
@@ -52,7 +46,7 @@
     "urdu-script": 1
   },
   "services/fixedTimeSlots.js": {
-    "service-name": 5
+    "service-name": 4
   },
   "services/handoffDetection.js": {
     "urdu-script": 11,
@@ -61,8 +55,5 @@
   "services/whatsappMediaIntent.js": {
     "urdu-script": 8,
     "roman-urdu": 2
-  },
-  "utils/menuCategory.js": {
-    "service-name": 5
   }
 }

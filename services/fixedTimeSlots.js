@@ -57,11 +57,13 @@ const toMinutes = (time) => {
   return hours * 60 + minutes;
 };
 
+// The time windows of a service come from its record in the CRM (Services page). The text labels saved on the menu card
+// and the built-in constants below are only used for a service that has no saved windows yet (migration fallback).
 function getCategoryTimeSlots(category = "Hi-Tea Buffet", configuredLabels = []) {
-  if (["Hi-Tea Buffet", "Dinner Buffet", "Wedding"].includes(category)) {
-    const configured = parseConfiguredTimeSlots(configuredLabels);
-    if (configured) return configured;
-  }
+  const saved = require("./categoryService").timeSlotsFor(category);
+  if (saved) return saved;
+  const configured = parseConfiguredTimeSlots(configuredLabels);
+  if (configured) return configured;
   return CATEGORY_TIME_SLOTS[category] || FIXED_TIME_SLOTS;
 }
 

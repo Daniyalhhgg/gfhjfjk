@@ -1,5 +1,4 @@
 const mongoose = require("mongoose");
-const MENU_CATEGORIES = require("../config/menuCategories");
 
 const loyaltySchema = new mongoose.Schema({
   enabled: { type: Boolean, default: true },
@@ -107,7 +106,7 @@ const childPolicySchema = new mongoose.Schema({
 
 const menuSchema = new mongoose.Schema({
   restaurantId: { type: String, required: true, trim: true, index: true },
-  category: { type: String, required: true, enum: MENU_CATEGORIES, trim: true },
+  category: { type: String, required: true, trim: true },
   title: { type: String, default: "", trim: true, maxlength: 160 },
   subtitle: { type: String, default: "", trim: true, maxlength: 240 },
   badge: { type: String, default: "", trim: true, maxlength: 120 },

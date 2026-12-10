@@ -100,9 +100,9 @@ mongoose.connect(process.env.MONGODB_URI)
       logger.error('❌ Support automation startup failed:', err.message);
     }
     try {
-      await require('./seeds/weddingSeed').seedWeddingData();
-      await require('./seeds/buffetMenus').seedBuffetMenus();
-      await require('./seeds/roomStaycation').seedRoomStaycationMenu();
+      const seeds = require('./seeds');
+      if (seeds.seedOnStart()) await seeds.runSeeds();
+      await require('./services/categoryService').loadCategories();
     } catch (err) {
       logger.error('❌ Menu seed failed:', err.message);
       process.exit(1);
@@ -155,6 +155,7 @@ app.use('/api/corporate', require('./routes/corporateRoutes'));
 app.use('/api/agent-requests', require('./routes/agentRequestRoutes'));
 app.use('/api/errors', require('./routes/errorLogRoutes'));
 app.use('/api/payment-accounts', require('./routes/paymentAccountRoutes'));
+app.use('/api/categories', require('./routes/categoryRoutes'));
 
 
 // ======================

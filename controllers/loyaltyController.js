@@ -2,7 +2,7 @@ const Booking = require("../models/Booking");
 const logger = require("../utils/logger");
 const Setting = require("../models/Setting");
 const Menu = require("../models/Menu");
-const MENU_CATEGORIES = require("../config/menuCategories");
+const { resolveCategory } = require("../services/categoryService");
 const menuCategoryForPackage = require("../utils/menuCategory");
 
 const normalizePhone = (value) => String(value || "").replace(/\D/g, "");
@@ -16,9 +16,11 @@ exports.getLoyalty = async (req, res) => {
   try {
     const phone = normalizePhone(req.params.phone);
     const restaurantId = req.restaurantId;
-    const category = req.query.category;
+    const requestedCategory = req.query.category;
+    const knownCategory = requestedCategory ? await resolveCategory(requestedCategory, restaurantId) : null;
+    const category = knownCategory?.name || requestedCategory;
     if (phone.length < 7 || phone.length > 15) return res.status(400).json({ success: false, message: "A valid customer phone number is required" });
-    if (category && !MENU_CATEGORIES.includes(category)) return res.status(400).json({ success: false, message: "Invalid menu category" });
+    if (requestedCategory && !knownCategory) return res.status(400).json({ success: false, message: "Invalid menu category" });
     const [settings, menu, matchingBookings] = await Promise.all([
       Setting.findOne({ restaurantId }).lean(),
       category ? Menu.findOne({ restaurantId, category }).lean() : null,

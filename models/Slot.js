@@ -1,16 +1,6 @@
 const mongoose = require("mongoose");
 
 const STATUSES = ["available", "limited", "full"];
-const CATEGORIES = [
-  "Hi-Tea Buffet",
-  "Dinner Buffet",
-  "Pool/Gym",
-  "Wedding",
-  "Rooms",
-  "D'Fusion Revolving Restaurant: A La Carte Menu",
-  "À la carte / Restaurant Reservation",
-  "Auditorium / Movie Night + Hi-Tea",
-];
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 const timeSlotSchema = new mongoose.Schema(
@@ -30,7 +20,7 @@ const slotSchema = new mongoose.Schema(
   {
     restaurantId: { type: String, required: true, index: true, trim: true },
     date: { type: Date, required: true, index: true },
-    category: { type: String, enum: CATEGORIES, required: true, index: true },
+    category: { type: String, required: true, index: true, trim: true },
     status: { type: String, enum: STATUSES, default: "available", index: true },
     note: { type: String, default: "", trim: true },
     timeSlots: { type: [timeSlotSchema], default: [] },

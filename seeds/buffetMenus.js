@@ -65,13 +65,16 @@ async function seedBuffetMenus() {
         isActive: true,
       });
     } else if (existing.buffetDefaultsVersion < 2) {
-      await Menu.updateOne({ _id: existing._id }, {
-        $set: {
-          ...defaults,
-          dishes: defaults.menuSections.flatMap((section) => section.items),
-          buffetDefaultsVersion: 2,
-        },
-      });
+      // Staff may have edited this menu, so only fields that are still empty get the starting value.
+      const plain = existing.toObject();
+      const withDishes = { ...defaults, dishes: defaults.menuSections.flatMap((section) => section.items) };
+      const missing = {};
+      for (const [key, value] of Object.entries(withDishes)) {
+        const current = plain[key];
+        const isEmpty = current === undefined || current === null || current === "" || (Array.isArray(current) && !current.length);
+        if (isEmpty) missing[key] = value;
+      }
+      await Menu.updateOne({ _id: existing._id }, { $set: { ...missing, buffetDefaultsVersion: 2 } });
     }
   }
 }

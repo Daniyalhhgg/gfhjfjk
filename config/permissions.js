@@ -8,6 +8,7 @@ const PERMISSIONS = Object.freeze({
   'payment_policy.edit': ['admin'],
   'error_log.view': ['admin'],
   'services.edit': ['admin', 'manager'],
+  'services.view': ['admin', 'manager'],
 });
 
 const can = (role, permission) => {

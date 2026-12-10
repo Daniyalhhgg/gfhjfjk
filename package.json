@@ -7,6 +7,7 @@
     "start": "node server.js",
     "test": "node --test \"test/*.test.js\"",
     "dev": "cross-env NODE_OPTIONS=--openssl-legacy-provider nodemon server.js",
+    "seed": "node seeds/index.js",
     "check:hardcoded": "node scripts/check-hardcoded.js"
   },
   "keywords": [

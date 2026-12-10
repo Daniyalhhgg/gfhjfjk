@@ -1,0 +1,41 @@
+const mongoose = require("mongoose");
+
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+const KINDS = ["slot", "room", "event", "walkin"];
+
+const timeSlotSchema = new mongoose.Schema({
+  label: { type: String, default: "", trim: true, maxlength: 40 },
+  startTime: { type: String, required: true, match: TIME_RE },
+  endTime: { type: String, required: true, match: TIME_RE },
+  capacity: { type: Number, min: 0, max: 100000, default: 0 },
+}, { _id: false });
+
+const aliasSchema = new mongoose.Schema({
+  en: { type: [String], default: [] },
+  roman: { type: [String], default: [] },
+  ur: { type: [String], default: [] },
+}, { _id: false });
+
+// A service the hotel sells (Hi-Tea, Dinner, Rooms ...). Staff add and change these in the CRM.
+const categorySchema = new mongoose.Schema({
+  restaurantId: { type: String, required: true, index: true, trim: true },
+  name: { type: String, required: true, trim: true, maxlength: 120 },
+  icon: { type: String, default: "", trim: true, maxlength: 16 },
+  color: { type: String, default: "", trim: true, maxlength: 20 },
+  slotKey: { type: String, default: "", trim: true, maxlength: 120 },
+  kind: { type: String, enum: KINDS, default: "slot" },
+  timeSlots: { type: [timeSlotSchema], default: [] },
+  minGuests: { type: Number, min: 1, default: null },
+  maxGuests: { type: Number, min: 1, default: null },
+  advancePercent: { type: Number, min: 0, max: 100, default: null },
+  aliases: { type: aliasSchema, default: () => ({}) },
+  mediaEnabled: { type: Boolean, default: true },
+  active: { type: Boolean, default: true, index: true },
+  sortOrder: { type: Number, default: 0 },
+  updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: "Admin", default: null },
+}, { timestamps: true });
+
+categorySchema.index({ restaurantId: 1, name: 1 }, { unique: true });
+
+module.exports = mongoose.model("Category", categorySchema);
+module.exports.KINDS = KINDS;

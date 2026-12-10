@@ -29,6 +29,7 @@ const {
   setPaymentDeadline,
 } = require("../services/bookingPaymentPolicy");
 const { checkBookingPrice, handlePriceCheck } = require("../services/pricing");
+const { findServiceProblem, resolveCategory } = require("../services/categoryService");
 const { paymentInstructionsFor, buildInstructions: buildPaymentInstructions, accountSnapshot } = require("../services/paymentAccountService");
 const { isRecentPaymentProofRequest, mediaUnreadableReply } = require("../services/whatsappMediaIntent");
 
@@ -583,6 +584,8 @@ exports.createBooking = async (req, res) => {
     logger.debug(`\n📝 createBooking:`);
     logger.debug(`   Restaurant: ${restaurantId}`);
 
+    const serviceProblem = await findServiceProblem(req.body.bookingCategory, { restaurantId });
+    if (serviceProblem) return res.status(serviceProblem.httpStatus).json({ success: false, code: serviceProblem.code, message: serviceProblem.message });
     const availability = await checkBookingCapacity(req.body, restaurantId);
     if (availability && !availability.available) {
       return res.status(409).json({ success: false, message: availability.reason || `No ${availabilityCategoryForPackage(req.body.package, req.body.bookingCategory)} availability for this time.`, availability });
@@ -713,13 +716,12 @@ exports.createBookingFromWhatsApp = async (req, res) => {
           value: String(detail?.value || "").trim(),
         })).filter((detail) => detail.label && detail.value)
       : [];
-    const bookingCategory = String(
-      parsed.bookingCategory === "Wedding" ? "Wedding Package"
-        : /d['’]fusion|fusion.*restaurant|revolving.*restaurant.*a\s*la\s*carte|revolving.*a\s*la\s*carte/i.test(String(parsed.bookingCategory || "")) ? "D'Fusion Revolving Restaurant: A La Carte Menu"
-          : /^a\s*la\s*carte/i.test(String(parsed.bookingCategory || "")) ? "À la carte / Restaurant Reservation"
-            : parsed.bookingCategory || menuCategoryForPackage(parsed.package) || ""
-    ).trim();
-    const policyCategory = roomBooking ? "Rooms" : (bookingCategory === "Wedding" ? "Wedding Package" : bookingCategory);
+    const requestedService = await resolveCategory(parsed.bookingCategory, assignedRestaurantId)
+      || await resolveCategory(parsed.package, assignedRestaurantId);
+    const bookingCategory = String(requestedService?.name || parsed.bookingCategory || "").trim();
+    const serviceProblem = await findServiceProblem(bookingCategory, { restaurantId: assignedRestaurantId });
+    if (serviceProblem) return res.status(serviceProblem.httpStatus).json({ success: false, code: serviceProblem.code, message: serviceProblem.message });
+    const policyCategory = roomBooking ? "Rooms" : bookingCategory;
     const policy = await getBookingPaymentPolicyForCategory(assignedRestaurantId, policyCategory);
     const numberOfPersons = Number(parsed.numberOfPersons ?? 1);
     const menu = await Menu.findOne({ restaurantId: assignedRestaurantId, category: policyCategory }).select("childPolicy price").lean();

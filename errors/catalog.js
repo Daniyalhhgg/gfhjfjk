@@ -23,6 +23,9 @@ const ERROR_CATALOG = Object.freeze({
   ADVANCE_POLICY_MISSING: { severity: SEVERITY.WARNING, httpStatus: 500, actionKey: 'set_advance_policy', message: 'No advance percentage is saved in Booking Payment Policy, so the default is used.' },
   PAYMENT_ACCOUNT_MISSING: { severity: SEVERITY.CRITICAL, httpStatus: 500, actionKey: 'add_payment_account', message: 'No payment account is set up, so customers cannot be given payment details.' },
   PRICE_MISMATCH: { severity: SEVERITY.WARNING, httpStatus: 409, actionKey: 'check_price', message: 'The booking total does not match the menu price. Staff should check it before confirming.' },
+  SERVICE_UNKNOWN: { severity: SEVERITY.WARNING, httpStatus: 400, actionKey: 'check_service', message: 'This service is not set up in the CRM.' },
+  SERVICE_INACTIVE: { severity: SEVERITY.WARNING, httpStatus: 409, actionKey: 'activate_service', message: 'This service is switched off, so it cannot be booked.' },
+  SERVICE_INVALID: { severity: SEVERITY.WARNING, httpStatus: 400, actionKey: 'fix_input', message: 'The service details are not valid.' },
   CLIENT_ERROR_REPORTED: { severity: SEVERITY.ERROR, httpStatus: 202, actionKey: 'none', message: 'A problem in the CRM screen was reported.' },
   WORKFLOW_ERROR_REPORTED: { severity: SEVERITY.ERROR, httpStatus: 202, actionKey: 'none', message: 'A problem in the WhatsApp bot workflow was reported.' },
 });

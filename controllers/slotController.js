@@ -4,17 +4,23 @@ const { getTimezone } = require("../services/hotelConfig");
 const Menu = require("../models/Menu");
 const { checkAvailability, checkDateAvailability, dateObject } = require("../services/availabilityService");
 const { getCategoryTimeSlots } = require("../services/fixedTimeSlots");
+const { loadCategories, resolveCategorySync } = require("../services/categoryService");
 
-const CATEGORIES = ["Hi-Tea Buffet", "Dinner Buffet", "Pool/Gym", "Wedding", "Rooms", "D'Fusion Revolving Restaurant: A La Carte Menu", "À la carte / Restaurant Reservation", "Auditorium / Movie Night + Hi-Tea"];
+// The names the slot calendar uses for services: every active service that has time windows or is not an event service.
+// A service can keep an older calendar key (slotKey) so slots saved before the Services page still match.
+const slotKeys = async (restaurantId, { skipRooms = false } = {}) => (await loadCategories(restaurantId))
+  .filter((item) => item.active !== false && (item.timeSlots?.length || item.kind !== "event") && !(skipRooms && item.kind === "room"))
+  .map((item) => item.slotKey || item.name);
+
 const STATUSES = ["available", "limited", "full"];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const MAX_DATES = 93;
-const menuCategoryForSlot = (category) => {
-  if (category === "Wedding") return "Wedding Package";
-  if (category === "D'Fusion") return "D'Fusion Revolving Restaurant: A La Carte Menu";
-  return category;
+const resolveSlotKey = (category) => {
+  const match = require("../services/categoryService").peekCategories().find((item) => item.name === category);
+  return match?.slotKey || category;
 };
+const menuCategoryForSlot = (category) => resolveCategorySync(category) || category;
 
 /* ---------------- helpers ---------------- */
 
@@ -28,6 +34,7 @@ exports.getAvailability = async (req, res) => {
   try {
     const { date, time, persons, category = "Hi-Tea Buffet" } = req.query;
     const restaurantId = req.restaurantId;
+    const CATEGORIES = await slotKeys(restaurantId);
     if (!CATEGORIES.includes(category)) return res.status(400).json({ success: false, message: `Invalid category. Must be one of: ${CATEGORIES.join(", ")}` });
     const data = await checkAvailability({ restaurantId, date, time, persons, category });
     res.json({ success: true, ...data });
@@ -40,6 +47,7 @@ exports.getDateAvailability = async (req, res) => {
   try {
     const { date, persons, category = "Hi-Tea Buffet" } = req.query;
     const restaurantId = req.restaurantId;
+    const CATEGORIES = await slotKeys(restaurantId);
     if (!CATEGORIES.includes(category)) {
       return res.status(400).json({ success: false, message: `Invalid category. Must be one of: ${CATEGORIES.join(", ")}` });
     }
@@ -199,7 +207,7 @@ exports.getSlotsByMonth = async (req, res) => {
 
     const [slots, menus] = await Promise.all([
       Slot.find({ restaurantId, date: { $gte: start, $lt: end } }).lean(),
-      Menu.find({ restaurantId, category: { $in: ["Hi-Tea Buffet", "Dinner Buffet", "Wedding Package"] } }).select("category menuTimeSlots").lean(),
+      Menu.find({ restaurantId }).select("category menuTimeSlots").lean(),
     ]);
 
     const map = {};
@@ -209,9 +217,11 @@ exports.getSlotsByMonth = async (req, res) => {
       map[dateKey][slot.category] = serialize(slot);
     });
 
-    const slotConfigs = Object.fromEntries(menus.map((menu) => [
-      menu.category === "Wedding Package" ? "Wedding" : menu.category,
-      getCategoryTimeSlots(menu.category === "Wedding Package" ? "Wedding" : menu.category, menu.menuTimeSlots || []),
+    // Every service that has time windows is sent, so the calendar needs no list of its own.
+    const services = (await loadCategories(restaurantId)).filter((item) => item.active !== false && item.timeSlots?.length);
+    const slotConfigs = Object.fromEntries(services.map((item) => [
+      item.slotKey || item.name,
+      getCategoryTimeSlots(item.name, menus.find((menu) => menu.category === item.name)?.menuTimeSlots || []),
     ]));
     res.json({ success: true, data: map, slotConfigs });
   } catch (error) {
@@ -227,6 +237,7 @@ exports.getSlotsByMonth = async (req, res) => {
 exports.upsertSlot = async (req, res) => {
   try {
     const restaurantId = req.admin.restaurantId;
+    const CATEGORIES = await slotKeys(restaurantId);
     const { date, category, status, note, timeSlots } = req.body;
 
     const dateObj = parseDate(date);
@@ -273,6 +284,7 @@ exports.upsertSlot = async (req, res) => {
 exports.bulkUpdateSlots = async (req, res) => {
   try {
     const restaurantId = req.admin.restaurantId;
+    const CATEGORIES = await slotKeys(restaurantId);
     const { date, dates, slots } = req.body;
 
     if (!Array.isArray(slots)) return res.status(400).json({ success: false, message: "slots[] required" });
@@ -290,7 +302,7 @@ exports.bulkUpdateSlots = async (req, res) => {
     const menuCategories = [...new Set(categories.map(menuCategoryForSlot))];
     const menus = await Menu.find({ restaurantId, category: { $in: menuCategories } }).select("category menuTimeSlots").lean();
     const configuredSlotsByCategory = Object.fromEntries(menus.map((menu) => [
-      menu.category === "Wedding Package" ? "Wedding" : menu.category,
+      resolveSlotKey(menu.category),
       menu.menuTimeSlots || [],
     ]));
     for (const s of slots) {
@@ -352,6 +364,7 @@ exports.getPublicSlots = async (req, res) => {
   try {
     const { category } = req.query;
     const restaurantId = req.restaurantId;
+    const CATEGORIES = await slotKeys(restaurantId);
     const now = nowParts();
     const date = req.query.date || now.date;
 
@@ -410,7 +423,6 @@ exports.getPublicSlots = async (req, res) => {
  * "that day is available / limited / full" BEFORE collecting booking details.
  * Protected by the bot key middleware (see routes/slotRoutes.js).
  */
-const UPCOMING_CATEGORIES = ["Hi-Tea Buffet", "Dinner Buffet", "Pool/Gym", "Wedding", "Auditorium / Movie Night + Hi-Tea", "D'Fusion Revolving Restaurant: A La Carte Menu", "À la carte / Restaurant Reservation"];
 const upcomingCache = new Map();
 
 exports.getUpcomingAvailability = async (req, res) => {
@@ -428,7 +440,7 @@ exports.getUpcomingAvailability = async (req, res) => {
 
     const lines = [];
     const data = {};
-    for (const category of UPCOMING_CATEGORIES) {
+    for (const category of await slotKeys(restaurantId, { skipRooms: true })) {
       const rows = await Promise.all(dates.map(async (date) => {
         try {
           const result = await checkDateAvailability({ restaurantId, date, persons: 1, category });

@@ -1,7 +1,7 @@
 require("dotenv").config();
 const mongoose = require("mongoose");
 const Menu = require("../models/Menu");
-const MENU_CATEGORIES = require("../config/menuCategories");
+const MENU_CATEGORIES = require("../seeds/categorySeed").DEFAULT_CATEGORIES.map((item) => item.name);
 
 const cloudinaryImage = "https://res.cloudinary.com/dohdm64xs/image/upload/q_auto/f_auto/";
 const menus = {

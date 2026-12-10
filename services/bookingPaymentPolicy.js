@@ -1,7 +1,7 @@
 const Setting = require("../models/Setting");
 const { getTimezone } = require("./hotelConfig");
 const Menu = require("../models/Menu");
-const MENU_CATEGORIES = require("../config/menuCategories");
+const { loadCategories } = require("./categoryService");
 const { getAdvanceDefault } = require("../config/hotelDefaults");
 const { recordError } = require("./errorEvents");
 
@@ -39,12 +39,13 @@ function fallbackAdvancePercent() {
 }
 
 async function getAvailableBookingCategories(restaurantId) {
-  const [menuCategories, bookingCategories] = await Promise.all([
+  const [menuCategories, serviceList, bookingCategories] = await Promise.all([
     Menu.distinct("category", { restaurantId }),
+    loadCategories(restaurantId),
     Setting.findOne({ restaurantId }).select("bookingPaymentPolicy.disabledCategories").lean(),
   ]);
   return [...new Set([
-    ...MENU_CATEGORIES,
+    ...serviceList.filter((item) => item.active !== false).map((item) => item.name),
     ...menuCategories,
     ...(bookingCategories?.bookingPaymentPolicy?.disabledCategories || []),
   ].filter(Boolean))].sort((a, b) => a.localeCompare(b));

@@ -6,7 +6,7 @@ const Menu = require("../models/Menu");
 const RoomType = require("../models/RoomType");
 const WeddingBooking = require("../models/WeddingBooking");
 const WeddingHall = require("../models/WeddingHall");
-const MENU_CATEGORIES = require("../config/menuCategories");
+const { loadCategories } = require("../services/categoryService");
 const { normalizeWhatsAppPhone } = require("../utils/phoneNumber");
 const { sendIndependently } = require("../utils/whatsappDelivery");
 const {
@@ -111,8 +111,9 @@ async function loadAudienceData(restaurantId) {
     }
   }
 
+  const serviceNames = (await loadCategories(restaurantId)).filter((item) => item.active !== false).map((item) => item.name);
   const menuByCategory = new Map(menus.map((menu) => [menu.category, menu]));
-  const categories = [...new Set([...MENU_CATEGORIES, ...EXTRA_CATEGORIES])].map((name) => {
+  const categories = [...new Set([...serviceNames, ...EXTRA_CATEGORIES])].map((name) => {
     const menu = menuByCategory.get(name) || {};
     const categoryRoomTypes = name === "Rooms" ? roomTypes : [];
     const venueItems = venues.filter((venue) => {

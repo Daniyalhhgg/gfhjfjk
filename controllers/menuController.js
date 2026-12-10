@@ -1,7 +1,8 @@
 const mongoose = require("mongoose");
 const logger = require("../utils/logger");
 const Menu = require("../models/Menu");
-const MENU_CATEGORIES = require("../config/menuCategories");
+const { resolveCategory, loadCategories, clearCategoryCache } = require("../services/categoryService");
+const Category = require("../models/Category");
 const { parseConfiguredTimeSlots } = require("../services/fixedTimeSlots");
 
 const isRestaurantCategory = (category) => ["À la carte / Restaurant Reservation", "D'Fusion Revolving Restaurant: A La Carte Menu"].includes(category);
@@ -48,8 +49,9 @@ exports.getMenu = async (req, res) => {
 
 exports.upsertMenu = async (req, res) => {
   try {
-    const { category } = req.params;
-    if (!MENU_CATEGORIES.includes(category)) return res.status(400).json({ success: false, message: "Invalid menu category" });
+    const known = await resolveCategory(req.params.category, req.admin.restaurantId);
+    if (!known) return res.status(400).json({ success: false, message: "Invalid menu category" });
+    const category = known.name;
     const allowed = ["title", "subtitle", "badge", "closingLine", "description", "dishes", "menuTimeSlots", "menuSections", "buffetDefaultsVersion", "price", "priceNote", "extraPrices", "weddingPackages", "weddingVenues", "weddingSaladOptions", "weddingDessertOptions", "weddingDefaultsVersion", "grandestOffer", "weddingTaxPercent", "corporateMeals", "corporateMenuPreferences", "corporateTaxPercent", "corporateDefaultsVersion", "corporatePackages", "corporatePackageDefaultsVersion", "roomPriceBasis", "roomCheckInTime", "roomCheckOutTime", "roomStayDurationHours", "roomDefaultsVersion", "restaurantDeals", "restaurantItemPricing", "restaurantPriceBasis", "restaurantDefaultsVersion", "auditoriumOfferVariants", "auditoriumMinimumGuests", "auditoriumPriceBasis", "auditoriumStartingFrom", "auditoriumDefaultsVersion", "auditoriumHighlights", "media", "captionAfterImage", "isActive", "loyalty"];
     const set = { updatedBy: req.admin._id };
     for (const key of allowed) if (req.body[key] !== undefined) set[key] = req.body[key];
@@ -74,7 +76,7 @@ exports.upsertMenu = async (req, res) => {
     if (set.menuTimeSlots !== undefined && (!Array.isArray(set.menuTimeSlots) || set.menuTimeSlots.length > 30 || set.menuTimeSlots.some((slot) => typeof slot !== "string" || slot.trim().length > 120))) {
       return res.status(400).json({ success: false, message: "menuTimeSlots must be a list of up to 30 text slots, each 120 characters or fewer." });
     }
-    if (set.menuTimeSlots !== undefined && ["Hi-Tea Buffet", "Dinner Buffet", "Wedding Package"].includes(category) && !parseConfiguredTimeSlots(set.menuTimeSlots)) {
+    if (set.menuTimeSlots !== undefined && known.timeSlots?.length && !parseConfiguredTimeSlots(set.menuTimeSlots)) {
       return res.status(400).json({ success: false, message: "Time slots must be non-overlapping time ranges, such as 3:00 PM to 5:00 PM." });
     }
     if (set.menuSections !== undefined && (!Array.isArray(set.menuSections) || set.menuSections.length > 50 || set.menuSections.some((section) =>
@@ -188,6 +190,14 @@ exports.upsertMenu = async (req, res) => {
       { $set: set, $setOnInsert: { restaurantId: req.admin.restaurantId, category } },
       { upsert: true, returnDocument: 'after', runValidators: true, setDefaultsOnInsert: true }
     );
+    if (set.menuTimeSlots !== undefined && known.timeSlots?.length) {
+      // Until the Services page is the only editor, time windows saved on the menu card are copied to the service.
+      const parsed = parseConfiguredTimeSlots(set.menuTimeSlots);
+      if (parsed) {
+        await Category.updateOne({ restaurantId: req.admin.restaurantId, name: category }, { $set: { timeSlots: parsed } });
+        clearCategoryCache(req.admin.restaurantId);
+      }
+    }
     if (category === "Wedding Package" && set.weddingVenues !== undefined) {
       const WeddingHall = require("../models/WeddingHall");
       await Promise.all(set.weddingVenues.map((venue) => WeddingHall.updateOne(
@@ -289,12 +299,13 @@ exports.toggleOffer = async (req, res) => {
 
 exports.saveChildPolicy = async (req, res) => {
   try {
-    const { category } = req.params;
     if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
       return res.status(400).json({ success: false, message: "Child policy data is required." });
     }
     const { enabled, ageLimit, maxFreeChildren, requiresGuardian } = req.body;
-    if (!MENU_CATEGORIES.includes(category)) return res.status(400).json({ success: false, message: "Invalid menu category" });
+    const known = await resolveCategory(req.params.category, req.admin.restaurantId);
+    if (!known) return res.status(400).json({ success: false, message: "Invalid menu category" });
+    const category = known.name;
     if (typeof enabled !== "boolean" || typeof requiresGuardian !== "boolean") {
       return res.status(400).json({ success: false, message: "Child policy needs enabled and requiresGuardian boolean values." });
     }
@@ -328,9 +339,10 @@ exports.saveChildPolicy = async (req, res) => {
 
 exports.getPublicMenus = async (req, res) => {
   try {
-    const { category } = req.query;
     const restaurantId = req.restaurantId;
-    if (category && !MENU_CATEGORIES.includes(category)) return res.status(400).json({ success: false, message: "Invalid menu category" });
+    const knownCategory = req.query.category ? await resolveCategory(req.query.category, restaurantId) : null;
+    if (req.query.category && !knownCategory) return res.status(400).json({ success: false, message: "Invalid menu category" });
+    const category = knownCategory?.name;
     const query = { restaurantId };
     if (category) query.category = category;
     const menus = await Menu.find(query).sort({ category: 1 }).lean();

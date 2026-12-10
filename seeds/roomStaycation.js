@@ -25,11 +25,15 @@ async function seedRoomStaycationMenu() {
     return;
   }
   if (Number(existing.roomDefaultsVersion || 0) < staycationMenu.roomDefaultsVersion) {
-    await Menu.updateOne({ _id: existing._id }, {
-      $set: {
-        ...staycationMenu,
-      },
-    });
+    // Staff may have edited this menu, so only fields that are still empty get the starting value.
+    const plain = existing.toObject();
+    const missing = {};
+    for (const [key, value] of Object.entries(staycationMenu)) {
+      const current = plain[key];
+      const isEmpty = current === undefined || current === null || current === "" || (Array.isArray(current) && !current.length);
+      if (isEmpty) missing[key] = value;
+    }
+    await Menu.updateOne({ _id: existing._id }, { $set: { ...missing, roomDefaultsVersion: staycationMenu.roomDefaultsVersion } });
   }
 }
 

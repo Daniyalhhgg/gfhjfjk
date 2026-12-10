@@ -82,8 +82,10 @@ async function isKnownCategory(text, restaurantId) {
 // The time windows of a service, or null when the service has none saved.
 function timeSlotsFor(name, restaurantId) {
   const category = matchCategory(peekCategories(restaurantId), name);
-  if (!category?.timeSlots?.length || category.fromDefaults) return null;
-  return category.timeSlots.map(({ label, startTime, endTime }) => ({ label, startTime, endTime }));
+  if (!category || category.fromDefaults) return null;
+  if (category.timeSlots?.length) return category.timeSlots.map(({ label, startTime, endTime }) => ({ label, startTime, endTime }));
+  // A service added in the CRM with no windows has none. Only the starting services keep the old built-in windows.
+  return DEFAULT_CATEGORIES.some((item) => item.name === category.name) ? null : [];
 }
 
 // Checks and cleans what staff typed on the Services form. Returns the fields to save.
@@ -96,6 +98,13 @@ function validateCategoryInput(body, { others = [] } = {}) {
   if (name && others.some((other) => norm(other.name) === norm(name))) problems.push("Another service already has this name.");
   const kind = body.kind === undefined ? "slot" : body.kind;
   if (!Category.KINDS.includes(kind)) problems.push("The service kind is not valid.");
+
+  const template = body.template === undefined || body.template === "" ? "standard" : body.template;
+  if (!Category.TEMPLATES.includes(template)) problems.push("The menu editor type is not valid.");
+  const themeIn = body.menuTheme && typeof body.menuTheme === "object" ? body.menuTheme : null;
+  const menuTheme = themeIn
+    ? Object.fromEntries(["primary", "gold", "background", "label", "motif"].map((key) => [key, text(themeIn[key]).slice(0, 60)]))
+    : null;
 
   const slots = Array.isArray(body.timeSlots) ? body.timeSlots : [];
   const timeSlots = slots.map((slot) => ({
@@ -123,10 +132,11 @@ function validateCategoryInput(body, { others = [] } = {}) {
 
   const list = (value) => (Array.isArray(value) ? [...new Set(value.map(text).filter(Boolean))] : []);
   const aliases = { en: list(body.aliases?.en), roman: list(body.aliases?.roman), ur: list(body.aliases?.ur) };
+  const keywords = { en: list(body.keywords?.en), roman: list(body.keywords?.roman), ur: list(body.keywords?.ur) };
 
   if (problems.length) throw new AppError("SERVICE_INVALID", { message: problems[0], details: { problems } });
   return {
-    name, kind, timeSlots, minGuests, maxGuests, advancePercent, aliases,
+    name, kind, template, keywords, menuTheme, menuLabel: text(body.menuLabel).slice(0, 80), shortName: text(body.shortName).slice(0, 40), timeSlots, minGuests, maxGuests, advancePercent, aliases,
     icon: text(body.icon).slice(0, 16),
     color: text(body.color).slice(0, 20),
     mediaEnabled: body.mediaEnabled === undefined ? true : Boolean(body.mediaEnabled),

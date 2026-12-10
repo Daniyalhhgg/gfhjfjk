@@ -4,6 +4,7 @@ const Menu = require("../models/Menu");
 const { resolveCategory, loadCategories, clearCategoryCache } = require("../services/categoryService");
 const Category = require("../models/Category");
 const { parseConfiguredTimeSlots } = require("../services/fixedTimeSlots");
+const { validateBands } = require("../services/childPricing");
 
 const isRestaurantCategory = (category) => ["À la carte / Restaurant Reservation", "D'Fusion Revolving Restaurant: A La Carte Menu"].includes(category);
 
@@ -315,8 +316,11 @@ exports.saveChildPolicy = async (req, res) => {
     if (maxFreeChildren !== null && (!Number.isInteger(Number(maxFreeChildren)) || Number(maxFreeChildren) < 1 || Number(maxFreeChildren) > 1000)) {
       return res.status(400).json({ success: false, message: "Maximum free children must be blank for no limit, or a whole number from 1 to 1000." });
     }
+    const checkedBands = validateBands(req.body.bands);
+    if (!checkedBands.ok) return res.status(400).json({ success: false, message: checkedBands.message });
     const childPolicy = {
       enabled,
+      bands: checkedBands.bands,
       ageLimit: Number(ageLimit),
       maxFreeChildren: maxFreeChildren === null ? null : Number(maxFreeChildren),
       requiresGuardian,

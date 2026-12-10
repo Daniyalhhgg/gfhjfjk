@@ -2,6 +2,8 @@ const mongoose = require("mongoose");
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const KINDS = ["slot", "room", "event", "walkin"];
+// Which menu editor a service uses. "standard" fits any new service; the others are the specialised editors.
+const TEMPLATES = ["standard", "buffet", "wedding", "corporate", "rooms", "restaurant", "movie"];
 
 const timeSlotSchema = new mongoose.Schema({
   label: { type: String, default: "", trim: true, maxlength: 40 },
@@ -22,6 +24,10 @@ const categorySchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true, maxlength: 120 },
   icon: { type: String, default: "", trim: true, maxlength: 16 },
   color: { type: String, default: "", trim: true, maxlength: 20 },
+  template: { type: String, enum: TEMPLATES, default: "standard" },
+  shortName: { type: String, default: "", trim: true, maxlength: 40 },
+  menuLabel: { type: String, default: "", trim: true, maxlength: 80 },
+  menuTheme: { type: mongoose.Schema.Types.Mixed, default: null },
   slotKey: { type: String, default: "", trim: true, maxlength: 120 },
   kind: { type: String, enum: KINDS, default: "slot" },
   timeSlots: { type: [timeSlotSchema], default: [] },
@@ -29,6 +35,8 @@ const categorySchema = new mongoose.Schema({
   maxGuests: { type: Number, min: 1, default: null },
   advancePercent: { type: Number, min: 0, max: 100, default: null },
   aliases: { type: aliasSchema, default: () => ({}) },
+  // Words customers use in messages about this service, in three languages. Used to sort inquiries by service.
+  keywords: { type: aliasSchema, default: () => ({}) },
   mediaEnabled: { type: Boolean, default: true },
   active: { type: Boolean, default: true, index: true },
   sortOrder: { type: Number, default: 0 },
@@ -39,3 +47,4 @@ categorySchema.index({ restaurantId: 1, name: 1 }, { unique: true });
 
 module.exports = mongoose.model("Category", categorySchema);
 module.exports.KINDS = KINDS;
+module.exports.TEMPLATES = TEMPLATES;

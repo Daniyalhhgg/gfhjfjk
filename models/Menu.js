@@ -97,8 +97,19 @@ const menuSectionSchema = new mongoose.Schema({
   items: { type: [String], default: [] },
 }, { _id: false });
 
+// One age group with its own price rule (step P4.11). Ages are inclusive.
+const childBandSchema = new mongoose.Schema({
+  label: { type: String, default: "", trim: true, maxlength: 60 },
+  minAge: { type: Number, min: 0, max: 18, required: true },
+  maxAge: { type: Number, min: 0, max: 18, required: true },
+  priceType: { type: String, enum: ["free", "percent", "fixed"], default: "free" },
+  value: { type: Number, min: 0, default: 0 },
+  maxCount: { type: Number, min: 1, default: null },
+}, { _id: false });
+
 const childPolicySchema = new mongoose.Schema({
   enabled: { type: Boolean, default: false },
+  bands: { type: [childBandSchema], default: [] },
   ageLimit: { type: Number, min: 1, max: 18, default: 5 },
   maxFreeChildren: { type: Number, min: 1, default: null },
   requiresGuardian: { type: Boolean, default: false },

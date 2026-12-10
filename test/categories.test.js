@@ -67,3 +67,19 @@ test("service input is checked: overlap, times, guest range, advance percent, du
   bad({ kind: "mystery" }, "kind");
   assert.throws(() => service.validateCategoryInput(ok, { others: [{ name: "brunch" }] }), (error) => error.message.includes("already"));
 });
+
+test("menu editor type, menu label and theme are checked and cleaned", () => {
+  const saved = service.validateCategoryInput({ name: "Spa Day", kind: "slot", template: "standard", menuLabel: " Spa menu ", menuTheme: { primary: "#112233", extra: "x" } });
+  assert.equal(saved.menuLabel, "Spa menu");
+  assert.deepEqual(Object.keys(saved.menuTheme), ["primary", "gold", "background", "label", "motif"]);
+  assert.equal(service.validateCategoryInput({ name: "Plain", kind: "slot" }).template, "standard");
+  assert.throws(() => service.validateCategoryInput({ name: "Bad", kind: "slot", template: "mystery" }), (error) => error.code === "SERVICE_INVALID");
+});
+
+test("a service added in the CRM with no windows has none, while built-in services keep their old windows", async () => {
+  useRows(rows([{ name: "Walk-in Spa", kind: "walkin", active: true, aliases: {}, timeSlots: [] }]));
+  await service.loadCategories();
+  assert.deepEqual(getCategoryTimeSlots("Walk-in Spa", []), []);
+  assert.equal(service.timeSlotsFor("Walk-in Spa")?.length, 0);
+  assert.equal(service.timeSlotsFor("Pool/Gym"), null);
+});

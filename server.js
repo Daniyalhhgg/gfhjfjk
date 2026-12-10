@@ -156,6 +156,7 @@ app.use('/api/agent-requests', require('./routes/agentRequestRoutes'));
 app.use('/api/errors', require('./routes/errorLogRoutes'));
 app.use('/api/payment-accounts', require('./routes/paymentAccountRoutes'));
 app.use('/api/categories', require('./routes/categoryRoutes'));
+app.use('/api', require('./routes/botTextRoutes'));
 
 
 // ======================

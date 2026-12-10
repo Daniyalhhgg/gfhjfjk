@@ -9,6 +9,8 @@ const PERMISSIONS = Object.freeze({
   'error_log.view': ['admin'],
   'services.edit': ['admin', 'manager'],
   'services.view': ['admin', 'manager'],
+  'bot.view': ['admin', 'manager'],
+  'bot.edit': ['admin', 'manager'],
 });
 
 const can = (role, permission) => {

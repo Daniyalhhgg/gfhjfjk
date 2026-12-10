@@ -10,6 +10,7 @@ const {
 } = require('../controllers/chatController');
 
 const auth = require('../middleware/auth');
+const inboundController = require('../controllers/inboundController');
 const { botAuth } = require('../middleware/botAuth');
 
 // ======================
@@ -32,6 +33,8 @@ if (typeof saveWhatsAppBotMessage === 'function') {
 } else {
   logger.error('❌ saveWhatsAppBotMessage is not a function');
 }
+
+router.post('/whatsapp/claim', botAuth, inboundController.claim);
 
 // 2. Protected routes with specific paths
 if (typeof sendMessage === 'function') {

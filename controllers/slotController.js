@@ -218,7 +218,7 @@ exports.getSlotsByMonth = async (req, res) => {
     });
 
     // Every service that has time windows is sent, so the calendar needs no list of its own.
-    const services = (await loadCategories(restaurantId)).filter((item) => item.active !== false && item.timeSlots?.length);
+    const services = (await loadCategories(restaurantId)).filter((item) => item.active !== false && (item.timeSlots?.length || item.kind !== "event"));
     const slotConfigs = Object.fromEntries(services.map((item) => [
       item.slotKey || item.name,
       getCategoryTimeSlots(item.name, menus.find((menu) => menu.category === item.name)?.menuTimeSlots || []),

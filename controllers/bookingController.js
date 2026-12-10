@@ -29,7 +29,7 @@ const {
   setPaymentDeadline,
 } = require("../services/bookingPaymentPolicy");
 const { checkBookingPrice, handlePriceCheck } = require("../services/pricing");
-const { findServiceProblem, resolveCategory } = require("../services/categoryService");
+const { findServiceProblem, resolveCategory, timeSlotsFor } = require("../services/categoryService");
 const { paymentInstructionsFor, buildInstructions: buildPaymentInstructions, accountSnapshot } = require("../services/paymentAccountService");
 const { isRecentPaymentProofRequest, mediaUnreadableReply } = require("../services/whatsappMediaIntent");
 
@@ -462,6 +462,8 @@ async function checkBookingCapacity(data, restaurantId) {
     throw error;
   }
   if (category === "Corporate") return null;
+  // A service added in the CRM with no time windows has no slot capacity to check.
+  if (timeSlotsFor(category, restaurantId)?.length === 0) return null;
   return checkAvailability({
     restaurantId,
     date: date.toISOString().slice(0, 10),
@@ -669,6 +671,20 @@ exports.getBookingById = async (req, res) => {
 // ======================
 // Create booking from WhatsApp (n8n)
 // ======================
+// Same answer the first request got, without saving or alerting anything a second time.
+const respondWithExistingBooking = async (res, booking) => {
+  let payment = await paymentInstructions(booking);
+  if (!payment || typeof payment !== "object") payment = unconfiguredPayment(booking);
+  return res.status(200).json({
+    success: true,
+    duplicate: true,
+    message: "Booking already saved for this request",
+    data: booking,
+    paymentInstructions: payment,
+    payment,
+  });
+};
+
 exports.createBookingFromWhatsApp = async (req, res) => {
   try {
     const { bookingData, fromNumber } = req.body;
@@ -694,6 +710,11 @@ exports.createBookingFromWhatsApp = async (req, res) => {
       return res.status(400).json({ success: false, message: "bookingData must be an object" });
     }
     const assignedRestaurantId = parsed.restaurantId || restaurantId;
+    const requestKey = String(req.body.requestKey || parsed.requestKey || "").trim().slice(0, 200);
+    if (requestKey) {
+      const existing = await Booking.findOne({ restaurantId: assignedRestaurantId, requestKey });
+      if (existing) return respondWithExistingBooking(res, existing);
+    }
     const roomBooking = isRoomBooking(parsed);
     const totalAmount = Number(parsed.totalAmount);
     if (!roomBooking && (!Number.isFinite(totalAmount) || totalAmount <= 0)) {
@@ -817,10 +838,21 @@ exports.createBookingFromWhatsApp = async (req, res) => {
       payload.advanceAmount = calculateAdvanceAmount(payload.totalAmount, policy.advancePercent);
     }
     if (payload.advancePercent > 0) setPaymentDeadline(payload, policy);
-    const booking = await Booking.create({
-      ...payload,
-      notes: parsed.notes || "",
-    });
+    let booking;
+    try {
+      booking = await Booking.create({
+        ...payload,
+        ...(requestKey ? { requestKey } : {}),
+        notes: parsed.notes || "",
+      });
+    } catch (createError) {
+      // Two identical requests arrived together: the second one gets the booking the first one saved.
+      if (createError?.code === 11000 && requestKey) {
+        const winner = await Booking.findOne({ restaurantId: assignedRestaurantId, requestKey });
+        if (winner) return respondWithExistingBooking(res, winner);
+      }
+      throw createError;
+    }
 
     logger.debug("✅ Booking created:", booking._id);
 

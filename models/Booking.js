@@ -145,6 +145,8 @@ const bookingSchema = new mongoose.Schema(
       default: "whatsapp-bot",
       index: true,
     },
+    // Set by the workflow from the WhatsApp message id, so a repeated request returns the same booking.
+    requestKey: { type: String, default: undefined, trim: true },
     customerLanguage: {
       type: String,
       enum: ["en", "roman", "ur", ""],
@@ -260,5 +262,9 @@ bookingSchema.pre("save", async function () {
 bookingSchema.index({ restaurantId: 1, status: 1, bookingDate: 1 });
 bookingSchema.index({ restaurantId: 1, customerPhone: 1 });
 bookingSchema.index({ restaurantId: 1, createdAt: -1 });
+bookingSchema.index(
+  { restaurantId: 1, requestKey: 1 },
+  { unique: true, partialFilterExpression: { requestKey: { $type: "string" } } }
+);
 
 module.exports = mongoose.model("Booking", bookingSchema);

@@ -1,0 +1,214 @@
+[
+  {
+    "key": "payment_details_pending",
+    "channel": "whatsapp",
+    "duty": "payment",
+    "description": "The customer is waiting for payment details and no payment account is set up.",
+    "placeholders": [],
+    "texts": {
+      "en": "Thank you! Our team will share the payment details with you shortly.",
+      "roman": "Shukriya! Hamari team jald hi aap ko payment ki details share kar degi.",
+      "ur": "شکریہ! ہماری ٹیم جلد ہی آپ کو ادائیگی کی تفصیلات بھیج دے گی۔"
+    }
+  },
+  {
+    "key": "payment_proof_received",
+    "channel": "whatsapp",
+    "duty": "payment",
+    "description": "A payment screenshot was attached to the booking.",
+    "placeholders": [],
+    "texts": {
+      "en": "We have received your payment screenshot. Our team is verifying it and will confirm shortly.",
+      "roman": "Aap ka payment screenshot mil gaya hai. Hamari team isay verify kar rahi hai aur jald confirm karegi.",
+      "ur": "آپ کا ادائیگی کا اسکرین شاٹ موصول ہو گیا ہے۔ ہماری ٹیم اس کی تصدیق کر رہی ہے اور جلد آپ کو بتائے گی۔"
+    }
+  },
+  {
+    "key": "payment_proof_not_payment",
+    "channel": "whatsapp",
+    "duty": "payment",
+    "description": "The customer sent a picture that is not a payment screenshot.",
+    "placeholders": [],
+    "texts": {
+      "en": "This does not look like a payment screenshot. Please send the screenshot of your advance payment here.",
+      "roman": "Yeh payment ka screenshot nahi lag raha. Meherbani karke apni advance payment ka screenshot yahan bhejein.",
+      "ur": "یہ ادائیگی کا اسکرین شاٹ نہیں لگ رہا۔ براہِ مہربانی اپنی ایڈوانس ادائیگی کا اسکرین شاٹ یہاں بھیجیں۔"
+    }
+  },
+  {
+    "key": "payment_proof_confirm_question",
+    "channel": "whatsapp",
+    "duty": "payment",
+    "description": "The bot is not sure the picture is a payment proof and asks the customer.",
+    "placeholders": [],
+    "texts": {
+      "en": "Is this your advance payment screenshot? Please reply Yes or No.",
+      "roman": "Kya yeh aap ki advance payment ka screenshot hai? Meherbani karke Haan ya Nahi likhein.",
+      "ur": "کیا یہ آپ کی ایڈوانس ادائیگی کا اسکرین شاٹ ہے؟ براہِ مہربانی ہاں یا نہیں لکھیں۔"
+    }
+  },
+  {
+    "key": "handoff_connecting",
+    "channel": "whatsapp",
+    "duty": "handoff",
+    "description": "Sent when the customer is being passed to a person.",
+    "placeholders": [],
+    "texts": {
+      "en": "Please wait a moment. I am connecting you with a member of our team.",
+      "roman": "Meherbani karke thora intezar karein. Main aap ko hamari team ke member se connect kar rahi hoon.",
+      "ur": "براہِ مہربانی ذرا انتظار کریں۔ میں آپ کو ہماری ٹیم کے رکن سے ملا رہی ہوں۔"
+    }
+  },
+  {
+    "key": "holding_reply",
+    "channel": "whatsapp",
+    "duty": "conversation",
+    "description": "Sent when the bot cannot answer right now. The team is told separately.",
+    "placeholders": [],
+    "texts": {
+      "en": "Thank you for your message. Our team is checking the details and will get back to you shortly.",
+      "roman": "Aap ke message ka shukriya. Hamari team details check kar rahi hai aur jald aap se rabta karegi.",
+      "ur": "آپ کے پیغام کا شکریہ۔ ہماری ٹیم تفصیلات دیکھ رہی ہے اور جلد آپ سے رابطہ کرے گی۔"
+    }
+  },
+  {
+    "key": "booking_not_saved",
+    "channel": "whatsapp",
+    "duty": "booking",
+    "description": "The booking could not be saved. The team has been alerted.",
+    "placeholders": [],
+    "texts": {
+      "en": "We could not save your request right now. Our team has been informed and will contact you shortly.",
+      "roman": "Abhi aap ki request save nahi ho saki. Hamari team ko bata diya gaya hai aur woh jald aap se rabta karegi.",
+      "ur": "اس وقت آپ کی درخواست محفوظ نہیں ہو سکی۔ ہماری ٹیم کو اطلاع دے دی گئی ہے اور وہ جلد آپ سے رابطہ کرے گی۔"
+    }
+  },
+  {
+    "key": "price_check_holding",
+    "channel": "whatsapp",
+    "duty": "booking",
+    "description": "The total sent by the AI did not match the menu price, so the booking waits for staff.",
+    "placeholders": [],
+    "texts": {
+      "en": "We are confirming the final price for your booking. Our team will message you shortly.",
+      "roman": "Hum aap ki booking ki final price confirm kar rahe hain. Hamari team jald aap ko message karegi.",
+      "ur": "ہم آپ کی بکنگ کی حتمی قیمت کی تصدیق کر رہے ہیں۔ ہماری ٹیم جلد آپ کو پیغام بھیجے گی۔"
+    }
+  },
+  {
+    "key": "followup_not_saved",
+    "channel": "whatsapp",
+    "duty": "follow_up",
+    "description": "A follow-up reminder could not be saved.",
+    "placeholders": [],
+    "texts": {
+      "en": "We could not save your follow-up request. Our team has been informed.",
+      "roman": "Aap ki follow-up request save nahi ho saki. Hamari team ko bata diya gaya hai.",
+      "ur": "آپ کی فالو اپ درخواست محفوظ نہیں ہو سکی۔ ہماری ٹیم کو اطلاع دے دی گئی ہے۔"
+    }
+  },
+  {
+    "key": "ask_service",
+    "channel": "whatsapp",
+    "duty": "booking",
+    "description": "Asking which service the customer wants.",
+    "placeholders": [],
+    "texts": {
+      "en": "Which service would you like to book?",
+      "roman": "Aap kaun si service book karna chahte hain?",
+      "ur": "آپ کون سی سروس بک کرنا چاہتے ہیں؟"
+    }
+  },
+  {
+    "key": "ask_date",
+    "channel": "whatsapp",
+    "duty": "booking",
+    "description": "Asking for the booking date.",
+    "placeholders": [],
+    "texts": {
+      "en": "For which date would you like to book?",
+      "roman": "Aap kis tareekh ke liye book karna chahte hain?",
+      "ur": "آپ کس تاریخ کے لیے بک کرنا چاہتے ہیں؟"
+    }
+  },
+  {
+    "key": "ask_slot",
+    "channel": "whatsapp",
+    "duty": "booking",
+    "description": "Asking which time slot.",
+    "placeholders": [
+      "SLOTS"
+    ],
+    "texts": {
+      "en": "Which time would you like? Available: {{SLOTS}}",
+      "roman": "Aap kaun sa waqt chahte hain? Maujood hain: {{SLOTS}}",
+      "ur": "آپ کون سا وقت چاہتے ہیں؟ دستیاب: {{SLOTS}}"
+    }
+  },
+  {
+    "key": "ask_adults",
+    "channel": "whatsapp",
+    "duty": "booking",
+    "description": "Asking how many adults are coming.",
+    "placeholders": [],
+    "texts": {
+      "en": "How many adults will be coming?",
+      "roman": "Kitne bade (adults) aayenge?",
+      "ur": "کتنے بالغ افراد آئیں گے؟"
+    }
+  },
+  {
+    "key": "ask_children",
+    "channel": "whatsapp",
+    "duty": "booking",
+    "description": "Asking how many children, per age group. Zero is a valid answer.",
+    "placeholders": [
+      "BANDS"
+    ],
+    "texts": {
+      "en": "How many children will come? {{BANDS}} Please say 0 if none.",
+      "roman": "Kitne bachay aayenge? {{BANDS}} Agar koi nahi to 0 likh dein.",
+      "ur": "کتنے بچے آئیں گے؟ {{BANDS}} اگر کوئی نہیں تو 0 لکھ دیں۔"
+    }
+  },
+  {
+    "key": "ask_guardian",
+    "channel": "whatsapp",
+    "duty": "booking",
+    "description": "Asking whether a parent or guardian comes with the children.",
+    "placeholders": [],
+    "texts": {
+      "en": "Will the children be accompanied by a parent or guardian?",
+      "roman": "Kya bachon ke saath un ke walid ya walida (guardian) hon ge?",
+      "ur": "کیا بچوں کے ساتھ والدین یا سرپرست ہوں گے؟"
+    }
+  },
+  {
+    "key": "confirm_counts",
+    "channel": "whatsapp",
+    "duty": "booking",
+    "description": "Confirming an unclear guest count.",
+    "placeholders": [
+      "ADULTS",
+      "CHILDREN",
+      "TOTAL"
+    ],
+    "texts": {
+      "en": "Just to confirm: {{ADULTS}} adults and {{CHILDREN}} children, total {{TOTAL}}?",
+      "roman": "Tasdeeq ke liye: {{ADULTS}} bade aur {{CHILDREN}} bachay, kul {{TOTAL}}?",
+      "ur": "تصدیق کے لیے: {{ADULTS}} بالغ اور {{CHILDREN}} بچے، کل {{TOTAL}}؟"
+    }
+  },
+  {
+    "key": "ask_count_again",
+    "channel": "whatsapp",
+    "duty": "booking",
+    "description": "The count could not be read.",
+    "placeholders": [],
+    "texts": {
+      "en": "Sorry, I could not read the number. Please send it as a digit, for example 2.",
+      "roman": "Maaf kijiye, number samajh nahi aaya. Barah-e-meharbani digit mein likhein, jaise 2.",
+      "ur": "معذرت، تعداد سمجھ نہیں آئی۔ براہ کرم ہندسے میں لکھیں، جیسے 2۔"
+    }
+  }
+]

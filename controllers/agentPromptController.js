@@ -2,8 +2,13 @@ const Setting = require("../models/Setting");
 const logger = require("../utils/logger");
 const defaultConfig = require("../config/defaultAgentPrompt.json");
 const { getBookingPaymentPolicy } = require("../services/bookingPaymentPolicy");
+const { PLACEHOLDERS, unknownPlaceholders, fillPrompt, loadPromptValues, buildLiveFactsBlock, isLegacyDefault } = require("../services/promptTemplate");
+const { getHotel } = require("../services/hotelConfig");
 const defaultPrompt = defaultConfig.prompt;
 const DEFAULT_VERSION = Number(defaultConfig.version) || 1;
+// Prompts stored before version 7 are replaced by a newer built-in prompt as before. From version 7 on, a prompt staff
+// changed is never replaced; only an unchanged built-in prompt is upgraded (step P4.4).
+const UNCONDITIONAL_UPGRADE_BELOW = 7;
 const followUpDelayLabel = (minutes) => {
   if (minutes % 1440 === 0) return `${minutes / 1440} day${minutes === 1440 ? "" : "s"}`;
   if (minutes % 60 === 0) return `${minutes / 60} hour${minutes === 60 ? "" : "s"}`;
@@ -70,8 +75,9 @@ const buildCustomerAgentIdentityInstruction = (agents) => {
   ].join(" ");
 };
 
-const buildLiveAgentPrompt = ({ content, delayMinutes, livePolicy, agents }) => [
-  promptWithFollowUpTiming(content, delayMinutes),
+const buildLiveAgentPrompt = ({ content, delayMinutes, livePolicy, agents, values = null }) => [
+  values ? fillPrompt(promptWithFollowUpTiming(content, delayMinutes), values) : promptWithFollowUpTiming(content, delayMinutes),
+  ...(values ? [buildLiveFactsBlock(values)] : []),
   livePolicy,
   SERVICE_OFFER_INSTRUCTION,
   SERVICE_DETAILS_INSTRUCTION,
@@ -112,7 +118,8 @@ const getOrCreatePromptSettings = async (restaurantId) => {
       history: setting.agentPrompt?.history || [],
     };
     await setting.save();
-  } else if ((setting.agentPrompt.defaultVersion || 0) < DEFAULT_VERSION) {
+  } else if ((setting.agentPrompt.defaultVersion || 0) < DEFAULT_VERSION
+    && ((setting.agentPrompt.defaultVersion || 0) < UNCONDITIONAL_UPGRADE_BELOW || isLegacyDefault(setting.agentPrompt.content))) {
     // An older prompt is still stored (for example the one from before this release).
     // Replace it once with the current built-in prompt and keep the old text in history so nothing is lost.
     const previous = setting.agentPrompt;
@@ -141,7 +148,7 @@ exports.getAgentPrompt = async (req, res) => {
     const setting = await getOrCreatePromptSettings(req.admin.restaurantId);
     const promptData = setting.agentPrompt.toObject ? setting.agentPrompt.toObject() : setting.agentPrompt;
     const delayMinutes = Number(setting.followUpReminderDelayMinutes) || 1440;
-    res.json({ success: true, data: { ...promptData, content: promptWithFollowUpTiming(setting.agentPrompt.content, delayMinutes) } });
+    res.json({ success: true, data: { ...promptData, content: promptWithFollowUpTiming(setting.agentPrompt.content, delayMinutes), placeholders: PLACEHOLDERS } });
   } catch (error) {
     logger.error("getAgentPrompt error:", error);
     res.status(500).json({ success: false, message: error.message });
@@ -157,6 +164,10 @@ const saveAgentPrompt = async (req, res, content) => {
       return res.status(400).json({ success: false, message: `Prompt content must be ${MAX_PROMPT_LENGTH} characters or fewer.` });
     }
 
+    const unknown = unknownPlaceholders(content);
+    if (unknown.length) {
+      return res.status(400).json({ success: false, message: `Unknown placeholder: ${unknown.map((name) => `{{${name}}}`).join(", ")}. Use only ${PLACEHOLDERS.map((item) => `{{${item.name}}}`).join(", ")}.` });
+    }
     const restaurantId = req.admin.restaurantId;
     const setting = await getOrCreatePromptSettings(restaurantId);
     const now = new Date();
@@ -194,9 +205,11 @@ exports.getPublicAgentPrompt = async (req, res) => {
     if (!restaurantId || restaurantId.length > 100) {
       return res.status(400).json({ success: false, message: "A valid restaurantId is required." });
     }
-    const [setting, policy] = await Promise.all([
+    const [setting, policy, values, hotel] = await Promise.all([
       getOrCreatePromptSettings(restaurantId),
       getBookingPaymentPolicy(restaurantId),
+      loadPromptValues(restaurantId),
+      getHotel(restaurantId),
     ]);
     const delayMinutes = Number(setting.followUpReminderDelayMinutes) || 1440;
     const actionText = {
@@ -206,7 +219,7 @@ exports.getPublicAgentPrompt = async (req, res) => {
     }[policy.deadlineAction];
     const deadlineText = policy.deadlineMode === "duration"
       ? `${policy.deadlineDurationValue} ${policy.deadlineDurationUnit} after booking or quotation acceptance`
-      : `${policy.deadlineMode === "same_day" ? "the same Pakistan-local day" : "the next Pakistan-local day"} at ${policy.deadlineTime} Pakistan time`;
+      : `${policy.deadlineMode === "same_day" ? "the same day" : "the next day"} at ${policy.deadlineTime} (${hotel.timezone} time)`;
     const disabledCategories = Array.isArray(policy.disabledCategories) ? policy.disabledCategories : [];
     const livePolicy = [
       "LIVE BOOKING PAYMENT POLICY (authoritative; overrides any conflicting advance/deadline percentages or rules elsewhere in this prompt):",
@@ -231,6 +244,7 @@ exports.getPublicAgentPrompt = async (req, res) => {
           delayMinutes,
           livePolicy,
           agents: setting.aiAgents,
+          values,
         }),
         revision: setting.agentPrompt.revision,
         bookingPaymentPolicy: policy,

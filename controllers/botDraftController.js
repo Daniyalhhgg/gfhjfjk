@@ -1,0 +1,62 @@
+const BookingDraft = require("../models/BookingDraft");
+const Menu = require("../models/Menu");
+const logger = require("../utils/logger");
+const { resolveCategory } = require("../services/categoryService");
+const { loadKeywordLists, wordsOf } = require("../services/keywordService");
+const { getTimezone } = require("../services/hotelConfig");
+const { updateDraft, parseEntries } = require("../services/bookingDraftService");
+const { buildQuote, bandsOf } = require("../services/childPricing");
+
+const todayInHotel = () => new Intl.DateTimeFormat("en-CA", { timeZone: getTimezone(), year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+
+const pricingFor = (restaurantId) => async (service) => {
+  const menu = await Menu.findOne({ restaurantId, category: service.name }).select("price childPolicy").lean();
+  return { unitPrice: menu ? Number(menu.price) : NaN, childPolicy: menu?.childPolicy || null };
+};
+
+// POST /api/bot/draft/update - the workflow sends what the customer said; the answer says what to ask next or the quote.
+exports.update = async (req, res) => {
+  try {
+    const restaurantId = req.restaurantId;
+    const customerPhone = String(req.body?.phone || "").replace(/\D/g, "");
+    if (!customerPhone) return res.status(400).json({ success: false, code: "PHONE_REQUIRED", message: "phone is required" });
+    const lists = await loadKeywordLists(restaurantId);
+    const deps = {
+      restaurantId,
+      customerPhone,
+      getService: (text) => resolveCategory(text, restaurantId),
+      getPricing: pricingFor(restaurantId),
+      numberEntries: () => parseEntries(wordsOf(lists, "number_words")),
+      today: todayInHotel,
+      load: () => BookingDraft.findOne({ restaurantId, customerPhone }).lean(),
+      save: (draft) => BookingDraft.updateOne({ restaurantId, customerPhone }, { $set: { ...draft, updatedAt: new Date() } }, { upsert: true }),
+      clear: () => BookingDraft.deleteOne({ restaurantId, customerPhone }),
+    };
+    const result = await updateDraft(deps, req.body?.patch || {});
+    res.status(200).json({ success: true, ...result });
+  } catch (error) {
+    logger.error("Booking draft update failed:", error.message);
+    res.status(500).json({ success: false, message: "Could not update the booking draft." });
+  }
+};
+
+// POST /api/child-policy/simulate - the CRM simulator: what the bot would quote for these guests.
+exports.simulate = async (req, res) => {
+  try {
+    const restaurantId = req.admin?.restaurantId || req.restaurantId;
+    const service = await resolveCategory(req.body?.category, restaurantId);
+    if (!service) return res.status(404).json({ success: false, code: "SERVICE_UNKNOWN", message: "Unknown service." });
+    const pricing = await pricingFor(restaurantId)(service);
+    const quote = buildQuote({
+      unitPrice: pricing.unitPrice,
+      adults: Number(req.body?.adults),
+      children: Array.isArray(req.body?.children) ? req.body.children : [],
+      guardianAccompanied: req.body?.guardianAccompanied,
+      policy: pricing.childPolicy,
+    });
+    res.status(200).json({ success: true, service: service.name, bands: bandsOf(pricing.childPolicy), quote });
+  } catch (error) {
+    logger.error("Child policy simulation failed:", error.message);
+    res.status(500).json({ success: false, message: "Could not run the simulation." });
+  }
+};

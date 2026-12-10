@@ -21,58 +21,6 @@ const generateToken = (admin) => {
 };
 
 // ======================
-// Register Admin
-// ======================
-exports.register = async (req, res) => {
-  try {
-    const { name, email, password, restaurantId } = req.body;
-
-    console.log(`📝 Register attempt: ${email}`);
-
-    // Check if admin already exists
-    let admin = await Admin.findOne({ email });
-    if (admin) {
-      return res.status(400).json({
-        success: false,
-        message: 'Admin already exists'
-      });
-    }
-
-    admin = new Admin({
-      name,
-      email,
-      password,
-      restaurantId: restaurantId || 'restaurant-1',
-    });
-
-    await admin.save();
-
-    const token = generateToken(admin);
-    setAuthCookie(res, token);
-
-    console.log(`✅ Admin registered: ${email}`);
-
-    res.status(201).json({
-      success: true,
-      message: 'Admin registered successfully',
-      admin: {
-        id: admin._id,
-        name: admin.name,
-        email: admin.email,
-        role: admin.role,
-        restaurantId: admin.restaurantId,
-      },
-    });
-  } catch (error) {
-    console.error(`❌ Register error:`, error);
-    res.status(500).json({
-      success: false,
-      message: error.message
-    });
-  }
-};
-
-// ======================
 // LOGIN (FIXED)
 // ======================
 exports.login = async (req, res) => {

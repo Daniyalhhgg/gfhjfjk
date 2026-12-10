@@ -55,7 +55,7 @@ exports.saveYesterdayRevenue = async (req, res) => {
     const setting = await Setting.findOneAndUpdate(
       { restaurantId: req.admin.restaurantId },
       { $setOnInsert: { restaurantId: req.admin.restaurantId } },
-      { upsert: true, new: true, setDefaultsOnInsert: true },
+      { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
     );
     const entry = setting.dailyRevenueEntries.find((item) => item.date === date);
     const updatedAt = new Date();

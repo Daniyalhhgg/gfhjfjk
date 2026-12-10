@@ -185,7 +185,7 @@ exports.upsertMenu = async (req, res) => {
     const menu = await Menu.findOneAndUpdate(
       { restaurantId: req.admin.restaurantId, category },
       { $set: set, $setOnInsert: { restaurantId: req.admin.restaurantId, category } },
-      { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }
+      { upsert: true, returnDocument: 'after', runValidators: true, setDefaultsOnInsert: true }
     );
     if (category === "Wedding Package" && set.weddingVenues !== undefined) {
       const WeddingHall = require("../models/WeddingHall");
@@ -315,7 +315,7 @@ exports.saveChildPolicy = async (req, res) => {
         $set: { childPolicy, updatedBy: req.admin._id },
         $setOnInsert: { restaurantId: req.admin.restaurantId, category, isActive: false },
       },
-      { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }
+      { upsert: true, returnDocument: 'after', runValidators: true, setDefaultsOnInsert: true }
     );
     emitMenuUpdate(req, menu, category);
     res.json({ success: true, data: menu });

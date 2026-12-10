@@ -219,7 +219,7 @@ exports.updateHall = async (req, res) => {
     const hall = await WeddingHall.findOneAndUpdate(
       { _id: req.params.hallId, restaurantId: req.admin.restaurantId, venueType: "wedding_hall" },
       { name: name.trim(), capacity: Number(capacity), rentalPrice: Number(rentalPrice), priceNote: String(priceNote || ""), isActive: isActive !== false },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
     if (!hall) return res.status(404).json({ success: false, message: "Wedding hall not found." });
     res.json({ success: true, data: hall });
@@ -333,7 +333,7 @@ exports.updateHallDate = async (req, res) => {
     const record = await WeddingHallDate.findOneAndUpdate(
       { restaurantId, hallId, date },
       { status, note: String(req.body.note || "").slice(0, 500), updatedBy: req.admin._id, ...(status === "available" ? { bookingId: null } : {}) },
-      { upsert: true, new: true, runValidators: true }
+      { upsert: true, returnDocument: 'after', runValidators: true }
     );
     res.json({ success: true, data: record });
   } catch (error) {
@@ -1192,7 +1192,7 @@ async function reserveHall(booking, admin) {
   const record = await WeddingHallDate.findOneAndUpdate(
     { restaurantId: booking.restaurantId, hallId: booking.hallId, date, status: "available" },
     { $set: { status: "booked", bookingId: booking._id, updatedBy: admin._id, note: "Reserved by confirmed wedding booking." } },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (record) return;
   const existing = await WeddingHallDate.findOne({ restaurantId: booking.restaurantId, hallId: booking.hallId, date });

@@ -257,7 +257,7 @@ exports.updateHallDate = async (req, res) => {
     const row = await WeddingHallDate.findOneAndUpdate(
       { restaurantId: req.admin.restaurantId, hallId, date },
       { status, note: String(req.body.note || "").slice(0, 500), updatedBy: req.admin._id, ...(status === "available" ? { bookingId: null } : {}) },
-      { upsert: true, new: true, runValidators: true },
+      { upsert: true, returnDocument: 'after', runValidators: true },
     );
     res.json({ success: true, data: row });
   } catch (error) {
@@ -535,7 +535,7 @@ async function reserveVenue(booking, admin) {
   const saved = await WeddingHallDate.findOneAndUpdate(
     { restaurantId: booking.restaurantId, hallId: venue._id, date, status: "available" },
     { $set: { status: "booked", bookingId: booking._id, updatedBy: admin._id, note: "Reserved by confirmed corporate event." } },
-    { new: true },
+    { returnDocument: 'after' },
   );
   if (saved) return;
   const existing = await WeddingHallDate.findOne({ restaurantId: booking.restaurantId, hallId: venue._id, date });

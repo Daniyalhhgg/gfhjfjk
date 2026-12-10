@@ -221,7 +221,7 @@ async function cancelRemindersAfterCustomerReply(req, res) {
       const updated = await Reminder.findOneAndUpdate(
         { _id: reminder._id, status: "pending" },
         { $set: { status: "cancelled" } },
-        { new: true }
+        { returnDocument: 'after' }
       );
       if (!updated) continue;
       try {
@@ -298,7 +298,7 @@ async function updateStatus(req, res) {
     const reminder = await Reminder.findOneAndUpdate(
       { _id: reminderId, restaurantId: req.admin.restaurantId },
       { $set: { status, ...(status === "sent" || status === "completed" ? { completedAt: new Date() } : {}) } },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
     if (!reminder) return res.status(404).json({ success: false, error: "Reminder not found." });
     if (["sent", "completed", "cancelled"].includes(status)) await cancelJob(reminder.jobId);

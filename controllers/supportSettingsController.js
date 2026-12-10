@@ -155,7 +155,7 @@ exports.saveSettings = async (req, res) => {
     const settings = await SupportSettings.findOneAndUpdate(
       { restaurantId },
       { $set: parsed.value },
-      { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }
+      { upsert: true, returnDocument: 'after', runValidators: true, setDefaultsOnInsert: true }
     );
     const openRequests = await AgentRequest.find({ restaurantId, status: "open" })
       .select("_id createdAt escalationLevel")
@@ -194,7 +194,7 @@ exports.saveWhatsappAlertNumbers = async (req, res) => {
     const settings = await SupportSettings.findOneAndUpdate(
       { restaurantId },
       { $set: { whatsappAlertNumbers: parsed.value } },
-      { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true },
+      { upsert: true, returnDocument: 'after', runValidators: true, setDefaultsOnInsert: true },
     ).lean();
     res.json({ success: true, data: settings.whatsappAlertNumbers });
   } catch (error) {

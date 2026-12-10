@@ -1162,7 +1162,7 @@ exports.updateBooking = async (req, res) => {
     const booking = await Booking.findOneAndUpdate(
       { _id: id, restaurantId: req.admin.restaurantId },
       updateData,
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
 
     if (!booking) {

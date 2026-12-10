@@ -55,7 +55,7 @@ const setHumanMode = async (phone, on) => {
   await HumanModeState.findOneAndUpdate(
     { phoneKey: phoneKey(phone) },
     { $set: { on: Boolean(on), phone: digitsOnly(phone) } },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
+    { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
   );
 };
 
@@ -288,7 +288,7 @@ exports.take = async (req, res) => {
     const updated = await AgentRequest.findOneAndUpdate(
       { _id: doc._id, restaurantId: req.admin.restaurantId, status: previousStatus },
       { $set: { status: "taken", takenAt: new Date(), takenBy: req.admin._id, seen: true } },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!updated) return res.status(409).json({ success: false, message: "This request changed before it could be taken over." });
     try {
@@ -320,7 +320,7 @@ exports.resolve = async (req, res) => {
     const updated = await AgentRequest.findOneAndUpdate(
       { _id: doc._id, restaurantId: req.admin.restaurantId, status: previousStatus },
       { $set: { status: "resolved", resolvedAt, seen: true, timeoutAt: null, nextEscalationAt: null } },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!updated) return res.status(409).json({ success: false, message: "This request changed before it could be resolved." });
     try {

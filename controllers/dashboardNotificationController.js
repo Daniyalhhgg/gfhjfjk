@@ -25,7 +25,7 @@ exports.markNotificationRead = async (req, res) => {
     const notification = await DashboardNotification.findOneAndUpdate(
       { _id: req.params.id, restaurantId: req.admin.restaurantId, readAt: null },
       { $set: { readAt: new Date() } },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!notification) {
       const existing = await DashboardNotification.exists({ _id: req.params.id, restaurantId: req.admin.restaurantId });

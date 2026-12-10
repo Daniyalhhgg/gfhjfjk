@@ -6,6 +6,13 @@ const RoomType = require("../models/RoomType");
 const WeddingBooking = require("../models/WeddingBooking");
 const WeddingHall = require("../models/WeddingHall");
 const MENU_CATEGORIES = require("../config/menuCategories");
+const { normalizeWhatsAppPhone } = require("../utils/phoneNumber");
+const { sendIndependently } = require("../utils/whatsappDelivery");
+const {
+  getMediaTemplateConfig,
+  buildNativeMediaPayload,
+  buildMediaTemplatePayload,
+} = require("../utils/broadcastMedia");
 
 const WA_API_URL = `https://graph.facebook.com/v18.0/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`;
 const EXTRA_CATEGORIES = ["Wedding Halls", "Corporate Halls", "Board Rooms"];
@@ -26,12 +33,6 @@ const CATEGORY_ALIASES = {
 };
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const normalizePhone = (value) => {
-  const digits = String(value || "").replace(/\D/g, "");
-  if (/^0\d{10}$/.test(digits)) return `92${digits.slice(1)}`;
-  if (/^\d{10}$/.test(digits)) return `92${digits}`;
-  return digits;
-};
 const normalizeText = (value) => String(value || "").toLocaleLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 const hasPhrase = (text, phrase) => {
   const haystack = ` ${normalizeText(text)} `;
@@ -67,7 +68,7 @@ async function loadAudienceData(restaurantId) {
 
   const customers = new Map();
   const getCustomer = (phone, name = "") => {
-    const normalized = normalizePhone(phone);
+    const normalized = normalizeWhatsAppPhone(phone);
     if (!/^\d{10,15}$/.test(normalized)) return null;
     if (!customers.has(normalized)) customers.set(normalized, {
       phone: normalized,
@@ -165,7 +166,11 @@ function getMenuLeadContact(customer, category) {
 
 async function getSegment(restaurantId, category, item) {
   const { customers, categories } = await loadAudienceData(restaurantId);
-  if (!category) return { customers: [], categories, templateConfigured: Boolean(process.env.WHATSAPP_BROADCAST_TEMPLATE_NAME) };
+  const mediaTemplates = {
+    image: Boolean(getMediaTemplateConfig("image")),
+    video: Boolean(getMediaTemplateConfig("video")),
+  };
+  if (!category) return { customers: [], categories, templateConfigured: Boolean(process.env.WHATSAPP_BROADCAST_TEMPLATE_NAME), mediaTemplates };
   if (!categories.some((entry) => entry.name === category)) {
     const error = new Error("Choose a valid category.");
     error.status = 400;
@@ -181,8 +186,14 @@ async function getSegment(restaurantId, category, item) {
     customers: customers.filter((customer) => matchesAudience(customer, category, item)),
     categories,
     templateConfigured: Boolean(process.env.WHATSAPP_BROADCAST_TEMPLATE_NAME),
+    mediaTemplates,
   };
 }
+
+exports.validateBroadcastScheduleCampaign = async (restaurantId, campaign) => {
+  const { customers } = await getSegment(restaurantId, campaign.category, campaign.item);
+  return { total: customers.length };
+};
 
 exports.getBroadcastAudiences = async (req, res) => {
   try {
@@ -205,13 +216,13 @@ exports.getBroadcastAudiences = async (req, res) => {
         generatedAt: new Date().toISOString(),
       });
     }
-    const { customers, categories, templateConfigured } = await getSegment(req.admin.restaurantId, category, item);
+    const { customers, categories, templateConfigured, mediaTemplates } = await getSegment(req.admin.restaurantId, category, item);
     const cutoff = Date.now() - 24 * 60 * 60 * 1000;
     const openWindow = customers.filter((customer) => customer.latestInboundAt && customer.latestInboundAt.getTime() >= cutoff).length;
     return res.json({
       success: true,
       categories,
-      audience: { total: customers.length, openWindow, templateRequired: customers.length - openWindow, templateConfigured },
+      audience: { total: customers.length, openWindow, templateRequired: customers.length - openWindow, templateConfigured, mediaTemplates },
       generatedAt: new Date().toISOString(),
     });
   } catch (error) {
@@ -232,15 +243,12 @@ async function sendTextMessage(to, message) {
   return response.data;
 }
 
-async function sendImageMessage(to, imageUrl, caption = "") {
+async function sendMediaMessage(to, media, caption = "") {
   const token = process.env.WHATSAPP_ACCESS_TOKEN || process.env.WHATSAPP_TOKEN;
   if (!token || !process.env.WHATSAPP_PHONE_NUMBER_ID) throw new Error("WhatsApp Cloud API credentials are not configured.");
-  const response = await axios.post(WA_API_URL, {
-    messaging_product: "whatsapp",
-    to,
-    type: "image",
-    image: { link: imageUrl, ...(caption ? { caption } : {}) },
-  }, { headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" } });
+  const response = await axios.post(WA_API_URL, buildNativeMediaPayload(to, media, caption), {
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+  });
   return response.data;
 }
 
@@ -261,73 +269,181 @@ async function sendTemplateMessage(to, message) {
   return response.data;
 }
 
+async function sendMediaTemplateMessage(to, message, media) {
+  const token = process.env.WHATSAPP_ACCESS_TOKEN || process.env.WHATSAPP_TOKEN;
+  const template = getMediaTemplateConfig(media.type);
+  if (!token || !process.env.WHATSAPP_PHONE_NUMBER_ID || !template) {
+    throw new Error(`An approved ${media.type}-header WhatsApp campaign template and Cloud API credentials are required outside the 24-hour service window.`);
+  }
+  if (!message) throw new Error("Campaign text is required by the approved media-header template.");
+  const response = await axios.post(
+    WA_API_URL,
+    buildMediaTemplatePayload(to, message, media, template),
+    { headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" } }
+  );
+  return response.data;
+}
+
 exports.broadcastMessage = async (req, res) => {
   try {
     const restaurantId = req.admin.restaurantId;
     const message = String(req.body.message || "").trim();
-    const imageUrl = String(req.body.imageUrl || "").trim();
+    const media = [
+      { type: "image", url: String(req.body.imageUrl || "").trim() },
+      { type: "video", url: String(req.body.videoUrl || "").trim() },
+      { type: "audio", url: String(req.body.audioUrl || req.body.voiceUrl || "").trim() },
+    ].filter((entry) => entry.url);
     const category = String(req.body.category || "").trim();
     const item = String(req.body.item || "").trim();
     if (req.body.consentConfirmed !== true) return res.status(400).json({ success: false, message: "Confirm that the selected customers have opted in to receive WhatsApp offers." });
     if (!category) return res.status(400).json({ success: false, message: "A customer-interest category is required; broadcasts cannot target everyone." });
-    if (!message && !imageUrl) return res.status(400).json({ success: false, message: "Enter a message or image URL." });
+    if (!message && !media.length) return res.status(400).json({ success: false, message: "Enter a message or attach at least one media file." });
     if (message.length > 1024) return res.status(400).json({ success: false, message: "WhatsApp campaign text must be 1,024 characters or fewer." });
-    if (imageUrl && !/^https:\/\/\S+$/i.test(imageUrl)) return res.status(400).json({ success: false, message: "Image URL must use HTTPS." });
+    if (media.some((entry) => !/^https:\/\/\S+$/i.test(entry.url))) {
+      return res.status(400).json({ success: false, message: "Picture, video and voice links must use HTTPS." });
+    }
 
     const { customers } = await getSegment(restaurantId, category, item);
     if (!customers.length) return res.json({ success: true, message: "No matching customer interests were found.", results: { total: 0, sent: 0, failed: 0, errors: [] } });
 
     const cutoff = Date.now() - 24 * 60 * 60 * 1000;
-    const outsideWindow = customers.filter((customer) => !customer.latestInboundAt || customer.latestInboundAt.getTime() < cutoff);
-    if (outsideWindow.length && !process.env.WHATSAPP_BROADCAST_TEMPLATE_NAME) {
-      return res.status(503).json({ success: false, message: `${outsideWindow.length} matching customers are outside WhatsApp's 24-hour service window. Configure a Meta-approved WHATSAPP_BROADCAST_TEMPLATE_NAME (one {{1}} body variable) before sending.` });
-    }
-    if (imageUrl && outsideWindow.length) {
-      return res.status(400).json({ success: false, message: "Some selected customers are outside the 24-hour WhatsApp window. Image campaigns require an approved image-header template, which is not configured here; remove the image or narrow the audience to recent conversations." });
-    }
 
     const io = req.app.get("io");
-    const results = { total: customers.length, sent: 0, failed: 0, historyFailed: 0, errors: [] };
+    const results = { total: customers.length, sent: 0, failed: 0, partial: 0, messagesSent: 0, historyFailed: 0, errors: [] };
     for (const customer of customers) {
       const inWindow = customer.latestInboundAt && customer.latestInboundAt.getTime() >= cutoff;
-      const reply = message || "Campaign image sent";
-      try {
-        const delivery = inWindow
-          ? imageUrl ? await sendImageMessage(customer.phone, imageUrl, message) : await sendTextMessage(customer.phone, message)
-          : await sendTemplateMessage(customer.phone, message);
-        results.sent++;
+      const orderedMedia = media.slice();
+      const firstCaptionable = orderedMedia.find((entry) => entry.type === "image" || entry.type === "video");
+      const deliveries = [];
+      if (inWindow) {
+        if (message && !firstCaptionable) deliveries.push({ type: "text", send: () => sendTextMessage(customer.phone, message), reply: message });
+        for (const entry of orderedMedia) {
+          const caption = entry === firstCaptionable ? message : "";
+          deliveries.push({
+            type: entry.type,
+            includesMessage: Boolean(caption),
+            mediaUrl: entry.url,
+            reply: caption || `${entry.type} campaign media sent`,
+            send: () => sendMediaMessage(customer.phone, entry, caption),
+          });
+        }
+      } else if (orderedMedia.length) {
+        for (const entry of orderedMedia) {
+          deliveries.push({
+            type: "template",
+            mediaType: entry.type,
+            includesMessage: entry.type !== "audio" && Boolean(message),
+            mediaUrl: entry.url,
+            reply: message,
+            send: () => entry.type === "audio"
+              ? Promise.reject(new Error("WhatsApp voice notes can only be sent inside the customer's 24-hour service window."))
+              : sendMediaTemplateMessage(customer.phone, message, entry),
+          });
+        }
+      } else {
+        if (message) deliveries.push({ type: "template", mediaType: "text", includesMessage: true, reply: message, send: () => sendTemplateMessage(customer.phone, message) });
+      }
+
+      const deliveryResults = await sendIndependently(deliveries);
+      const textDeliveryAlreadyAttempted = deliveries.some((delivery) => delivery.mediaType === "text" || delivery.type === "text");
+      let customerMessagesSent = 0;
+      let messageDelivered = !message;
+      for (const { delivery, response: deliveryResponse } of deliveryResults.successful) {
+        results.messagesSent++;
+        customerMessagesSent++;
+        if (delivery.includesMessage) messageDelivered = true;
         try {
           const chat = await Chat.create({
             restaurantId,
             customerPhone: customer.phone,
             customerName: customer.name || "WhatsApp Customer",
             customerMessage: "",
-            botReply: reply,
-            mediaUrl: imageUrl || "",
-            messageType: imageUrl ? "image" : "text",
+            botReply: delivery.reply,
+            mediaUrl: delivery.mediaUrl || "",
+            messageType: delivery.type === "template" ? (delivery.mediaType || "text") : delivery.type,
             sender: "admin",
             direction: "admin_to_customer",
             source: "broadcast",
             status: "sent",
-            metadata: { category, item, whatsappMessageId: delivery.messages?.[0]?.id || "" },
+            metadata: { category, item, whatsappMessageId: deliveryResponse.messages?.[0]?.id || "", template: delivery.type === "template" },
           });
           if (io) io.to("chat-admins").emit("whatsapp-new-message", {
             phone: customer.phone,
             customerMessage: "",
-            botReply: reply,
-            mediaUrl: imageUrl || "",
-            mediaType: imageUrl ? "image" : "",
+            botReply: delivery.reply,
+            mediaUrl: delivery.mediaUrl || "",
+            mediaType: delivery.mediaUrl ? delivery.type === "template" ? delivery.mediaType : delivery.type : "",
             timestamp: chat.createdAt,
             isBot: false,
             chatId: chat._id,
           });
         } catch (error) {
           results.historyFailed++;
-          results.errors.push({ phone: customer.phone, error: `WhatsApp message sent, but CRM history could not be saved: ${error.message}` });
+          results.errors.push({ phone: customer.phone, type: "history", error: `WhatsApp message sent, but CRM history could not be saved: ${error.message}` });
         }
-      } catch (error) {
-        results.failed++;
-        results.errors.push({ phone: customer.phone, error: error.response?.data?.error?.message || error.message });
+      }
+
+      for (const { delivery, error } of deliveryResults.failed) {
+        results.errors.push({
+          phone: customer.phone,
+          type: delivery.mediaType || delivery.type,
+          error: error.response?.data?.error?.message || error.message,
+        });
+      }
+
+      if (message && !messageDelivered && !textDeliveryAlreadyAttempted) {
+        const fallback = inWindow
+          ? { type: "text", mediaType: "text", send: () => sendTextMessage(customer.phone, message) }
+          : { type: "template", mediaType: "text", send: () => sendTemplateMessage(customer.phone, message) };
+        try {
+          const fallbackResponse = await fallback.send();
+          results.messagesSent++;
+          customerMessagesSent++;
+          try {
+            const chat = await Chat.create({
+              restaurantId,
+              customerPhone: customer.phone,
+              customerName: customer.name || "WhatsApp Customer",
+              customerMessage: "",
+              botReply: message,
+              sender: "admin",
+              direction: "admin_to_customer",
+              source: "broadcast",
+              status: "sent",
+              metadata: { category, item, whatsappMessageId: fallbackResponse.messages?.[0]?.id || "", template: fallback.type === "template" },
+            });
+            if (io) io.to("chat-admins").emit("whatsapp-new-message", {
+              phone: customer.phone,
+              customerMessage: "",
+              botReply: message,
+              timestamp: chat.createdAt,
+              isBot: false,
+              chatId: chat._id,
+            });
+          } catch (error) {
+            results.historyFailed++;
+            results.errors.push({ phone: customer.phone, type: "history", error: `WhatsApp message sent, but CRM history could not be saved: ${error.message}` });
+          }
+          messageDelivered = true;
+        } catch (error) {
+          results.errors.push({
+            phone: customer.phone,
+            type: "text",
+            error: error.response?.data?.error?.message || error.message,
+          });
+        }
+      }
+
+      const failedDeliveries = deliveryResults.failed.length + (message && !messageDelivered && !textDeliveryAlreadyAttempted ? 1 : 0);
+      if (failedDeliveries) {
+        if (customerMessagesSent) {
+          results.sent++;
+          results.partial++;
+        } else {
+          results.failed++;
+        }
+      } else {
+        results.sent++;
       }
       await delay(250);
     }

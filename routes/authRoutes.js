@@ -1,10 +1,11 @@
 const express = require('express');
 const router = express.Router();
-const { register, login, getCurrentAdmin, logout } = require('../controllers/authController');
+const { login, getCurrentAdmin, logout } = require('../controllers/authController');
 const auth = require('../middleware/auth');
+const loginRateLimiter = require('../middleware/loginRateLimiter');
 
-router.post('/register', register);
-router.post('/login', login);
+// Public registration was removed. New accounts are created through POST /api/admins by an existing admin.
+router.post('/login', loginRateLimiter, login);
 router.get('/me', auth, getCurrentAdmin);
 router.post('/logout', auth, logout);
 

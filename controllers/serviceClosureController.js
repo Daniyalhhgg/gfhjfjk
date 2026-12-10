@@ -58,7 +58,7 @@ exports.upsertServiceClosure = async (req, res) => {
     const setting = await Setting.findOneAndUpdate(
       { restaurantId },
       { $setOnInsert: { restaurantId } },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
+      { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
     );
     const existing = setting.serviceClosures.find((closure) => closure.date === date);
     if (existing) {

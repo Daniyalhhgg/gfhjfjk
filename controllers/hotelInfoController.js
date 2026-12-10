@@ -54,7 +54,7 @@ exports.saveHotelInfo = async (req, res) => {
         },
         $setOnInsert: { restaurantId: req.admin.restaurantId },
       },
-      { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true },
+      { upsert: true, returnDocument: 'after', runValidators: true, setDefaultsOnInsert: true },
     ).select("hotelInfo").lean();
     res.json({ success: true, data: setting.hotelInfo });
   } catch (error) {

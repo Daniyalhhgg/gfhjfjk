@@ -75,7 +75,7 @@ exports.updateRoomType = async (req, res) => {
         ...(req.body.imageUrls !== undefined ? { imageUrls: req.body.imageUrls.map((item) => item.trim()).filter(Boolean) } : {}),
         isActive: req.body.isActive !== false,
       },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
     if (!data) return res.status(404).json({ success: false, message: "Room type not found." });
     res.json({ success: true, data });
@@ -91,7 +91,7 @@ exports.deleteRoomType = async (req, res) => {
     const data = await RoomType.findOneAndUpdate(
       { _id: req.params.id, restaurantId: req.admin.restaurantId },
       { isActive: false },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!data) return res.status(404).json({ success: false, message: "Room type not found." });
     res.json({ success: true, data });
@@ -158,7 +158,7 @@ exports.updateRoomInventory = async (req, res) => {
     const data = await RoomInventory.findOneAndUpdate(
       { restaurantId: req.admin.restaurantId, roomTypeId, date: dateValue },
       { $set: { blockedRooms: Number(req.body.blockedRooms), note: String(req.body.note || "").trim().slice(0, 300), updatedBy: req.admin._id }, $setOnInsert: { restaurantId: req.admin.restaurantId, roomTypeId, date: dateValue } },
-      { upsert: true, new: true, runValidators: true }
+      { upsert: true, returnDocument: 'after', runValidators: true }
     );
     res.json({ success: true, data });
   } catch (error) {

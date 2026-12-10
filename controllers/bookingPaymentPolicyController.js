@@ -94,7 +94,7 @@ exports.saveBookingPaymentPolicy = async (req, res) => {
         },
         $setOnInsert: { restaurantId: req.admin.restaurantId },
       },
-      { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true },
+      { upsert: true, returnDocument: 'after', runValidators: true, setDefaultsOnInsert: true },
     ).select("bookingPaymentPolicy").lean();
     const menuCategories = await getAvailableBookingCategories(req.admin.restaurantId);
     res.json({ success: true, data: { ...responsePolicy(setting.bookingPaymentPolicy), menuCategories } });

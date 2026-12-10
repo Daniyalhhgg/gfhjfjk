@@ -28,7 +28,7 @@ exports.getAiAgentSettings = async (req, res) => {
     const setting = await Setting.findOneAndUpdate(
       { restaurantId: req.admin.restaurantId },
       { $setOnInsert: { restaurantId: req.admin.restaurantId, aiAgents: DEFAULT_AI_AGENTS } },
-      { upsert: true, new: true, setDefaultsOnInsert: true },
+      { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
     );
 
     if (!setting.aiAgents?.length) {
@@ -105,7 +105,7 @@ exports.updateAiAgentSettings = async (req, res) => {
         $set: { aiAgents: agents, aiTeamLabels: teamLabels },
         $setOnInsert: { restaurantId: req.admin.restaurantId },
       },
-      { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true },
+      { upsert: true, returnDocument: 'after', runValidators: true, setDefaultsOnInsert: true },
     );
 
     const io = req.app.get("io");

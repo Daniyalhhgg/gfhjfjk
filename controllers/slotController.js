@@ -260,7 +260,7 @@ exports.upsertSlot = async (req, res) => {
     const slot = await Slot.findOneAndUpdate(
       { restaurantId, date: dateObj, category },
       { $set: buildSet({ status, note, timeSlots: cleanTs }, req.admin._id) },
-      { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }
+      { upsert: true, returnDocument: 'after', runValidators: true, setDefaultsOnInsert: true }
     );
 
     const io = req.app.get("io");

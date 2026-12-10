@@ -52,7 +52,7 @@ exports.getLoyaltySettings = async (req, res) => {
     const setting = await Setting.findOneAndUpdate(
       { restaurantId },
       { $setOnInsert: { restaurantId, loyalty: { enabled: true, visitsForReward: 5, rewardText: "Chef Special Dessert" } } },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
+      { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
     );
     res.json({ success: true, data: setting.loyalty });
   } catch (error) {
@@ -78,7 +78,7 @@ exports.updateLoyaltySettings = async (req, res) => {
     const setting = await Setting.findOneAndUpdate(
       { restaurantId: req.admin.restaurantId },
       { $set: loyalty, $setOnInsert: { restaurantId: req.admin.restaurantId } },
-      { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }
+      { upsert: true, returnDocument: 'after', runValidators: true, setDefaultsOnInsert: true }
     );
     const io = req.app.get("io");
     if (io) io.to("chat-admins").emit("loyalty_settings_updated", { restaurantId: req.admin.restaurantId, loyalty: setting.loyalty });

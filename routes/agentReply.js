@@ -24,7 +24,7 @@ router.post("/reply", async (req, res) => {
       linkedReminder = await Reminder.findOneAndUpdate(
         { _id: reminderId, restaurantId: req.admin.restaurantId, fromNumber: phone, status: "pending" },
         { $set: { status: "sending", lastError: "" } },
-        { new: true }
+        { returnDocument: 'after' }
       );
       if (!linkedReminder) return res.status(409).json({ success: false, error: "This reminder is no longer pending or is already being sent." });
       await cancelJob(linkedReminder.jobId);

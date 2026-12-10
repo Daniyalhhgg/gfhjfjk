@@ -101,7 +101,7 @@ exports.updateLearningItem = async (req, res) => {
         isActive: req.body.isActive,
         updatedBy: adminName,
       },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
     if (!item) return res.status(404).json({ success: false, message: "Learning item not found." });
     res.json({ success: true, data: item });

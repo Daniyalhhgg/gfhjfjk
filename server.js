@@ -83,6 +83,11 @@ mongoose.connect(process.env.MONGODB_URI)
       console.error('❌ Pending reminder recovery failed:', err.message);
     }
     try {
+      require('./services/broadcastScheduleService').startBroadcastScheduleWorker();
+    } catch (err) {
+      console.error('❌ Broadcast scheduler startup failed:', err.message);
+    }
+    try {
       require('./services/supportAutomationService').startSupportAutomation(io);
     } catch (err) {
       console.error('❌ Support automation startup failed:', err.message);
@@ -123,6 +128,7 @@ app.get('/api/test', (req, res) => {
 // MAIN ROUTES
 // ======================
 app.use('/api/auth', require('./routes/authRoutes'));
+app.use('/api/admins', require('./routes/adminRoutes'));
 app.use('/api/chats', require('./routes/chatRoutes'));
 app.use('/api/bookings', require('./routes/bookingRoutes'));
 app.use('/api/customers', require('./routes/customerRoutes'));

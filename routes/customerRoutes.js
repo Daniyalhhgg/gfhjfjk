@@ -8,6 +8,13 @@ const {
 } = require('../controllers/customerController');
 
 const { broadcastMessage, getBroadcastAudiences } = require('../controllers/broadcastController');
+const {
+  listBroadcastSchedules,
+  createBroadcastSchedule,
+  updateBroadcastSchedule,
+  runBroadcastScheduleNow,
+  deleteBroadcastSchedule,
+} = require('../controllers/broadcastScheduleController');
 
 const auth = require('../middleware/auth');
 
@@ -29,6 +36,11 @@ if (typeof getCustomerDetails === 'function') {
 if (typeof broadcastMessage === 'function') {
   router.get('/broadcast/audiences', auth, getBroadcastAudiences);
   router.post('/broadcast', auth, broadcastMessage);
+  router.get('/broadcast/jobs', auth, listBroadcastSchedules);
+  router.post('/broadcast/jobs', auth, createBroadcastSchedule);
+  router.patch('/broadcast/jobs/:id', auth, updateBroadcastSchedule);
+  router.post('/broadcast/jobs/:id/run-now', auth, runBroadcastScheduleNow);
+  router.delete('/broadcast/jobs/:id', auth, deleteBroadcastSchedule);
   console.log('✅ Registered: POST /api/customers/broadcast');
 } else {
   console.error('❌ broadcastMessage is not a function');

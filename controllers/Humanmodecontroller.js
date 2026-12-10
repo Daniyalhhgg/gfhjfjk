@@ -61,7 +61,7 @@ exports.toggleHumanMode = async (req, res) => {
     await HumanModeState.findOneAndUpdate(
       { phoneKey: phoneKey(phone) },
       { $set: { on, phone } },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
+      { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
     );
     // Keep the Agent Requests page in step with the chat page.
     const restaurantId = req.admin.restaurantId;

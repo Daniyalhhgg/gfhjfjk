@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const auth = require('./auth');
+const { DEFAULT_RESTAURANT_ID } = require('../config/tenant');
 
 const KEY_HEADER = 'x-api-key';
 
@@ -24,13 +25,19 @@ const reject = (res) => res.status(401).json({
 });
 
 // Bot-only routes. Fails closed: when N8N_API_KEY is not configured every request is rejected.
-const botAuth = (req, res, next) => (keyIsValid(req) ? next() : reject(res));
+// The bot never chooses the hotel: it always acts on the configured one.
+const grantBotAccess = (req, next) => {
+  req.restaurantId = DEFAULT_RESTAURANT_ID;
+  return next();
+};
+
+const botAuth = (req, res, next) => (keyIsValid(req) ? grantBotAccess(req, next) : reject(res));
 
 // Routes used by the bot and also by the signed-in CRM. A key header is checked when present,
 // otherwise the normal admin session is required.
 const botOrAdminAuth = (req, res, next) => {
   if (typeof req.get(KEY_HEADER) === 'string' && req.get(KEY_HEADER) !== '') {
-    return keyIsValid(req) ? next() : reject(res);
+    return keyIsValid(req) ? grantBotAccess(req, next) : reject(res);
   }
   return auth(req, res, next);
 };

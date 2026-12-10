@@ -28,7 +28,7 @@ exports.getServiceClosures = async (req, res) => {
 
 exports.getPublicServiceClosures = async (req, res) => {
   try {
-    const restaurantId = String(req.query.restaurantId || "").trim();
+    const restaurantId = req.restaurantId;
     if (!restaurantId) return res.status(400).json({ success: false, message: "restaurantId is required" });
 
     const setting = await Setting.findOne({ restaurantId }).lean();

@@ -768,7 +768,8 @@ exports.getBookingById = async (req, res) => {
 // ======================
 exports.createBookingFromWhatsApp = async (req, res) => {
   try {
-    const { bookingData, fromNumber, restaurantId = "restaurant-1" } = req.body;
+    const { bookingData, fromNumber } = req.body;
+    const restaurantId = req.restaurantId;
 
     if (!bookingData || !fromNumber) {
       return res.status(400).json({
@@ -1177,7 +1178,8 @@ exports.updateBooking = async (req, res) => {
 
 exports.capturePaymentScreenshot = async (req, res) => {
   try {
-    const { url, mediaId, customerPhone, caption = "", restaurantId = "restaurant-1" } = req.body;
+    const { url, mediaId, customerPhone, caption = "" } = req.body;
+    const restaurantId = req.restaurantId;
     const mediaType = String(req.body.mediaType || "image").toLowerCase();
     const saveOnly = req.body.saveOnly === true;
     if (!["image", "video", "audio", "document"].includes(mediaType)) {
@@ -1618,7 +1620,7 @@ const findLatestForPhone = async (restaurantId, phone, extra = {}) => {
 
 exports.confirmPaymentProof = async (req, res) => {
   try {
-    const restaurantId = String(req.body.restaurantId || "restaurant-1").trim();
+    const restaurantId = req.restaurantId;
     const phone = digitsOnly(req.body.customerPhone || req.body.fromNumber);
     const language = detectLanguage(req.body.message, req.body.customerLanguage || "en");
     if (phone.length < 7) return res.status(400).json({ success: false, message: "A valid customerPhone is required" });
@@ -1686,7 +1688,7 @@ exports.confirmPaymentProof = async (req, res) => {
 
 exports.declineAdvancePayment = async (req, res) => {
   try {
-    const restaurantId = String(req.body.restaurantId || "restaurant-1").trim();
+    const restaurantId = req.restaurantId;
     const phone = digitsOnly(req.body.customerPhone || req.body.fromNumber);
     const policy = await getBookingPaymentPolicy(restaurantId);
     const language = detectLanguage(req.body.message, req.body.customerLanguage || "en");
@@ -1757,7 +1759,7 @@ exports.declineAdvancePayment = async (req, res) => {
 
 exports.getCustomerBookingContext = async (req, res) => {
   try {
-    const restaurantId = String(req.query.restaurantId || "restaurant-1").trim();
+    const restaurantId = req.restaurantId;
     const phone = digitsOnly(req.query.phone || req.query.customerPhone);
     if (phone.length < 7) return res.status(400).json({ success: false, message: "A valid phone is required" });
     const phoneTail = phone.slice(-7);

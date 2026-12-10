@@ -23,7 +23,7 @@ const run = (middleware, headers = {}, cookies = {}) => {
   const res = { statusCode: 200, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } };
   let nextCalled = false;
   const result = middleware(req, res, () => { nextCalled = true; });
-  return Promise.resolve(result).then(() => ({ res, nextCalled }));
+  return Promise.resolve(result).then(() => ({ res, req, nextCalled }));
 };
 
 test('bot routes are rejected when N8N_API_KEY is not configured, even if a key is sent', async () => {
@@ -90,4 +90,33 @@ test('every route has an authentication guard, except login', () => {
     }
   }
   assert.deepEqual(unguarded, []);
+});
+
+test('bot requests always use the configured hotel and ignore a restaurantId sent by the caller', async () => {
+  await withKey('secret-key', async () => {
+    const req = {
+      cookies: {},
+      body: { restaurantId: 'other-hotel' },
+      query: { restaurantId: 'other-hotel' },
+      get: (name) => ({ 'x-api-key': 'secret-key' })[name.toLowerCase()],
+    };
+    const res = { status() { return this; }, json() { return this; } };
+    let nextCalled = false;
+    botAuth(req, res, () => { nextCalled = true; });
+    assert.equal(nextCalled, true);
+    assert.equal(req.restaurantId, require('../config/tenant').DEFAULT_RESTAURANT_ID);
+    assert.notEqual(req.restaurantId, 'other-hotel');
+
+    const mixed = { ...req, restaurantId: undefined };
+    botOrAdminAuth(mixed, res, () => {});
+    assert.equal(mixed.restaurantId, require('../config/tenant').DEFAULT_RESTAURANT_ID);
+  });
+});
+
+test('no controller reads the hotel from the request body or query string', () => {
+  const pattern = /(?:body|query)\??\.restaurantId|\{[^{}]*\brestaurantId\b[^{}]*\}\s*=\s*req\.(?:body|query)/;
+  for (const file of fs.readdirSync(path.join(root, 'controllers')).filter((name) => name.endsWith('.js'))) {
+    const source = fs.readFileSync(path.join(root, 'controllers', file), 'utf8');
+    assert.equal(pattern.test(source), false, `controllers/${file} must use req.restaurantId, not a value sent by the caller`);
+  }
 });

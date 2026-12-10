@@ -11,7 +11,7 @@ const { publishDashboardNotification } = require("../services/dashboardNotificat
 const { getBookingPaymentPolicyForCategory, calculateAdvanceAmount, setPaymentDeadline, deadlinePolicySnapshot } = require("../services/bookingPaymentPolicy");
 const { sendEventBookingCancellation } = require("../services/eventBookingCancellation");
 
-const RESTAURANT_ID = "restaurant-1";
+const { DEFAULT_RESTAURANT_ID: RESTAURANT_ID } = require("../config/tenant");
 const QUESTIONS = [
   { key: "weddingDate", prompt: "What is your preferred wedding date? Please use YYYY-MM-DD." },
   { key: "eventType", prompt: "What type of event is it: Mehndi, Baraat, Walima, Nikah, Engagement, or another function?" },
@@ -126,7 +126,7 @@ const handoffReply = (language) => ({
   roman: "Main aapki wedding enquiry mein madad ke liye customer service team se rabta karwa raha/rahi hoon. Meherbani karke thora intezar karein.",
   ur: "میں آپ کی ویڈنگ انکوائری میں مدد کے لیے کسٹمر سروس ٹیم سے رابطہ کروا رہا/رہی ہوں۔ براہِ کرم تھوڑا انتظار کریں۔",
 }[language] || "I’ll connect you with our customer service team to help with your wedding enquiry. Please wait a moment.");
-const restaurantFor = (req) => req.admin?.restaurantId || req.body?.restaurantId || req.query?.restaurantId || RESTAURANT_ID;
+const restaurantFor = (req) => req.restaurantId || req.admin?.restaurantId || RESTAURANT_ID;
 const populatedBooking = (query) => query.populate("hallId", "name capacity rentalPrice");
 const notifyNewWeddingEnquiry = (req, booking) => publishDashboardNotification(req, {
   restaurantId: booking.restaurantId,

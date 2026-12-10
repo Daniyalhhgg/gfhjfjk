@@ -11,7 +11,7 @@ const { publishDashboardNotification } = require("../services/dashboardNotificat
 const { getBookingPaymentPolicyForCategory, calculateAdvanceAmount, setPaymentDeadline, deadlinePolicySnapshot } = require("../services/bookingPaymentPolicy");
 const { sendEventBookingCancellation } = require("../services/eventBookingCancellation");
 
-const RESTAURANT_ID = "restaurant-1";
+const { DEFAULT_RESTAURANT_ID: RESTAURANT_ID } = require("../config/tenant");
 const SETUPS = ["Theatre", "Classroom", "U-Shape", "Boardroom", "Banquet"];
 const CORPORATE_INTRO = "Dear Guest, Thank you for considering us for your corporate event. To assist you with your booking, kindly share the following details:";
 const CORPORATE_FINISH = "Once we receive these details, our team will share the available hall options, menu, package price, and booking details with you. We look forward to hosting your event.";
@@ -45,7 +45,7 @@ const dayDate = (value) => {
   return Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value ? null : date;
 };
 const dateKey = (value) => new Date(value).toISOString().slice(0, 10);
-const restaurantFor = (req) => req.admin?.restaurantId || req.body?.restaurantId || req.query?.restaurantId || RESTAURANT_ID;
+const restaurantFor = (req) => req.restaurantId || req.admin?.restaurantId || RESTAURANT_ID;
 const populated = (query) => query.populate("hallId", "name capacity corporateRentalPrice setupOptions venueType");
 const notifyNewCorporateEnquiry = (req, booking) => publishDashboardNotification(req, {
   restaurantId: booking.restaurantId,

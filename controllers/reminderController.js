@@ -183,7 +183,7 @@ async function createReminderFromWhatsApp(req, res) {
   try {
     const { reminder, duplicate, delayMinutes } = await createScheduledReminder({
       data: req.body,
-      restaurantId: String(req.body.restaurantId || "restaurant-1"),
+      restaurantId: req.restaurantId,
       source: "whatsapp_bot",
       sourceMessageId: String(req.body.sourceMessageId || "").trim() || undefined,
     });
@@ -206,7 +206,7 @@ async function cancelRemindersAfterCustomerReply(req, res) {
 
   try {
     const fromNumber = normalizedPhone(req.body.fromNumber);
-    const restaurantId = String(req.body.restaurantId || "restaurant-1");
+    const restaurantId = req.restaurantId;
     if (!/^\d{10,15}$/.test(fromNumber)) return res.status(400).json({ success: false, error: "A valid WhatsApp number is required." });
 
     const pending = await Reminder.find({ restaurantId, fromNumber, status: "pending" }).select("_id jobId");

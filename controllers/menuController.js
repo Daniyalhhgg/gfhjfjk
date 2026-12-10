@@ -327,7 +327,8 @@ exports.saveChildPolicy = async (req, res) => {
 
 exports.getPublicMenus = async (req, res) => {
   try {
-    const { restaurantId = "restaurant-1", category } = req.query;
+    const { category } = req.query;
+    const restaurantId = req.restaurantId;
     if (category && !MENU_CATEGORIES.includes(category)) return res.status(400).json({ success: false, message: "Invalid menu category" });
     const query = { restaurantId };
     if (category) query.category = category;

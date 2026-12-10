@@ -26,7 +26,7 @@ const parseDate = (s) => {
 exports.getAvailability = async (req, res) => {
   try {
     const { date, time, persons, category = "Hi-Tea Buffet" } = req.query;
-    const restaurantId = req.admin?.restaurantId || req.query.restaurantId || "restaurant-1";
+    const restaurantId = req.restaurantId;
     if (!CATEGORIES.includes(category)) return res.status(400).json({ success: false, message: `Invalid category. Must be one of: ${CATEGORIES.join(", ")}` });
     const data = await checkAvailability({ restaurantId, date, time, persons, category });
     res.json({ success: true, ...data });
@@ -38,7 +38,7 @@ exports.getAvailability = async (req, res) => {
 exports.getDateAvailability = async (req, res) => {
   try {
     const { date, persons, category = "Hi-Tea Buffet" } = req.query;
-    const restaurantId = req.admin?.restaurantId || req.query.restaurantId || "restaurant-1";
+    const restaurantId = req.restaurantId;
     if (!CATEGORIES.includes(category)) {
       return res.status(400).json({ success: false, message: `Invalid category. Must be one of: ${CATEGORIES.join(", ")}` });
     }
@@ -63,7 +63,7 @@ exports.getHiTeaSchedule = async (req, res) => {
     const from = req.query.from || nowParts().date;
     const start = dateObject(from);
     const days = Number(req.query.days || 7);
-    const restaurantId = req.admin?.restaurantId || req.query.restaurantId || "restaurant-1";
+    const restaurantId = req.restaurantId;
     if (!start) return res.status(400).json({ success: false, message: "from must be YYYY-MM-DD" });
     if (!Number.isInteger(days) || days < 1 || days > 31) return res.status(400).json({ success: false, message: "days must be an integer from 1 to 31" });
     const data = [];
@@ -350,7 +350,8 @@ exports.bulkUpdateSlots = async (req, res) => {
    ============================================= */
 exports.getPublicSlots = async (req, res) => {
   try {
-    const { restaurantId = "restaurant-1", category } = req.query;
+    const { category } = req.query;
+    const restaurantId = req.restaurantId;
     const now = nowParts();
     const date = req.query.date || now.date;
 
@@ -414,7 +415,7 @@ const upcomingCache = new Map();
 
 exports.getUpcomingAvailability = async (req, res) => {
   try {
-    const restaurantId = String(req.query.restaurantId || "restaurant-1").trim();
+    const restaurantId = req.restaurantId;
     const days = Math.min(Math.max(parseInt(req.query.days, 10) || 14, 1), 31);
     const cacheKey = `${restaurantId}:${days}`;
     const cached = upcomingCache.get(cacheKey);

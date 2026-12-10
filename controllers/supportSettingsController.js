@@ -210,7 +210,7 @@ exports.evaluateHandoff = async (req, res) => {
     if (phone.length < 7 || !message || message.length > 5000) {
       return res.status(400).json({ success: false, message: "A valid phone and message are required" });
     }
-    const restaurantId = String(req.body.restaurantId || DEFAULT_RESTAURANT).trim();
+    const restaurantId = req.restaurantId;
     const settings = await getSupportSettings(restaurantId);
     const customWords = settings.customKeywordsEnabled
       ? await getCustomHandoffKeywords(restaurantId)

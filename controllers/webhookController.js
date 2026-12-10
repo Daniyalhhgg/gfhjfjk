@@ -12,10 +12,10 @@ exports.handleWhatsAppWebhook = async (req, res) => {
       customerMessage = "",
       botReply = "",
       timestamp,
-      restaurantId = "restaurant-1",
       bookingData,
       isHumanHandover = false,
     } = req.body;
+    const restaurantId = req.restaurantId;
 
     console.log(`
 ╔════════════════════════════════════════════╗

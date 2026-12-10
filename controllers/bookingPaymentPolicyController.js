@@ -106,7 +106,7 @@ exports.saveBookingPaymentPolicy = async (req, res) => {
 
 exports.getPublicBookingPaymentPolicy = async (req, res) => {
   try {
-    const restaurantId = String(req.query.restaurantId || "restaurant-1").trim();
+    const restaurantId = req.restaurantId;
     if (!restaurantId || restaurantId.length > 100) {
       return res.status(400).json({ success: false, message: "A valid restaurantId is required." });
     }

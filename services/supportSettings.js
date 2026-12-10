@@ -1,6 +1,6 @@
 const SupportSettings = require("../models/SupportSettings");
 
-const DEFAULT_RESTAURANT = "restaurant-1";
+const { DEFAULT_RESTAURANT_ID: DEFAULT_RESTAURANT } = require("../config/tenant");
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const SCHEDULE_TYPES = ["human_request", "booking_alert", "payment_alert"];
 const WHATSAPP_ALERT_TYPES = ["payment_alert", "human_request", "booking_issue"];

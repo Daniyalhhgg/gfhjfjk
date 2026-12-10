@@ -195,8 +195,8 @@ exports.saveWhatsAppBotMessage = async (req, res) => {
       customerMessage = "",
       botReply = "",
       botMedia = [],
-      restaurantId = "restaurant-1",
     } = req.body;
+    const restaurantId = req.restaurantId;
 
     // Pictures / PDFs / videos the bot sent (for example a menu), so the CRM chat shows exactly what the customer saw.
     const mediaItems = (Array.isArray(botMedia) ? botMedia : [])

@@ -1,6 +1,6 @@
 const Setting = require("../models/Setting");
 
-const DEFAULT_RESTAURANT = "restaurant-1";
+const { DEFAULT_RESTAURANT_ID: DEFAULT_RESTAURANT } = require("../config/tenant");
 
 const normalizeHotelInfo = (body) => {
   const address = String(body.address ?? "").trim();
@@ -65,7 +65,7 @@ exports.saveHotelInfo = async (req, res) => {
 
 exports.getPublicHotelInfo = async (req, res) => {
   try {
-    const restaurantId = String(req.query.restaurantId || DEFAULT_RESTAURANT).trim();
+    const restaurantId = req.restaurantId || DEFAULT_RESTAURANT;
     if (!restaurantId || restaurantId.length > 100) {
       return res.status(400).json({ success: false, message: "A valid restaurantId is required." });
     }

@@ -16,7 +16,7 @@ const validateType = (body) => {
 
 exports.getRoomTypes = async (req, res) => {
   try {
-    const restaurantId = req.admin?.restaurantId || req.query.restaurantId || "restaurant-1";
+    const restaurantId = req.restaurantId;
     const query = { restaurantId };
     if (!req.query.includeInactive) query.isActive = true;
     const data = await RoomType.find(query).sort({ name: 1 }).lean();
@@ -160,7 +160,7 @@ exports.updateRoomInventory = async (req, res) => {
 
 exports.checkAvailability = async (req, res) => {
   try {
-    const restaurantId = req.admin?.restaurantId || req.query.restaurantId || "restaurant-1";
+    const restaurantId = req.restaurantId;
     const request = {
       restaurantId,
       checkInDate: req.query.checkInDate,

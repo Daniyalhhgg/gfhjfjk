@@ -13,7 +13,7 @@ const { getCustomHandoffKeywords } = require("../services/handoffKeywords");
 const { sendWhatsAppText } = require("../services/whatsappText");
 
 const MAX_MESSAGES = 8;
-const DEFAULT_RESTAURANT = "restaurant-1";
+const { DEFAULT_RESTAURANT_ID: DEFAULT_RESTAURANT } = require("../config/tenant");
 
 const toClient = (doc) => {
   const item = doc.toObject ? doc.toObject() : doc;
@@ -178,7 +178,7 @@ exports.createFromWhatsApp = async (req, res) => {
     if (phone.length < 7) return res.status(400).json({ success: false, message: "A valid phone is required" });
     const result = await upsertAgentRequest({
       io: req.app.get("io"),
-      restaurantId: String(req.body.restaurantId || DEFAULT_RESTAURANT).trim(),
+      restaurantId: req.restaurantId,
       phone,
       name: String(req.body.customerName || "").trim(),
       text: String(req.body.message || "").trim(),
@@ -200,7 +200,7 @@ exports.createFromWhatsApp = async (req, res) => {
             "",
             "Open the CRM > Human Agent Requests to take over.",
           ].filter((line, index, list) => line || (index > 0 && list[index - 1])).join("\n"),
-          restaurantId: String(req.body.restaurantId || DEFAULT_RESTAURANT).trim(),
+          restaurantId: req.restaurantId,
           scheduleType: "human_request",
           alertType: req.body.alertType === "booking_issue" ? "booking_issue" : "human_request",
         });
@@ -227,7 +227,7 @@ exports.createInformationNeededAlert = async (req, res) => {
     const customerMessage = String(req.body.customerMessage || "").trim();
     const botReply = String(req.body.botReply || "").trim();
     const sourceMessageId = String(req.body.sourceMessageId || "").trim();
-    const restaurantId = String(req.body.restaurantId || DEFAULT_RESTAURANT).trim();
+    const restaurantId = req.restaurantId;
     if (phone.length < 7 || !customerMessage || customerMessage.length > 2000 ||
       !botReply || botReply.length > 2000 || !sourceMessageId || sourceMessageId.length > 160) {
       return res.status(400).json({ success: false, message: "A valid phone, customer message, bot reply, and source message ID are required" });

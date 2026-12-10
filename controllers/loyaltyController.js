@@ -14,7 +14,7 @@ const ordinal = (number) => {
 exports.getLoyalty = async (req, res) => {
   try {
     const phone = normalizePhone(req.params.phone);
-    const restaurantId = req.query.restaurantId || "restaurant-1";
+    const restaurantId = req.restaurantId;
     const category = req.query.category;
     if (phone.length < 7 || phone.length > 15) return res.status(400).json({ success: false, message: "A valid customer phone number is required" });
     if (category && !MENU_CATEGORIES.includes(category)) return res.status(400).json({ success: false, message: "Invalid menu category" });

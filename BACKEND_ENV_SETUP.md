@@ -51,6 +51,10 @@ When using a hosted Redis service, set `REDIS_URL`. Otherwise, the backend defau
 | `WHATSAPP_REMINDER_TEMPLATE_LANGUAGE` | Template language code; defaults to `en` |
 | `WHATSAPP_BROADCAST_TEMPLATE_NAME` | Meta-approved broadcast template for customers outside the 24-hour window |
 | `WHATSAPP_BROADCAST_TEMPLATE_LANGUAGE` | Broadcast template language code; defaults to `en` |
+| `WHATSAPP_BROADCAST_IMAGE_TEMPLATE_NAME` | Optional approved marketing template with an image header and one body text variable (`{{1}}`); required to send image campaigns to customers outside the 24-hour window |
+| `WHATSAPP_BROADCAST_IMAGE_TEMPLATE_LANGUAGE` | Image-header template language code; defaults to `en` |
+| `WHATSAPP_BROADCAST_VIDEO_TEMPLATE_NAME` | Optional approved marketing template with a video header and one body text variable (`{{1}}`); required to send video campaigns to customers outside the 24-hour window |
+| `WHATSAPP_BROADCAST_VIDEO_TEMPLATE_LANGUAGE` | Video-header template language code; defaults to `en` |
 | `WHATSAPP_CS_TEAM_NUMBER` | Legacy fallback WhatsApp recipient when the alert-specific number is blank in CRM > Human Support Workflow |
 | `PAYMENT_BANK_NAME` | Bank name shown in payment instructions; defaults to Meezan Bank |
 | `PAYMENT_ACCOUNT_TITLE` | Account title shown to customers |
@@ -58,6 +62,8 @@ When using a hosted Redis service, set `REDIS_URL`. Otherwise, the backend defau
 | `PAYMENT_IBAN` | IBAN shown to customers |
 
 Only configure payment details after verifying them. Do not leave placeholder account details enabled for real bookings.
+
+For WhatsApp template creation, create separate Meta-approved Marketing templates for image and video headers. The backend attaches the selected media URL to that header and puts the campaign text into the template body's `{{1}}` parameter. Voice/audio media can only be sent during the customer's 24-hour service window; WhatsApp marketing templates do not support audio headers.
 
 ## 6. Apply and check the settings
 

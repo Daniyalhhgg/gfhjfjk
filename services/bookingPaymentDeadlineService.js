@@ -50,7 +50,7 @@ async function cancelStandardBooking(io, booking) {
         csRemarks: "Automatically cancelled because the configured payment deadline passed.",
       },
     },
-    { new: true },
+    { returnDocument: 'after' },
   );
   if (!cancelled) return;
   await notifyDeadline(io, cancelled, true);
@@ -101,7 +101,7 @@ async function cancelEventBooking(io, booking) {
         },
       },
     },
-    { new: true },
+    { returnDocument: 'after' },
   );
   if (!cancelled) return;
   await notifyDeadline(io, cancelled, true);

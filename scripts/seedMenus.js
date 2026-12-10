@@ -139,7 +139,7 @@ async function seed() {
     await Menu.findOneAndUpdate(
       { restaurantId: "restaurant-1", category },
       { $setOnInsert: { ...defaults, restaurantId: "restaurant-1", category, isActive: category === "Hi-Tea Buffet" || category === "Rooms" } },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
+      { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
     );
   }
   console.log(`Seeded ${MENU_CATEGORIES.length} restaurant-1 menus (existing menus left unchanged).`);

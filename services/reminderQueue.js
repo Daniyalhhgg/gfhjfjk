@@ -49,7 +49,7 @@ reminderQueue.process(async (job) => {
   const reminder = await Reminder.findOneAndUpdate(
     { _id: job.data.reminderId, status: "pending" },
     { $set: { status: "sending", lastError: "" } },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!reminder) {
     console.log(`[Queue] Skipping reminder ${job.data.reminderId}; it is missing or no longer pending.`);
@@ -98,7 +98,7 @@ reminderQueue.on("failed", (job, error) => {
   Reminder.findOneAndUpdate(
     { _id: job.data.reminderId, status: "pending" },
     { $set: { status: "failed", lastError: String(error.message || error).slice(0, 500) } },
-    { new: true }
+    { returnDocument: 'after' }
   ).then((reminder) => {
     if (reminder) emitReminderUpdate(reminder, "failed");
   }).catch((updateError) => {

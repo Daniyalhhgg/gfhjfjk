@@ -26,7 +26,7 @@ const expirePendingRequests = async (io) => {
     const claimed = await AgentRequest.findOneAndUpdate(
       { _id: request._id, status: "open", timeoutAt: { $lte: now } },
       { $set: { status: "expired", expiredAt: now, timeoutAt: null, nextEscalationAt: null, seen: true } },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!claimed) continue;
 
@@ -95,7 +95,7 @@ const processEscalations = async () => {
             : null,
         },
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!claimed || !level) continue;
 

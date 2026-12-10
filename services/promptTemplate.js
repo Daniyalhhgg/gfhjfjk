@@ -56,6 +56,7 @@ const buildLiveFactsBlock = (values) => [
 const LEGACY_DEFAULT_HASHES = Object.freeze([
   "77e7c91b27141e3a67d05e232a7ed5074b59453e662413a9db199ff5e46eff67",
   "1236eab3c616e280fbe4905a26f3921e2dd05225706aeb6a652519c0c96a893c",
+  "6af03807c06729d3e14870ea045840c302750693b8bf5ba1a044301a621d8dd7",
 ]);
 const isLegacyDefault = (content) => LEGACY_DEFAULT_HASHES.includes(crypto.createHash("sha256").update(String(content || "")).digest("hex"));
 

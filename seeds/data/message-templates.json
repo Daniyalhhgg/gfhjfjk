@@ -210,5 +210,95 @@
       "roman": "Maaf kijiye, number samajh nahi aaya. Barah-e-meharbani digit mein likhein, jaise 2.",
       "ur": "معذرت، تعداد سمجھ نہیں آئی۔ براہ کرم ہندسے میں لکھیں، جیسے 2۔"
     }
+  },
+  {
+    "key": "quote_adults_line",
+    "channel": "whatsapp",
+    "duty": "booking",
+    "description": "Quote line for adults.",
+    "placeholders": [
+      "COUNT",
+      "UNIT",
+      "AMOUNT"
+    ],
+    "texts": {
+      "en": "{{COUNT}} adults × {{UNIT}} = {{AMOUNT}}",
+      "roman": "{{COUNT}} bade × {{UNIT}} = {{AMOUNT}}",
+      "ur": "{{COUNT}} بالغ × {{UNIT}} = {{AMOUNT}}"
+    }
+  },
+  {
+    "key": "quote_children_free_line",
+    "channel": "whatsapp",
+    "duty": "booking",
+    "description": "Quote line for free children.",
+    "placeholders": [
+      "COUNT",
+      "AGES"
+    ],
+    "texts": {
+      "en": "{{COUNT}} children ({{AGES}}) free",
+      "roman": "{{COUNT}} bachay ({{AGES}}) free",
+      "ur": "{{COUNT}} بچے ({{AGES}}) مفت"
+    }
+  },
+  {
+    "key": "quote_children_paid_line",
+    "channel": "whatsapp",
+    "duty": "booking",
+    "description": "Quote line for children who pay part of the price.",
+    "placeholders": [
+      "COUNT",
+      "AGES",
+      "UNIT",
+      "AMOUNT"
+    ],
+    "texts": {
+      "en": "{{COUNT}} children ({{AGES}}) × {{UNIT}} = {{AMOUNT}}",
+      "roman": "{{COUNT}} bachay ({{AGES}}) × {{UNIT}} = {{AMOUNT}}",
+      "ur": "{{COUNT}} بچے ({{AGES}}) × {{UNIT}} = {{AMOUNT}}"
+    }
+  },
+  {
+    "key": "quote_children_full_line",
+    "channel": "whatsapp",
+    "duty": "booking",
+    "description": "Quote line for children who pay the full price.",
+    "placeholders": [
+      "COUNT",
+      "AGES",
+      "AMOUNT"
+    ],
+    "texts": {
+      "en": "{{COUNT}} children ({{AGES}}) at full price = {{AMOUNT}}",
+      "roman": "{{COUNT}} bachay ({{AGES}}) poori qeemat par = {{AMOUNT}}",
+      "ur": "{{COUNT}} بچے ({{AGES}}) پوری قیمت پر = {{AMOUNT}}"
+    }
+  },
+  {
+    "key": "quote_total_line",
+    "channel": "whatsapp",
+    "duty": "booking",
+    "description": "Quote total line.",
+    "placeholders": [
+      "TOTAL"
+    ],
+    "texts": {
+      "en": "Total: {{TOTAL}}",
+      "roman": "Kul raqam: {{TOTAL}}",
+      "ur": "کل رقم: {{TOTAL}}"
+    }
+  },
+  {
+    "key": "quote_confirm_ask",
+    "channel": "whatsapp",
+    "duty": "booking",
+    "description": "Asking the customer to confirm after the quote.",
+    "placeholders": [],
+    "texts": {
+      "en": "Shall I confirm this booking?",
+      "roman": "Kya main yeh booking confirm kar dun?",
+      "ur": "کیا میں یہ بکنگ کنفرم کر دوں؟"
+    }
   }
 ]

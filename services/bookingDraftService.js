@@ -62,7 +62,8 @@ const ask = (draft, nextQuestion, params = {}, code = null) => reply(draft, { st
 //       today() -> "YYYY-MM-DD", load(), save(draft), clear()
 const updateDraft = async (deps, patch = {}) => {
   if (patch.reset === true) { await deps.clear(); return { status: "reset" }; }
-  const draft = (await deps.load()) || emptyDraft(deps.restaurantId, deps.customerPhone);
+  // fresh:true starts a new booking instead of continuing the old draft.
+  const draft = (patch.fresh === true ? null : await deps.load()) || emptyDraft(deps.restaurantId, deps.customerPhone);
   const before = inputsOf(draft);
   const wasQuoted = draft.status === "quoted" || draft.status === "confirmed";
   const previousTotal = draft.quote?.total ?? null;

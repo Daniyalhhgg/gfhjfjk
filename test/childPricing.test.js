@@ -235,3 +235,41 @@ test("no age groups is allowed (the old policy keeps working)", () => {
   assert.deepEqual(validateBands(undefined), { ok: true, bands: [] });
   assert.deepEqual(validateBands([]), { ok: true, bands: [] });
 });
+
+// ---- the words the customer reads ---------------------------------------------------------------------------------
+const MessageTemplate = require("../models/MessageTemplate");
+const Setting = require("../models/Setting");
+const { draftText } = require("../services/bookingQuoteText");
+
+test("a quote is written from the templates, in the customer's language, with server numbers", async () => {
+  MessageTemplate.find = () => ({ lean: async () => [] });
+  Setting.findOne = () => ({ select: () => ({ lean: async () => ({ hotel: { defaultLanguage: "en", currencySymbol: "Rs", locale: "en-US" } }) }) });
+  const quote = buildQuote({ unitPrice: PRICE, adults: 7, children: [{ band: 0, count: 2 }], guardianAccompanied: true, policy: bandPolicy });
+  const english = await draftText({ status: "quoted", quote }, "en", "text-hotel");
+  assert.match(english, /7 adults × Rs 2,285 = Rs 15,995/);
+  assert.match(english, /2 children \(0 to 4 years\) free/);
+  assert.match(english, /Total: Rs 15,995/);
+  assert.match(english, /Shall I confirm this booking\?/);
+  const roman = await draftText({ status: "quoted", quote }, "roman", "text-hotel");
+  assert.match(roman, /7 bade/);
+  assert.match(roman, /Kul raqam/);
+});
+
+test("a question is written from its template key and a confirmed quote has no second question", async () => {
+  const asked = await draftText({ status: "need_info", nextQuestion: "ask_children", params: { BANDS: "0 to 4 years" } }, "en", "text-hotel");
+  assert.match(asked, /0 to 4 years/);
+  const quote = buildQuote({ unitPrice: PRICE, adults: 2, children: [], policy: bandPolicy });
+  const confirmed = await draftText({ status: "confirmed", quote }, "en", "text-hotel");
+  assert.doesNotMatch(confirmed, /Shall I confirm/);
+  assert.equal(await draftText({ status: "error" }, "en", "text-hotel"), "");
+});
+
+test("fresh:true starts a new booking and forgets the old draft", async () => {
+  const { deps, state } = makeDeps();
+  await updateDraft(deps, { category: "Hi-Tea Buffet", date: "2026-12-20", slot: "4:00 PM - 6:00 PM", adults: 4, children: [] });
+  assert.equal(state.draft.status, "quoted");
+  const result = await updateDraft(deps, { fresh: true, category: "Pool/Gym" });
+  assert.equal(result.draft.category, "Pool/Gym");
+  assert.equal(result.draft.adults, null);
+  assert.equal(result.draft.status, "collecting");
+});

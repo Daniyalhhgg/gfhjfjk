@@ -5,6 +5,7 @@ const { resolveCategory } = require("../services/categoryService");
 const { loadKeywordLists, wordsOf } = require("../services/keywordService");
 const { getTimezone } = require("../services/hotelConfig");
 const { updateDraft, parseEntries } = require("../services/bookingDraftService");
+const { draftText } = require("../services/bookingQuoteText");
 const { buildQuote, bandsOf } = require("../services/childPricing");
 
 const todayInHotel = () => new Intl.DateTimeFormat("en-CA", { timeZone: getTimezone(), year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
@@ -33,7 +34,10 @@ exports.update = async (req, res) => {
       clear: () => BookingDraft.deleteOne({ restaurantId, customerPhone }),
     };
     const result = await updateDraft(deps, req.body?.patch || {});
-    res.status(200).json({ success: true, ...result });
+    // The wording comes from the message templates, in the customer's language.
+    let text = "";
+    try { text = await draftText(result, String(req.body?.language || ""), restaurantId); } catch (textError) { logger.warn("Draft text could not be written:", textError.message); }
+    res.status(200).json({ success: true, ...result, text });
   } catch (error) {
     logger.error("Booking draft update failed:", error.message);
     res.status(500).json({ success: false, message: "Could not update the booking draft." });

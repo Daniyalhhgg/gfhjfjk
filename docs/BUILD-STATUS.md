@@ -1,0 +1,60 @@
+# Build status and release checklist
+
+Written by Claude on 2026-12-10. Claude never deploys, never runs scripts against production and never changes the production n8n. Everything below was tested in a scratch copy only (backend 271 tests, frontend 28 tests, hardcoded-value guards, build). Nothing has been run against the real database, a live page or n8n.
+
+## What is built (in code, not live)
+
+| Step | State | Where |
+|---|---|---|
+| P0, P1, P2 | Built in earlier sessions | see the plan document |
+| P3 Dynamic services | Built: services drive menus, calendars, bookings, dashboard | backend `categoryService`, frontend `useCategories`, Services page |
+| P4.1 Language | Backend resolver done. The workflow uses it in 8 nodes | `services/languageService.js`, node "Resolve customer language" |
+| P4.2 Message templates | 17 templates in 3 languages, page "Bot Messages & Words" | `seeds/data/message-templates.json` |
+| P4.3 Word lists | 6 lists, same page. Booking and wedding language read them | `seeds/keywordSeed.js` |
+| P4.4 Prompt template | Placeholders filled from live hotel facts | `services/promptTemplate.js` |
+| P4.5 Generic routing | Workflow: one media marker, services from CRM | node "Load services" |
+| P4.6 No literals | Workflow: node "Workflow settings" holds URL, API version, restaurant id | |
+| P4.8 (part) | Repeated WhatsApp message or booking is handled once | `POST /api/chats/whatsapp/claim`, `requestKey` on bookings |
+| P4.11 | Child age bands, booking draft, simulator page. The workflow gives the AI the tool `booking_price`; the CRM then asks the questions and writes the price text | `services/childPricing.js`, `bookingDraftService.js`, `bookingQuoteText.js`, default prompt version 10 |
+
+## Not built yet
+
+- P4.7 customer brief, P4.9 reply guard, P4.10 agent personas, P4.12 and P4.13.
+- P4.8: message outbox with retries, holding reply when the AI fails, error branch on every HTTP node.
+- P4.11: the old child-count code is still inside the safety node and the two child nodes (they are a safety net and are not deleted yet). Bookings are saved with the old child policy fields, so age bands change the quote but not the saved booking rules.
+- Offers engine (P3.8), phases 5 to 10.
+
+## Release order (owner does this, in this order)
+
+1. Backend: `git rm -f config/menuCategories.js`, then `npm test`, `npm run check:hardcoded`, `npm run dev`. The console must show no "Menu seed failed". The database should then hold 9 categories, 6 keyword lists and 17 message templates.
+2. Set the environment values from `.env.example`, including `N8N_API_KEY` and `ALLOWED_ORIGINS`.
+3. Deploy the backend to staging first. A unique index is created on `Booking.requestKey` (only rows that have a key) and two collections appear: `processedmessages` and `bookingdrafts`.
+4. Import `n8n-workflows/Hotel d'GATES - WhatsApp AI Booking Bot.json` (the one workflow file, all changes inside; the old version is in git history) into a staging n8n. Do not touch the production workflow yet.
+5. Run the staging checks below. Only then repeat steps 3 and 4 in production, backend first.
+6. Frontend last.
+
+## Staging checks for the workflow
+
+1. Customer writes in Urdu, then Roman Urdu, then English: each reply is in that language.
+2. After a Roman Urdu message, "ok" keeps Roman Urdu. "english please" switches to English.
+3. Ask for each service menu (Hi-Tea, Dinner, Wedding, Pool, Rooms, Corporate): the right pictures arrive. Two services in one message: the bot asks which one.
+4. Send the same webhook twice: one chat row, one booking.
+5. Make a booking: advance amount and payment details are right, and staff alerts A1 to A8 still arrive.
+6. Send a payment screenshot and a voice note.
+7. Change a Roman Urdu text on Bot Messages & Words: the bot uses it within a minute.
+8. Stop the CRM for one minute: the customer still gets a reply (holding reply or handoff), nothing is lost.
+
+### Checks for the booking_price tool
+
+9. Book Hi-Tea for 7 adults and 2 children: the bot asks date, slot, adults, children (0 is fine), guardian if the policy needs it, then shows the price lines from the CRM and asks to confirm.
+10. Answer "7 log, 2 bachay" in one message: the bot asks "7 adults and 2 children, total 9?".
+11. Change the guest count after the price: the bot shows the new total.
+12. Say yes: a pending booking is saved with the same total as the quote.
+13. Rooms, wedding and corporate bookings still follow the old flow.
+14. If the tool fails (stop the CRM), the bot falls back to the normal flow and does not invent a price.
+
+If any check fails, keep the old workflow and send the failing step to Claude.
+
+## Open owner questions
+
+Advance for services with the advance switched off (20% or none), payment accounts, default language, whether the three folders become one repository, bank statement matching, what `upseller-ai` is, which branch to release from.

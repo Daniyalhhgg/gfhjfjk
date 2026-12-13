@@ -46,6 +46,13 @@ test("a failed read-receipt or chat-history save never stops the reply", () => {
   }
 });
 
+// Execution 3 failed because "Workflow settings" dropped the WhatsApp message: "Read message details" reads
+// $json.messages and $json.metadata, so the node before it must pass its input through.
+test("Workflow settings passes the WhatsApp message on to Read message details", () => {
+  assert.equal(byName["Workflow settings"].parameters.includeOtherFields, true);
+  assert.deepEqual(workflow.connections["Workflow settings"].main[0].map((link) => link.node), ["Read message details"]);
+});
+
 test("the restaurant id is written once, in the node Workflow settings", () => {
   const holders = workflow.nodes.filter((node) => JSON.stringify(node.parameters).includes("restaurant-1")).map((node) => node.name);
   assert.deepEqual(holders, ["Workflow settings"]);

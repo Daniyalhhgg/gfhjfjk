@@ -3095,6 +3095,7 @@
             }
           ]
         },
+        "includeOtherFields": true,
         "options": {}
       },
       "id": "8d35dc43-6013-4bd0-8ca7-05b069d30758",

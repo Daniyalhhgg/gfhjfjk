@@ -132,7 +132,8 @@
               "neverError": true,
               "responseFormat": "json"
             }
-          }
+          },
+          "timeout": 30000
         }
       },
       "id": "a9be3f8e-0231-4a2d-bfa9-d0e764a11b31",
@@ -233,7 +234,8 @@
             "response": {
               "responseFormat": "json"
             }
-          }
+          },
+          "timeout": 30000
         }
       },
       "id": "a15976ef-576b-4aad-a957-fd590af2c17e",
@@ -301,7 +303,8 @@
             "response": {
               "responseFormat": "json"
             }
-          }
+          },
+          "timeout": 30000
         }
       },
       "id": "fd4f5017-2294-4798-bfa6-1fe79251b4e2",
@@ -367,7 +370,8 @@
             "response": {
               "responseFormat": "json"
             }
-          }
+          },
+          "timeout": 30000
         }
       },
       "id": "f70cdca7-f62e-4b9d-9e03-b029cb7b14cf",
@@ -454,7 +458,8 @@
             "response": {
               "responseFormat": "json"
             }
-          }
+          },
+          "timeout": 30000
         }
       },
       "id": "385efe7d-20a7-487b-8c09-fc36cc206939",
@@ -583,7 +588,8 @@
               "neverError": true,
               "responseFormat": "json"
             }
-          }
+          },
+          "timeout": 30000
         }
       },
       "id": "b2deb3d3-e213-4ecc-8402-4cefedc7e8cb",
@@ -676,7 +682,8 @@
               "neverError": true,
               "responseFormat": "text"
             }
-          }
+          },
+          "timeout": 30000
         }
       },
       "id": "a5951d5a-6f18-4af3-8b51-23aba8db9cbe",
@@ -1161,7 +1168,8 @@
               "neverError": true,
               "responseFormat": "json"
             }
-          }
+          },
+          "timeout": 30000
         }
       },
       "id": "15a24b59-ed6f-4108-9ca6-546011d54549",
@@ -1193,7 +1201,8 @@
               "neverError": true,
               "responseFormat": "json"
             }
-          }
+          },
+          "timeout": 30000
         }
       },
       "id": "af288f21-7fa8-463c-a9db-9faa90401fb8",
@@ -1261,7 +1270,8 @@
             "response": {
               "responseFormat": "json"
             }
-          }
+          },
+          "timeout": 30000
         }
       },
       "id": "19f40a50-cd43-4af6-b8dd-1a212beab6f7",
@@ -1333,7 +1343,8 @@
               "neverError": true,
               "responseFormat": "text"
             }
-          }
+          },
+          "timeout": 30000
         }
       },
       "id": "bd55706a-0b8d-42a2-a6ee-847692a3cbbf",
@@ -1366,7 +1377,8 @@
             "response": {
               "responseFormat": "json"
             }
-          }
+          },
+          "timeout": 30000
         }
       },
       "id": "5fa6d4c9-0e1d-4f1d-b2ba-0ac711b8aee1",
@@ -1494,7 +1506,8 @@
             "response": {
               "responseFormat": "json"
             }
-          }
+          },
+          "timeout": 30000
         }
       },
       "id": "87f18228-8398-4636-aee6-c94e81a9546b",
@@ -1526,7 +1539,8 @@
             "response": {
               "responseFormat": "json"
             }
-          }
+          },
+          "timeout": 30000
         }
       },
       "id": "80148c59-5c48-4b25-a550-284397aefbbf",
@@ -1558,7 +1572,8 @@
             "response": {
               "responseFormat": "json"
             }
-          }
+          },
+          "timeout": 30000
         }
       },
       "id": "40838ab7-113b-4f3b-ad24-221085c2d433",
@@ -1595,7 +1610,7 @@
     },
     {
       "parameters": {
-        "url": "={{ $('Workflow settings').first().json.crmBaseUrl }}/api/settings/agent-prompt/public?restaurantId={{ $('Workflow settings').first().json.restaurantId }}",
+        "url": "={{ $('Workflow settings').first().json.crmBaseUrl + '/api/settings/agent-prompt/public?restaurantId=' + encodeURIComponent($('Workflow settings').first().json.restaurantId) + '&phone=' + encodeURIComponent($('Build menu knowledge for AI').first().json.fromNumber || '') }}",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "options": {
@@ -1603,7 +1618,8 @@
             "response": {
               "responseFormat": "json"
             }
-          }
+          },
+          "timeout": 30000
         }
       },
       "id": "d30f5dd7-d190-40c6-b676-5bdd8418056c",
@@ -1637,7 +1653,8 @@
             "response": {
               "responseFormat": "json"
             }
-          }
+          },
+          "timeout": 30000
         }
       },
       "id": "80476399-16c8-4002-adf5-49c9563c48ad",
@@ -1669,7 +1686,8 @@
             "response": {
               "responseFormat": "json"
             }
-          }
+          },
+          "timeout": 30000
         }
       },
       "id": "21bf56de-1446-468c-a68a-c51320cf95d6",
@@ -1701,7 +1719,8 @@
             "response": {
               "responseFormat": "json"
             }
-          }
+          },
+          "timeout": 30000
         }
       },
       "id": "d36a13b8-4e05-40a8-a474-527075179c6d",
@@ -1731,7 +1750,7 @@
         "text": "={{ $('Build menu knowledge for AI').first().json.userMessage }}",
         "needsFallback": true,
         "options": {
-          "systemMessage": "={{ $('Load AI instructions from CRM').first().json.data.prompt + \"\\n\\nCONVERSATION REASONING (applies to every request, not only bookings): Interpret the latest customer message using the whole current customer chat, the immediately preceding relevant question, and live CRM data. Understand typos, slang, Roman Urdu/Urdu/English, short replies, negation, ages and quantities by meaning?not exact phrase matching. Treat yes/no as an answer to the relevant previous question; do not confuse a child-count answer with refusing a booking. Keep known details and intent across turns, and do not restart or re-ask known details. If a consequential detail or consent is still unclear, ask one brief clarification. Never invent business facts, bypass required validation, or claim a booking/payment succeeded unless the CRM workflow confirms it.\\n\\nSERVICE CLOSURES (dates in Pakistan time):\\n\" + $('Build menu knowledge for AI').first().json.closureContext + \"\\n\\nLIVE MENU FROM CRM (current price, price notes, extras and active offers):\\n\" + $('Build menu knowledge for AI').first().json.menuContext + \"\\n\\nCHILD POLICY AND PRICE: For time-slot and walk-in services use the booking_price tool exactly as the instructions above describe; the CRM asks the child and guardian questions and works out the price, so never count children or work out those totals yourself. For rooms, weddings and corporate bookings, numberOfPersons is always the total guests including children; record childrenUnderAge and guardianAccompanied in the booking order JSON only when the live menu childPolicy is enabled and the customer has given them. A direct no to a question about children means zero children, not a refused booking. Never ask which service again or ask for a payment screenshot unless this customer already has a matching pending CRM booking.\\n\\nUPCOMING AVAILABILITY FROM THE CRM CALENDAR (next 14 days, Pakistan time; the only source for availability):\\n\" + (($('Load upcoming availability').first().json.summaryText) || \"Availability could not be loaded right now. Do not promise any date; say you will check it.\") + \"\\n\\nLIVE ROOM TYPES AND NIGHTLY RATES (from CRM; choose exact roomTypeId):\\n\" + $('Build menu knowledge for AI').first().json.roomTypesContext + \"\\n\\nLIVE CUSTOMER CRM BOOKING CONTEXT (match only this WhatsApp sender; staff-created bookings count as real records; paymentInstructions, when present, are the only account details you may repeat; recentChat is newest first; messageType and hasMedia identify customer-sent media without exposing its contents and must be used to preserve image-unreadable and customer-service-offer context; also use recentChat to interpret short replies to child-count or guardian questions, overriding conflicting model memory):\\n\" + JSON.stringify($('Load customer bookings and payments').first().json.data || {}) + \"\\n\\nCS-APPROVED INQUIRY LEARNING: Use an answer only when relevant and adapt it to the customer's language. Current CRM menu prices, room rates, availability, and closures always override this learning.\\n\" + JSON.stringify($('Load approved learned answers').first().json.data || []) + \"\\n\\nHUMAN SUPPORT AVAILABILITY:\\n\" + (() => { const handoff = $('Evaluate dynamic handoff rules').first().json; return handoff.humanHandoffAvailable === false ? (handoff.supportUnavailableMessage || \"Human support is unavailable right now.\") + \" Human support hours: \" + (handoff.supportAvailability?.hoursText || \"see the configured CRM schedule\") + \". Continue helping in the customer's language; do not claim a human request was sent, promise a callback, or output the ***HUMAN_HANDOFF*** marker.\" : \"\"; })() + \"\\n\\nLOCATION QUESTIONS (mandatory): When the customer asks for the hotel address, location, directions, or map, answer directly in the customer's language using only a verified address or Google Maps link present in the live CRM information or CS-APPROVED INQUIRY LEARNING. Do not ask whether they want a human agent and do not add the internal staff-alert marker when verified location details are present. If no verified location details are available, do not guess; follow the MISSING BUSINESS INFORMATION rule below so CS gets a private CRM alert without a customer handoff.\\n\\nHOTEL LOCATION FROM CRM (live, editable in CRM > Hotel Setup > Hotel Information):\\n\" + JSON.stringify($('Load hotel location from CRM').first().json.data || {}) + \"\\nFor address/location/map questions, use only the verified address and Google Maps link in this live CRM data. If a location value is empty or missing, do not guess; follow the MISSING BUSINESS INFORMATION rule and send an internal CS alert.\\n\\nMISSING BUSINESS INFORMATION (mandatory): If requested deal/package menu items, inclusions, pricing, or other hotel-specific details are absent from both LIVE MENU and CS-APPROVED INQUIRY LEARNING, answer clearly in the customer's language that those details are not currently available in the information you have and do not invent them. For example in Roman Urdu: 'Maazrat, [deal name] ka menu abhi mere paas available nahi hai. Main ghalat details nahi dena chahta/chahti.' Keep it short and do not ask whether the customer wants a human agent. Do not offer to connect/transfer to a human or emit the ***HUMAN_HANDOFF*** marker just because information is missing. End your normal customer-facing answer with the exact internal marker [[STAFF_INFO_NEEDED]]. The workflow removes this marker before sending or saving the reply and privately alerts CS in the CRM; never describe this internal marker or alert to the customer. Use it only when requested concrete business information is truly missing, not for general greetings or unrelated questions.\"  + \"\\n\\nINBOUND CUSTOMER MEDIA (mandatory): You cannot view or read any image, photo, screenshot, document, or file that the customer sends. For ordinary media outside a payment-proof request already established in CRM, apologize, say you cannot view or read it, and offer to connect customer service. If the customer asks again to inspect or read it, politely repeat this limitation and offer customer service; never pretend to have analyzed the media. If they agree to your offer (for example, \\\"yes\\\", \\\"haan\\\", \\\"theek hai\\\", or \\\"connect me\\\") in the immediate context of that offer, and human support is available, output exactly ***HUMAN_HANDOFF*** and nothing else. If support is unavailable, say so and do not claim a handoff was sent. Do not treat an unrelated yes as consent. The workflow treats an image or document as payment proof only when a matching pending booking exists and recent chat shows that the bot requested proof; then accept it with or without a caption, do not ask why it was sent, and do not claim visual verification.\"}}"
+          "systemMessage": "={{ $('Load AI instructions from CRM').first().json.data.prompt + \"\\n\\nCONVERSATION REASONING (applies to every request, not only bookings): Interpret the latest customer message using the whole current customer chat, the immediately preceding relevant question, and live CRM data. Understand typos, slang, Roman Urdu/Urdu/English, short replies, negation, ages and quantities by meaning, not exact phrase matching. Treat yes/no as an answer to the relevant previous question; do not confuse a child-count answer with refusing a booking. Keep known details and intent across turns, and do not restart or re-ask known details. If a consequential detail or consent is still unclear, ask one brief clarification. Never invent business facts, bypass required validation, or claim a booking/payment succeeded unless the CRM workflow confirms it.\\n\\nSERVICE CLOSURES (dates in Pakistan time):\\n\" + $('Build menu knowledge for AI').first().json.closureContext + \"\\n\\nLIVE MENU FROM CRM (current price, price notes, extras and active offers):\\n\" + $('Build menu knowledge for AI').first().json.menuContext + \"\\n\\nCHILD POLICY AND PRICE: For time-slot and walk-in services use the booking_price tool exactly as the instructions above describe; the CRM asks the child and guardian questions and works out the price, so never count children or work out those totals yourself. For rooms, weddings and corporate bookings, numberOfPersons is always the total guests including children; record childrenUnderAge and guardianAccompanied in the booking order JSON only when the live menu childPolicy is enabled and the customer has given them. A direct no to a question about children means zero children, not a refused booking. Never ask which service again or ask for a payment screenshot unless this customer already has a matching pending CRM booking.\\n\\nUPCOMING AVAILABILITY FROM THE CRM CALENDAR (next 14 days, Pakistan time; the only source for availability):\\n\" + (($('Load upcoming availability').first().json.summaryText) || \"Availability could not be loaded right now. Do not promise any date; say you will check it.\") + \"\\n\\nLIVE ROOM TYPES AND NIGHTLY RATES (from CRM; choose exact roomTypeId):\\n\" + $('Build menu knowledge for AI').first().json.roomTypesContext + \"\\n\\nLIVE CUSTOMER CRM BOOKING CONTEXT (match only this WhatsApp sender; staff-created bookings count as real records; paymentInstructions, when present, are the only account details you may repeat; recentChat is newest first; messageType and hasMedia identify customer-sent media without exposing its contents and must be used to preserve image-unreadable and customer-service-offer context; also use recentChat to interpret short replies to child-count or guardian questions, overriding conflicting model memory):\\n\" + JSON.stringify($('Load customer bookings and payments').first().json.data || {}) + \"\\n\\nCS-APPROVED INQUIRY LEARNING: Use an answer only when relevant and adapt it to the customer's language. Current CRM menu prices, room rates, availability, and closures always override this learning.\\n\" + JSON.stringify($('Load approved learned answers').first().json.data || []) + \"\\n\\nHUMAN SUPPORT AVAILABILITY:\\n\" + (() => { const handoff = $('Evaluate dynamic handoff rules').first().json; return handoff.humanHandoffAvailable === false ? (handoff.supportUnavailableMessage || \"Human support is unavailable right now.\") + \" Human support hours: \" + (handoff.supportAvailability?.hoursText || \"see the configured CRM schedule\") + \". Continue helping in the customer's language; do not claim a human request was sent, promise a callback, or output the ***HUMAN_HANDOFF*** marker.\" : \"\"; })() + \"\\n\\nLOCATION QUESTIONS (mandatory): When the customer asks for the hotel address, location, directions, or map, answer directly in the customer's language using only a verified address or Google Maps link present in the live CRM information or CS-APPROVED INQUIRY LEARNING. Do not ask whether they want a human agent and do not add the internal staff-alert marker when verified location details are present. If no verified location details are available, do not guess; follow the MISSING BUSINESS INFORMATION rule below so CS gets a private CRM alert without a customer handoff.\\n\\nHOTEL LOCATION FROM CRM (live, editable in CRM > Hotel Setup > Hotel Information):\\n\" + JSON.stringify($('Load hotel location from CRM').first().json.data || {}) + \"\\nFor address/location/map questions, use only the verified address and Google Maps link in this live CRM data. If a location value is empty or missing, do not guess; follow the MISSING BUSINESS INFORMATION rule and send an internal CS alert.\\n\\nMISSING BUSINESS INFORMATION (mandatory): If requested deal/package menu items, inclusions, pricing, or other hotel-specific details are absent from both LIVE MENU and CS-APPROVED INQUIRY LEARNING, answer clearly in the customer's language that those details are not currently available in the information you have and do not invent them. For example in Roman Urdu: 'Maazrat, [deal name] ka menu abhi mere paas available nahi hai. Main ghalat details nahi dena chahta/chahti.' Keep it short and do not ask whether the customer wants a human agent. Do not offer to connect/transfer to a human or emit the ***HUMAN_HANDOFF*** marker just because information is missing. End your normal customer-facing answer with the exact internal marker [[STAFF_INFO_NEEDED]]. The workflow removes this marker before sending or saving the reply and privately alerts CS in the CRM; never describe this internal marker or alert to the customer. Use it only when requested concrete business information is truly missing, not for general greetings or unrelated questions.\"  + \"\\n\\nINBOUND CUSTOMER MEDIA (mandatory): You cannot view or read any image, photo, screenshot, document, or file that the customer sends. For ordinary media outside a payment-proof request already established in CRM, apologize, say you cannot view or read it, and offer to connect customer service. If the customer asks again to inspect or read it, politely repeat this limitation and offer customer service; never pretend to have analyzed the media. If they agree to your offer (for example, \\\"yes\\\", \\\"haan\\\", \\\"theek hai\\\", or \\\"connect me\\\") in the immediate context of that offer, and human support is available, output exactly ***HUMAN_HANDOFF*** and nothing else. If support is unavailable, say so and do not claim a handoff was sent. Do not treat an unrelated yes as consent. The workflow treats an image or document as payment proof only when a matching pending booking exists and recent chat shows that the bot requested proof; then accept it with or without a caption, do not ask why it was sent, and do not claim visual verification.\"}}"
         }
       },
       "id": "9d4b6e95-c55b-4143-8c01-7359bdad564b",
@@ -2044,7 +2063,8 @@
               "neverError": true,
               "responseFormat": "text"
             }
-          }
+          },
+          "timeout": 30000
         }
       },
       "id": "d133b97a-e79c-446b-a162-559bbf0c02b6",
@@ -2216,7 +2236,8 @@
               "neverError": true,
               "responseFormat": "json"
             }
-          }
+          },
+          "timeout": 30000
         }
       },
       "id": "b69708a3-67db-45ec-9abf-e542b549a8fc",
@@ -2278,7 +2299,8 @@
               "neverError": true,
               "responseFormat": "text"
             }
-          }
+          },
+          "timeout": 30000
         }
       },
       "id": "106bceb2-f9fb-4b22-965b-7adbdea62af4",
@@ -2313,7 +2335,8 @@
               "neverError": true,
               "responseFormat": "json"
             }
-          }
+          },
+          "timeout": 30000
         }
       },
       "id": "99e89306-feaf-4092-8f20-043bc8e05142",
@@ -2375,7 +2398,8 @@
               "neverError": true,
               "responseFormat": "text"
             }
-          }
+          },
+          "timeout": 30000
         }
       },
       "id": "54cc29f6-3694-47bd-9c64-63771c7dbfe8",
@@ -2571,7 +2595,8 @@
               "neverError": true,
               "responseFormat": "text"
             }
-          }
+          },
+          "timeout": 30000
         }
       },
       "id": "90225f5f-ee97-4b0b-b114-95caeb07e7b1",
@@ -2621,7 +2646,8 @@
               "fullResponse": true,
               "responseFormat": "json"
             }
-          }
+          },
+          "timeout": 30000
         }
       },
       "id": "5b49cd88-929b-4c6f-9645-62ddd7cdcdea",
@@ -2737,7 +2763,8 @@
               "neverError": true,
               "responseFormat": "text"
             }
-          }
+          },
+          "timeout": 30000
         }
       },
       "id": "41b74b62-0fcd-4309-b19e-2b68049b8f9d",
@@ -2832,7 +2859,8 @@
             "response": {
               "responseFormat": "json"
             }
-          }
+          },
+          "timeout": 30000
         }
       },
       "id": "a283b62d-7dfc-4db5-8fea-fe91aaf824e1",
@@ -2863,7 +2891,8 @@
             "response": {
               "responseFormat": "json"
             }
-          }
+          },
+          "timeout": 30000
         }
       },
       "id": "3f13a50b-ab51-4b82-a3f5-42283d07a1e4",
@@ -2976,7 +3005,8 @@
               "neverError": true,
               "responseFormat": "text"
             }
-          }
+          },
+          "timeout": 30000
         }
       },
       "id": "642b6610-b1de-42b3-9c71-cee592f4a42d",
@@ -3018,7 +3048,8 @@
             "response": {
               "responseFormat": "json"
             }
-          }
+          },
+          "timeout": 30000
         }
       },
       "id": "5f0512fa-41fe-4a7f-8317-783e4ebb30bc",
@@ -3084,7 +3115,9 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ { messageId: $('Read message details').first().json.messageId } }}",
-        "options": {}
+        "options": {
+          "timeout": 30000
+        }
       },
       "id": "43f62ebe-0d6a-4f1f-bc9b-100628f68b48",
       "name": "Claim this message (stop repeats)",
@@ -3147,7 +3180,9 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ { phone: $('Final customer message').first().json.fromNumber, text: $('Final customer message').first().json.userMessage, mediaType: $('Read message details').first().json.messageType } }}",
-        "options": {}
+        "options": {
+          "timeout": 30000
+        }
       },
       "id": "6ba3fd79-7113-47c1-96bc-03ca5273bf8b",
       "name": "Resolve customer language",
@@ -3180,7 +3215,7 @@
             {
               "name": "patch",
               "type": "json",
-              "description": "Facts from the customer, for example {\"category\":\"Hi-Tea Buffet\",\"date\":\"2026-12-20\",\"slot\":\"4:00 PM - 6:00 PM\",\"adults\":7,\"children\":[{\"band\":\"0 to 4 years\",\"count\":2}],\"guardianAccompanied\":true}. Other keys: fresh, proposedCounts, confirmCounts, confirm."
+              "description": "Facts from the customer, for example {\"category\":\"Hi-Tea Buffet\",\"date\":\"2026-12-20\",\"slot\":\"4:00 PM - 6:00 PM\",\"adults\":7,\"children\":[{\"band\":\"0 to 4 years\",\"count\":2}],\"guardianAccompanied\":true}. Other keys: fresh, proposedCounts, confirmCounts, confirm, offer (the offer title or code the customer named; the server decides whether it applies and returns the total)."
             }
           ]
         },
@@ -3210,8 +3245,10 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ { key: 'holding_reply', language: ((($('Resolve customer language').first().json || {}).data || {}).language || 'en') } }}",
-        "options": {}
+        "jsonBody": "={{ { key: 'holding_reply', language: ((($('Resolve customer language').first().json || {}).data || {}).language || 'en'), phone: $('Final customer message').first().json.fromNumber } }}",
+        "options": {
+          "timeout": 30000
+        }
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -3258,6 +3295,97 @@
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Workflow settings').first().json.crmBaseUrl }}/api/bot/check-reply",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { text: String($json.output || ''), language: ((($('Resolve customer language').first().json || {}).data || {}).language || 'en'), facts: {} } }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "74d84d68-abc4-46c5-b74f-59e6582254eb",
+      "name": "Report wrong-language reply (log only)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        972,
+        3404
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Wz9ioRvsKWLXFBlA",
+          "name": "Header Auth account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "has-status",
+              "leftValue": "={{ Array.isArray($json.statuses) && $json.statuses.length > 0 }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a7e02b7f-c010-488a-a1cf-483ef0c6424e",
+      "name": "Only delivery status updates",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        528,
+        1132
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Workflow settings').first().json.crmBaseUrl }}/api/whatsapp/delivery-status",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { statuses: $json.statuses } }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "d82436f0-de9b-487a-b35c-27455aae1e4a",
+      "name": "Record delivery status in CRM",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        768,
+        1132
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Wz9ioRvsKWLXFBlA",
+          "name": "Header Auth account"
+        }
+      },
+      "onError": "continueRegularOutput"
     }
   ],
   "pinData": {},
@@ -3267,6 +3395,11 @@
         [
           {
             "node": "Only real customer messages (ignore status updates)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Only delivery status updates",
             "type": "main",
             "index": 0
           }
@@ -3901,6 +4034,11 @@
             "node": "Route the AI answer",
             "type": "main",
             "index": 0
+          },
+          {
+            "node": "Report wrong-language reply (log only)",
+            "type": "main",
+            "index": 0
           }
         ]
       ]
@@ -4384,6 +4522,17 @@
         [
           {
             "node": "Reply: holding message (AI failed)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Only delivery status updates": {
+      "main": [
+        [
+          {
+            "node": "Record delivery status in CRM",
             "type": "main",
             "index": 0
           }

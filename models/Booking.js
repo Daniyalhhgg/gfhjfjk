@@ -1,4 +1,6 @@
 const mongoose = require("mongoose");
+const { resolveCategorySync } = require("../services/categoryService");
+const LEGACY_PACKAGE_ALIASES = require("../seeds/data/legacy-package-aliases.json");
 const { activityPlugin } = require("../services/activityLog");
 
 const childPolicySnapshotSchema = new mongoose.Schema({
@@ -190,6 +192,7 @@ const bookingSchema = new mongoose.Schema(
     priceCheck: { type: mongoose.Schema.Types.Mixed, default: null },
     paymentAccountSnapshot: { type: mongoose.Schema.Types.Mixed, default: null },
     paymentScreenshotUrl: { type: String, default: "", trim: true },
+    paymentProofCheck: { type: mongoose.Schema.Types.Mixed, default: null }, // AI reading of the screenshot (step P2.7)
     paymentVerifiedBy: { type: mongoose.Schema.Types.ObjectId, ref: "Admin", default: null },
     paymentVerifiedAt: { type: Date, default: null },
     confirmationMessageStatus: { type: String, enum: ["not_sent", "sent", "failed"], default: "not_sent" },
@@ -206,6 +209,9 @@ const bookingSchema = new mongoose.Schema(
     cancellationReason: { type: String, default: "", trim: true, maxlength: 500 },
     statusChangedAt: { type: Date, default: null },
     offerApplied: { type: String, default: "", trim: true },
+    // The offer the booking used and what it was at that moment (step P3.8).
+    offerId: { type: mongoose.Schema.Types.ObjectId, default: null },
+    offerSnapshot: { type: mongoose.Schema.Types.Mixed, default: null },
   },
   {
     timestamps: true,
@@ -220,54 +226,15 @@ bookingSchema.pre("save", function stampStatusChange() {
 // =========================
 // PRE-SAVE: Normalize package name from n8n AI Agent
 // =========================
-bookingSchema.pre("save", async function () {
-  const packageMap = {
-    // Hi-Tea variations
-    "hi-tea buffet": "Hi-Tea Buffet",
-    "hi tea buffet": "Hi-Tea Buffet",
-    "hitea buffet": "Hi-Tea Buffet",
-    "hi tea": "Hi-Tea Buffet",
-    "hitea": "Hi-Tea Buffet",
-
-    // Dinner variations
-    "dinner buffet": "Dinner Buffet",
-    "dinner": "Dinner Buffet",
-
-    // Wedding variations
-    "wedding package": "Wedding Package",
-    "wedding": "Wedding Package",
-
-    // Room variations
-    "room booking": "Room Booking",
-    "room": "Room Booking",
-
-    // A la carte restaurant variations
-    "a la carte": "À la carte / Restaurant Reservation",
-    "à la carte": "À la carte / Restaurant Reservation",
-    "d'fusion": "D'Fusion Revolving Restaurant: A La Carte Menu",
-    "d fusion": "D'Fusion Revolving Restaurant: A La Carte Menu",
-    "fusion revolving restaurant": "D'Fusion Revolving Restaurant: A La Carte Menu",
-    "restaurant reservation": "À la carte / Restaurant Reservation",
-    "restaurant": "À la carte / Restaurant Reservation",
-
-    // Auditorium / movie night variations
-    "auditorium": "Auditorium / Movie Night + Hi-Tea",
-    "movie night": "Auditorium / Movie Night + Hi-Tea",
-    "movie night + hi-tea": "Auditorium / Movie Night + Hi-Tea",
-    "movie night hi tea": "Auditorium / Movie Night + Hi-Tea",
-    "movie hi tea": "Auditorium / Movie Night + Hi-Tea",
-  };
-
-  if (this.package) {
-    const key = this.package.toLowerCase().trim();
-    const normalized = packageMap[key];
-    if (normalized) {
-      // Known package → normalize karo
-      this.package = normalized;
-    }
-    // Unknown → jo customer ne kaha wahi rehne do
-    // "Menu 7", "birthday party" etc → as-is save hoga
-  }
+// The service name the AI sent is normalised before it is saved: the Services page decides, through each service's
+// own aliases. Spellings from before the Services page kept aliases live in seed data, never in code (step P3.1).
+bookingSchema.pre("save", function () {
+  if (!this.package) return;
+  const known = resolveCategorySync(this.package, this.restaurantId);
+  if (known) { this.package = known; return; }
+  const legacy = LEGACY_PACKAGE_ALIASES[String(this.package).toLowerCase().trim()];
+  if (legacy) this.package = legacy;
+  // Anything the hotel does not know stays exactly as the customer wrote it ("Menu 7", "birthday party").
 });
 
 // =========================

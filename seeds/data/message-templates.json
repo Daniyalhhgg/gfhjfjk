@@ -300,5 +300,909 @@
       "roman": "Kya main yeh booking confirm kar dun?",
       "ur": "کیا میں یہ بکنگ کنفرم کر دوں؟"
     }
+  },
+  {
+    "key": "wedding_quotation",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "The automatic wedding quotation sent on WhatsApp. The rules applied are added below it.",
+    "placeholders": [
+      "EVENT_TYPE",
+      "DATE",
+      "HALL",
+      "GUESTS",
+      "MENU",
+      "MENU_PRICE",
+      "HALL_RENT",
+      "TAX_PERCENT",
+      "TAX",
+      "TOTAL",
+      "ADVANCE_PERCENT",
+      "ADVANCE",
+      "CURRENCY"
+    ],
+    "texts": {
+      "en": "Wedding quotation - {{EVENT_TYPE}}\nDate: {{DATE}}\nHall: {{HALL}}\nGuests: {{GUESTS}}\nMenu: {{MENU}} · {{CURRENCY}} {{MENU_PRICE}}/guest\nHall rental: {{CURRENCY}} {{HALL_RENT}}\nTax ({{TAX_PERCENT}}%): {{CURRENCY}} {{TAX}}\nTotal: {{CURRENCY}} {{TOTAL}}\n{{ADVANCE_PERCENT}}% advance: {{CURRENCY}} {{ADVANCE}}\nThis quote includes the selected menu, hall, and tax; decor and optional add-ons are not included.",
+      "roman": "Wedding quotation - {{EVENT_TYPE}}\nDate: {{DATE}}\nHall: {{HALL}}\nGuests: {{GUESTS}}\nMenu: {{MENU}} · {{CURRENCY}} {{MENU_PRICE}}/guest\nHall rent: {{CURRENCY}} {{HALL_RENT}}\nTax ({{TAX_PERCENT}}%): {{CURRENCY}} {{TAX}}\nTotal: {{CURRENCY}} {{TOTAL}}\n{{ADVANCE_PERCENT}}% advance: {{CURRENCY}} {{ADVANCE}}\nYeh quote selected menu, hall aur tax ke liye hai; decor/optional add-ons shamil nahi.",
+      "ur": "ویڈنگ کوٹیشن - {{EVENT_TYPE}}\nتاریخ: {{DATE}}\nہال: {{HALL}}\nمہمان: {{GUESTS}}\nمینو: {{MENU}} · {{MENU_PRICE}} روپے فی مہمان\nہال کا کرایہ: {{HALL_RENT}} روپے\nٹیکس ({{TAX_PERCENT}}%): {{TAX}} روپے\nکل رقم: {{TOTAL}} روپے\n{{ADVANCE_PERCENT}}% ایڈوانس: {{ADVANCE}} روپے\nاس کوٹیشن میں منتخب مینو، ہال اور ٹیکس شامل ہیں؛ ڈیکور اور اضافی سہولیات شامل نہیں۔"
+    }
+  },
+  {
+    "key": "wedding_quotation_agree_advance",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "Asks the customer to agree to the wedding quotation when an advance is required.",
+    "placeholders": [],
+    "texts": {
+      "en": "Do you agree to this quotation? Reply yes and I will send the verified payment details.",
+      "roman": "Kya aap is quotation par agree karte hain? Haan kahenge to main verified payment details bhej dunga/dungi.",
+      "ur": "کیا آپ اس کوٹیشن سے متفق ہیں؟ ہاں کہیں تو میں تصدیق شدہ ادائیگی کی تفصیل بھیج دوں گا/گی۔"
+    }
+  },
+  {
+    "key": "wedding_quotation_agree_no_advance",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "Asks the customer to agree to the wedding quotation when no advance is required.",
+    "placeholders": [],
+    "texts": {
+      "en": "Do you agree to this quotation? No advance is required; staff will arrange the agreement and confirm the booking.",
+      "roman": "Kya aap is quotation par agree karte hain? Koi advance required nahi; staff agreement aur booking confirm karega.",
+      "ur": "کیا آپ اس کوٹیشن سے متفق ہیں؟ کوئی ایڈوانس درکار نہیں؛ اسٹاف معاہدہ اور بکنگ کی تصدیق کرے گا۔"
+    }
+  },
+  {
+    "key": "quote_offer_line",
+    "channel": "whatsapp",
+    "duty": "booking",
+    "description": "The offer line inside a quote: how much the offer takes off.",
+    "placeholders": [
+      "TITLE",
+      "AMOUNT"
+    ],
+    "texts": {
+      "en": "{{TITLE}}: −{{AMOUNT}}",
+      "roman": "{{TITLE}}: −{{AMOUNT}}",
+      "ur": "{{TITLE}}: −{{AMOUNT}}"
+    }
+  },
+  {
+    "key": "media_unreadable_image_support",
+    "channel": "whatsapp",
+    "duty": "conversation",
+    "description": "A customer sent a picture the bot cannot read, and customer service is available.",
+    "placeholders": [],
+    "texts": {
+      "en": "Sorry, I can't view or read this picture here. If you'd like, I can connect you with customer service; they can help you.",
+      "roman": "Sir, maazrat, main yahan tasveer dekh ya parh nahi sakta. Agar aap chahein to main aapko customer service se connect kar sakta hoon; woh aapki madad kar sakte hain.",
+      "ur": "سر، معذرت، میں یہاں تصویر دیکھ یا پڑھ نہیں سکتا۔ اگر آپ چاہیں تو میں آپ کو کسٹمر سروس سے ملا سکتا ہوں؛ وہ آپ کی مدد کر سکتے ہیں۔"
+    }
+  },
+  {
+    "key": "media_unreadable_image_no_support",
+    "channel": "whatsapp",
+    "duty": "conversation",
+    "description": "A customer sent a picture the bot cannot read, and customer service is closed.",
+    "placeholders": [],
+    "texts": {
+      "en": "Sorry, I can't view or read this picture here. Customer service isn't available right now. Please type the text or your question, and I'll try to help.",
+      "roman": "Sir, maazrat, main yahan tasveer dekh ya parh nahi sakta. Customer service is waqt available nahi hai. Tasveer ka text ya apna sawal yahan likh dein, main madad ki koshish karunga.",
+      "ur": "سر، معذرت، میں یہاں تصویر دیکھ یا پڑھ نہیں سکتا۔ کسٹمر سروس اس وقت دستیاب نہیں ہے۔ تصویر میں موجود متن یا اپنا سوال یہاں لکھ دیں، میں مدد کی کوشش کروں گا۔"
+    }
+  },
+  {
+    "key": "media_unreadable_file_support",
+    "channel": "whatsapp",
+    "duty": "conversation",
+    "description": "A customer sent a file the bot cannot read, and customer service is available.",
+    "placeholders": [],
+    "texts": {
+      "en": "Sorry, I can't open or read this file here. If you'd like, I can connect you with customer service; they can help you.",
+      "roman": "Sir, maazrat, main yahan file khol ya parh nahi sakta. Agar aap chahein to main aapko customer service se connect kar sakta hoon; woh aapki madad kar sakte hain.",
+      "ur": "سر، معذرت، میں یہاں فائل کھول یا پڑھ نہیں سکتا۔ اگر آپ چاہیں تو میں آپ کو کسٹمر سروس سے ملا سکتا ہوں؛ وہ آپ کی مدد کر سکتے ہیں۔"
+    }
+  },
+  {
+    "key": "media_unreadable_file_no_support",
+    "channel": "whatsapp",
+    "duty": "conversation",
+    "description": "A customer sent a file the bot cannot read, and customer service is closed.",
+    "placeholders": [],
+    "texts": {
+      "en": "Sorry, I can't open or read this file here. Customer service isn't available right now. Please type the text or your question, and I'll try to help.",
+      "roman": "Sir, maazrat, main yahan file khol ya parh nahi sakta. Customer service is waqt available nahi hai. File ka text ya apna sawal yahan likh dein, main madad ki koshish karunga.",
+      "ur": "سر، معذرت، میں یہاں فائل کھول یا پڑھ نہیں سکتا۔ کسٹمر سروس اس وقت دستیاب نہیں ہے۔ فائل کا متن یا اپنا سوال یہاں لکھ دیں، میں مدد کی کوشش کروں گا۔"
+    }
+  },
+  {
+    "key": "media_saved_for_team",
+    "channel": "whatsapp",
+    "duty": "conversation",
+    "description": "A customer's picture or file was saved for the team to look at.",
+    "placeholders": [],
+    "texts": {
+      "en": "We received your file and saved it for our team to review.",
+      "roman": "Aapki file mil gayi hai aur team ke liye save kar di gayi hai.",
+      "ur": "آپ کی فائل موصول ہو گئی ہے اور ٹیم کے لیے محفوظ کر لی گئی ہے۔"
+    }
+  },
+  {
+    "key": "booking_cancelled_customer",
+    "channel": "whatsapp",
+    "duty": "booking",
+    "description": "Told to the customer when staff cancel their booking. {{REASON}} is the reason staff chose.",
+    "placeholders": [
+      "REASON"
+    ],
+    "texts": {
+      "en": "Your booking has been cancelled. Reason: {{REASON}}",
+      "roman": "Aapki booking cancel kar di gayi hai. Wajah: {{REASON}}",
+      "ur": "آپ کی بکنگ منسوخ کر دی گئی ہے۔ وجہ: {{REASON}}"
+    }
+  },
+  {
+    "key": "booking_cancelled_deadline",
+    "channel": "whatsapp",
+    "duty": "payment",
+    "description": "Told to the customer when an unpaid booking is cancelled because the payment deadline passed.",
+    "placeholders": [],
+    "texts": {
+      "en": "Your unpaid booking was cancelled because the payment deadline passed. If you still need the booking, message us here and we will help.",
+      "roman": "Payment deadline guzarne ki wajah se aapki unpaid booking cancel kar di gayi hai. Agar aap ab bhi booking chahte hain to humein yahan message kar dein.",
+      "ur": "ادائیگی کی مقررہ مدت گزرنے کی وجہ سے آپ کی غیر ادا شدہ بکنگ منسوخ کر دی گئی ہے۔ اگر آپ اب بھی بکنگ چاہتے ہیں تو ہمیں یہیں پیغام بھیجیں۔"
+    }
+  },
+  {
+    "key": "booking_confirmed_intro_paid",
+    "channel": "whatsapp",
+    "duty": "booking",
+    "description": "First lines of the confirmation message when the advance was received. {{NAME}} is the customer's name.",
+    "placeholders": [
+      "NAME"
+    ],
+    "texts": {
+      "en": "Dear {{NAME}},\n\nYour payment has been received and verified. Your booking is confirmed.",
+      "roman": "Dear {{NAME}},\n\nAapki payment receive ho gayi hai aur verify ho gayi hai. Aapki booking confirm hai.",
+      "ur": "محترم/محترمہ {{NAME}}،\n\nآپ کی ادائیگی موصول ہو گئی ہے اور تصدیق ہو گئی ہے۔ آپ کی بکنگ کنفرم ہے۔"
+    }
+  },
+  {
+    "key": "booking_confirmed_intro_no_advance",
+    "channel": "whatsapp",
+    "duty": "booking",
+    "description": "First lines of the confirmation message when no advance was required.",
+    "placeholders": [
+      "NAME"
+    ],
+    "texts": {
+      "en": "Dear {{NAME}},\n\nYour booking is confirmed after staff review; no advance payment was required.",
+      "roman": "Dear {{NAME}},\n\nStaff review ke baad aapki booking confirm hai; is booking ke liye advance required nahi tha.",
+      "ur": "محترم/محترمہ {{NAME}}،\n\nآپ کی بکنگ عملے کی تصدیق کے بعد کنفرم ہے؛ اس بکنگ کے لیے ایڈوانس درکار نہیں تھا۔"
+    }
+  },
+  {
+    "key": "booking_confirmed_thanks",
+    "channel": "whatsapp",
+    "duty": "booking",
+    "description": "Last line of the confirmation message. {{HOTEL_NAME}} is the hotel's name from Hotel Information.",
+    "placeholders": [
+      "HOTEL_NAME"
+    ],
+    "texts": {
+      "en": "Thank you for choosing {{HOTEL_NAME}}.",
+      "roman": "{{HOTEL_NAME}} ka shukriya.",
+      "ur": "{{HOTEL_NAME}} کا شکریہ۔"
+    }
+  },
+  {
+    "key": "payment_verify_wait",
+    "channel": "whatsapp",
+    "duty": "payment",
+    "description": "The customer is asked to wait while the team verifies the payment.",
+    "placeholders": [],
+    "texts": {
+      "en": "Please stay with us. Our team will verify the payment in 1 to 5 minutes and confirm it to you.",
+      "roman": "Theek hai, hamare sath jude rahiye. Hamari team 1 se 5 minutes mein payment verify karke aapko confirm kar degi.",
+      "ur": "ٹھیک ہے، ہمارے ساتھ جڑے رہیں۔ ہماری ٹیم 1 سے 5 منٹ میں ادائیگی کی تصدیق کر کے آپ کو کنفرم کر دے گی۔"
+    }
+  },
+  {
+    "key": "staff_alert_failed_customer",
+    "channel": "whatsapp",
+    "duty": "payment",
+    "description": "Told to the customer when the team could not be alerted automatically.",
+    "placeholders": [],
+    "texts": {
+      "en": "Your details are saved, but we could not notify the team automatically. Please contact customer service; your payment is not verified yet.",
+      "roman": "Aapki details save hain, lekin team ko automatic notification nahi ja saki. Barah-e-karam customer service se rabta karein; payment abhi verify nahi hui.",
+      "ur": "آپ کی تفصیلات محفوظ ہیں، لیکن ہم اس وقت ٹیم کو خودکار اطلاع نہیں دے سکے۔ براہ کرم کسٹمر سروس سے رابطہ کریں؛ ادائیگی ابھی تصدیق شدہ نہیں ہے۔"
+    }
+  },
+  {
+    "key": "payment_proof_verifying",
+    "channel": "whatsapp",
+    "duty": "payment",
+    "description": "The proof arrived and the team is verifying it.",
+    "placeholders": [],
+    "texts": {
+      "en": "Your payment proof has been received. Our team is verifying it, please wait a moment. You will get your confirmation as soon as it is verified.",
+      "roman": "Aapka payment proof mil gaya hai. Hamari team verify kar rahi hai, please thora wait karein. Verify hote hi aapko confirmation mil jayegi.",
+      "ur": "آپ کی ادائیگی کا ثبوت موصول ہو گیا ہے۔ ہماری ٹیم تصدیق کر رہی ہے، براہِ کرم تھوڑا انتظار کریں۔ تصدیق ہوتے ہی آپ کو کنفرمیشن مل جائے گی۔"
+    }
+  },
+  {
+    "key": "payment_proof_saved_support_hours",
+    "channel": "whatsapp",
+    "duty": "payment",
+    "description": "The proof is saved and will be looked at during support hours.",
+    "placeholders": [],
+    "texts": {
+      "en": "Your payment proof is saved. The team will review it during its scheduled support hours.",
+      "roman": "Aapka payment proof save ho gaya hai. Team apne scheduled support hours mein isay review karegi.",
+      "ur": "آپ کی ادائیگی کا ثبوت محفوظ ہے۔ ٹیم مقررہ سپورٹ اوقات میں اس کا جائزہ لے گی۔"
+    }
+  },
+  {
+    "key": "update_saved_support_hours",
+    "channel": "whatsapp",
+    "duty": "conversation",
+    "description": "The customer's details are saved and will be looked at during support hours.",
+    "placeholders": [],
+    "texts": {
+      "en": "Your details are saved. The team will review them during its scheduled support hours.",
+      "roman": "Aapki details save ho gayi hain. Team scheduled support hours mein inka review karegi.",
+      "ur": "آپ کی تفصیلات محفوظ ہیں۔ ٹیم مقررہ سپورٹ اوقات میں ان کا جائزہ لے گی۔"
+    }
+  },
+  {
+    "key": "payment_proof_confirm_yes_no",
+    "channel": "whatsapp",
+    "duty": "payment",
+    "description": "Asks the customer to confirm that the picture really is their payment proof.",
+    "placeholders": [],
+    "texts": {
+      "en": "Is this payment proof confirmed? Please reply Yes or No.",
+      "roman": "Kya yeh payment proof confirm hai? Please Haan ya Nahi likhein.",
+      "ur": "کیا یہ ادائیگی کا ثبوت کنفرم ہے؟ براہ کرم ہاں یا نہیں لکھیں۔"
+    }
+  },
+  {
+    "key": "payment_proof_send_correct",
+    "channel": "whatsapp",
+    "duty": "payment",
+    "description": "Asked when the customer says the picture was not their payment proof.",
+    "placeholders": [],
+    "texts": {
+      "en": "All right, please send the correct payment receipt or screenshot. The booking stays pending until then.",
+      "roman": "Theek hai, barah-e-karam sahi payment receipt ya screenshot bhej dein. Us waqt tak booking pending rahegi.",
+      "ur": "ٹھیک ہے، براہِ کرم درست ادائیگی کی رسید یا اسکرین شاٹ بھیج دیں۔ موجودہ بکنگ تب تک زیرِ التوا رہے گی۔"
+    }
+  },
+  {
+    "key": "no_advance_staff_confirms",
+    "channel": "whatsapp",
+    "duty": "payment",
+    "description": "Told when this booking needs no advance and staff will confirm it.",
+    "placeholders": [],
+    "texts": {
+      "en": "No advance is required for this booking; staff will confirm it.",
+      "roman": "Is booking ke liye advance required nahi; staff booking confirm karega.",
+      "ur": "اس بکنگ کے لیے ایڈوانس درکار نہیں؛ اسٹاف بکنگ کی تصدیق کرے گا۔"
+    }
+  },
+  {
+    "key": "details_saved_team_will_contact",
+    "channel": "whatsapp",
+    "duty": "conversation",
+    "description": "Told when the customer cannot pay now and the team will contact them.",
+    "placeholders": [],
+    "texts": {
+      "en": "Understood. Your details are saved. Our team will contact you soon.",
+      "roman": "Samajh gaya. Aapki details save hain. Hamari team jald aap se rabta karegi.",
+      "ur": "سمجھ گیا۔ آپ کی تفصیلات محفوظ ہیں۔ ہماری ٹیم جلد آپ سے رابطہ کرے گی۔"
+    }
+  },
+  {
+    "key": "wedding_question_weddingDate",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "Wedding enquiry question 1 of 10 (date).",
+    "placeholders": [],
+    "texts": {
+      "en": "What is your preferred wedding date? Please use YYYY-MM-DD.",
+      "roman": "Aapki wedding ki preferred date kya hai? Date YYYY-MM-DD format mein bhej dein.",
+      "ur": "آپ کی شادی کی پسندیدہ تاریخ کیا ہے؟ براہِ کرم تاریخ YYYY-MM-DD فارمیٹ میں بھیجیں۔"
+    }
+  },
+  {
+    "key": "wedding_question_eventType",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "Wedding enquiry question 2 of 10 (type of event).",
+    "placeholders": [],
+    "texts": {
+      "en": "What type of event is it: Mehndi, Baraat, Walima, Nikah, Engagement, or another function?",
+      "roman": "Event kaunsa hai: Mehndi, Baraat, Walima, Nikah, Engagement, ya koi aur function?",
+      "ur": "تقریب کون سی ہے: مہندی، بارات، ولیمہ، نکاح، منگنی یا کوئی اور فنکشن؟"
+    }
+  },
+  {
+    "key": "wedding_question_guests",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "Wedding enquiry question 3 of 10 (number of guests).",
+    "placeholders": [],
+    "texts": {
+      "en": "Approximately how many guests will attend?",
+      "roman": "Taqreeban kitne guests honge?",
+      "ur": "تقریباً کتنے مہمان ہوں گے؟"
+    }
+  },
+  {
+    "key": "wedding_question_eventTime",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "Wedding enquiry question 4 of 10 (start and end time).",
+    "placeholders": [],
+    "texts": {
+      "en": "What time should the event start and end?",
+      "roman": "Event kis waqt shuru aur khatam hoga?",
+      "ur": "تقریب کس وقت شروع اور ختم ہوگی؟"
+    }
+  },
+  {
+    "key": "wedding_question_hallPreference",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "Wedding enquiry question 5 of 10 (indoor or outdoor).",
+    "placeholders": [],
+    "texts": {
+      "en": "Would you prefer an indoor hall, an outdoor setup, or either?",
+      "roman": "Aap indoor hall, outdoor setup, ya dono mein se koi bhi prefer karte hain?",
+      "ur": "آپ اِن ڈور ہال، آؤٹ ڈور سیٹ اَپ یا دونوں میں سے کوئی بھی پسند کریں گے؟"
+    }
+  },
+  {
+    "key": "wedding_question_seatingSetup",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "Wedding enquiry question 6 of 10 (seating).",
+    "placeholders": [],
+    "texts": {
+      "en": "What seating setup do you prefer?",
+      "roman": "Aapko seating kaunsa setup chahiye?",
+      "ur": "آپ کو بیٹھنے کا کون سا انتظام پسند ہے؟"
+    }
+  },
+  {
+    "key": "wedding_question_menuService",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "Wedding enquiry question 7 of 10 (buffet or served).",
+    "placeholders": [],
+    "texts": {
+      "en": "Would you like buffet or served dining, and do you have any specific dishes in mind?",
+      "roman": "Buffet chahiye ya served dining? Koi khaas dishes bhi chahiye?",
+      "ur": "بوفے چاہیے یا سروڈ ڈائننگ؟ کوئی خاص ڈشز بھی چاہئیں؟"
+    }
+  },
+  {
+    "key": "wedding_question_dietaryNeeds",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "Wedding enquiry question 8 of 10 (food preferences).",
+    "placeholders": [],
+    "texts": {
+      "en": "Do you have any food preferences or dietary requirements?",
+      "roman": "Koi food preference ya dietary requirement hai?",
+      "ur": "کھانے کی کوئی پسند یا غذائی ضرورت ہے؟"
+    }
+  },
+  {
+    "key": "wedding_question_stageDecor",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "Wedding enquiry question 9 of 10 (stage and decor).",
+    "placeholders": [],
+    "texts": {
+      "en": "What stage and decor style do you prefer, such as floral or themed decor?",
+      "roman": "Stage aur decor kaisa pasand hai, jaise floral ya themed?",
+      "ur": "اسٹیج اور ڈیکور کیسا پسند ہے، مثلاً پھولوں والا یا تھیم والا؟"
+    }
+  },
+  {
+    "key": "wedding_question_avNeeds",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "Wedding enquiry question 10 of 10 (sound and screens).",
+    "placeholders": [],
+    "texts": {
+      "en": "Do you need sound, microphones, a projector, or an LED screen?",
+      "roman": "Sound, microphones, projector, ya LED screen chahiye?",
+      "ur": "ساؤنڈ، مائیکروفون، پروجیکٹر یا LED اسکرین چاہیے؟"
+    }
+  },
+  {
+    "key": "wedding_handoff",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "Wedding enquiry handed to the customer service team.",
+    "placeholders": [],
+    "texts": {
+      "en": "I’ll connect you with our customer service team to help with your wedding enquiry. Please wait a moment.",
+      "roman": "Main aapki wedding enquiry mein madad ke liye customer service team se rabta karwa raha/rahi hoon. Meherbani karke thora intezar karein.",
+      "ur": "میں آپ کی ویڈنگ انکوائری میں مدد کے لیے کسٹمر سروس ٹیم سے رابطہ کروا رہا/رہی ہوں۔ براہِ کرم تھوڑا انتظار کریں۔"
+    }
+  },
+  {
+    "key": "wedding_guests_invalid",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "Wedding enquiry: the guest count was not a whole number.",
+    "placeholders": [],
+    "texts": {
+      "en": "Please tell me the number of guests as a positive whole number.",
+      "roman": "Meherbani karke guests ki tadaad ek positive whole number mein batayein.",
+      "ur": "براہِ کرم مہمانوں کی تعداد ایک مثبت مکمل عدد میں بتائیں۔"
+    }
+  },
+  {
+    "key": "wedding_date_invalid",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "Wedding enquiry: the date was not in YYYY-MM-DD form.",
+    "placeholders": [],
+    "texts": {
+      "en": "Please send the wedding date in YYYY-MM-DD format (for example, 2026-09-05).",
+      "roman": "Meherbani karke wedding date YYYY-MM-DD format mein bhejein (misal: 2026-09-05).",
+      "ur": "براہِ کرم شادی کی تاریخ YYYY-MM-DD فارمیٹ میں بھیجیں (مثال: 2026-09-05)۔"
+    }
+  },
+  {
+    "key": "wedding_details_saved",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "Sent after the ten wedding questions: halls, menus, offer and the next step.",
+    "placeholders": [
+      "AVAILABILITY",
+      "MENUS",
+      "OFFER",
+      "NEXT_STEP"
+    ],
+    "texts": {
+      "en": "Thank you — I have saved your wedding details. {{AVAILABILITY}} {{MENUS}} {{OFFER}} {{NEXT_STEP}}",
+      "roman": "Shukriya, aapki wedding details save ho gayi hain. {{AVAILABILITY}} {{MENUS}} {{OFFER}} {{NEXT_STEP}}",
+      "ur": "شکریہ، آپ کی شادی کی تفصیلات محفوظ ہوگئی ہیں۔ {{AVAILABILITY}} {{MENUS}} {{OFFER}} {{NEXT_STEP}}"
+    }
+  },
+  {
+    "key": "wedding_halls_available",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "Part of the wedding details reply: halls free on the date.",
+    "placeholders": [
+      "DATE",
+      "HALLS"
+    ],
+    "texts": {
+      "en": "Available halls for {{DATE}}: {{HALLS}}.",
+      "roman": "{{DATE}} ke liye available halls: {{HALLS}}.",
+      "ur": "{{DATE}} کے لیے دستیاب ہال: {{HALLS}}۔"
+    }
+  },
+  {
+    "key": "wedding_hall_capacity",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "One hall in a list, with its guest capacity.",
+    "placeholders": [
+      "HALL",
+      "CAPACITY"
+    ],
+    "texts": {
+      "en": "{{HALL}} (capacity {{CAPACITY}})",
+      "roman": "{{HALL}} (capacity {{CAPACITY}})",
+      "ur": "{{HALL}} (گنجائش {{CAPACITY}})"
+    }
+  },
+  {
+    "key": "wedding_halls_none",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "Part of the wedding details reply: no hall on the date. ALTERNATIVES is the alternate-dates part or empty.",
+    "placeholders": [
+      "DATE",
+      "ALTERNATIVES"
+    ],
+    "texts": {
+      "en": "No matching hall is available for {{DATE}}{{ALTERNATIVES}}.",
+      "roman": "{{DATE}} par koi matching hall available nahi{{ALTERNATIVES}}.",
+      "ur": "{{DATE}} پر کوئی موزوں ہال دستیاب نہیں{{ALTERNATIVES}}۔"
+    }
+  },
+  {
+    "key": "wedding_alternate_dates",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "Added after \"no hall on the date\": the alternate dates with their halls.",
+    "placeholders": [
+      "DATES"
+    ],
+    "texts": {
+      "en": ". Alternate dates: {{DATES}}",
+      "roman": ". Alternate dates: {{DATES}}",
+      "ur": "۔ متبادل تاریخیں: {{DATES}}"
+    }
+  },
+  {
+    "key": "wedding_menus",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "Part of the wedding details reply: the wedding menus.",
+    "placeholders": [
+      "MENUS"
+    ],
+    "texts": {
+      "en": "Wedding menus: {{MENUS}}.",
+      "roman": "Wedding menus: {{MENUS}}.",
+      "ur": "ویڈنگ مینو: {{MENUS}}۔"
+    }
+  },
+  {
+    "key": "wedding_menu_option",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "One wedding menu in the wedding details reply.",
+    "placeholders": [
+      "NAME",
+      "CURRENCY",
+      "PRICE"
+    ],
+    "texts": {
+      "en": "{{NAME}} {{CURRENCY}} {{PRICE}}/guest",
+      "roman": "{{NAME}} {{CURRENCY}} {{PRICE}}/guest",
+      "ur": "{{NAME}} {{CURRENCY}} {{PRICE}}/guest"
+    }
+  },
+  {
+    "key": "wedding_offer",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "Part of the wedding details reply: the wedding offer. PERKS is the perks part or empty.",
+    "placeholders": [
+      "CURRENCY",
+      "PRICE",
+      "PERKS"
+    ],
+    "texts": {
+      "en": "Grandest Wedding Offer starts at {{CURRENCY}} {{PRICE}} + tax{{PERKS}}.",
+      "roman": "Grandest Wedding Offer {{CURRENCY}} {{PRICE}} + tax se shuru hota hai{{PERKS}}.",
+      "ur": "گرینڈیسٹ ویڈنگ آفر {{PRICE}} روپے + ٹیکس سے شروع ہوتا ہے{{PERKS}}۔"
+    }
+  },
+  {
+    "key": "wedding_offer_perks",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "Added to the wedding offer when the guest count earns perks.",
+    "placeholders": [
+      "PERKS"
+    ],
+    "texts": {
+      "en": "; eligible perks: {{PERKS}}",
+      "roman": "; eligible perks: {{PERKS}}",
+      "ur": "؛ دستیاب سہولیات: {{PERKS}}"
+    }
+  },
+  {
+    "key": "wedding_perk_hall_waiver",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "Perk name: hall rental waived.",
+    "placeholders": [],
+    "texts": {
+      "en": "hall rental waived",
+      "roman": "hall rental waived",
+      "ur": "hall rental waived"
+    }
+  },
+  {
+    "key": "wedding_perk_free_room",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "Perk name: free room for the couple.",
+    "placeholders": [],
+    "texts": {
+      "en": "complimentary standard room for the couple (subject to availability)",
+      "roman": "complimentary standard room for the couple (subject to availability)",
+      "ur": "complimentary standard room for the couple (subject to availability)"
+    }
+  },
+  {
+    "key": "wedding_next_choose_hall_menu",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "Next step when halls are free on the date.",
+    "placeholders": [],
+    "texts": {
+      "en": "Reply with your preferred hall and wedding menu.",
+      "roman": "Ab apna preferred hall aur wedding menu choose karke bhej dein.",
+      "ur": "اب اپنا پسندیدہ ہال اور ویڈنگ مینو منتخب کرکے بھیج دیں۔"
+    }
+  },
+  {
+    "key": "wedding_next_choose_alternate",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "Next step when only alternate dates are free.",
+    "placeholders": [],
+    "texts": {
+      "en": "Reply with your preferred alternate date, hall, and menu.",
+      "roman": "Meherbani karke alternate date, hall aur menu choose karein.",
+      "ur": "براہِ کرم متبادل تاریخ، ہال اور مینو منتخب کریں۔"
+    }
+  },
+  {
+    "key": "wedding_choose_date_hall_menu",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "The customer chose a date that was not offered.",
+    "placeholders": [
+      "OPTIONS"
+    ],
+    "texts": {
+      "en": "Please choose one of these dates, a hall, and a wedding menu: {{OPTIONS}}.",
+      "roman": "Meherbani karke in dates mein se ek date, hall aur wedding menu choose karein: {{OPTIONS}}.",
+      "ur": "براہِ کرم ان تاریخوں میں سے ایک تاریخ، ہال اور ویڈنگ مینو منتخب کریں: {{OPTIONS}}۔"
+    }
+  },
+  {
+    "key": "wedding_no_hall_on_date",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "No suitable hall on the chosen date; alternate dates are offered.",
+    "placeholders": [
+      "OPTIONS"
+    ],
+    "texts": {
+      "en": "Sorry, no suitable hall is available on that date. Available alternatives: {{OPTIONS}}. Please choose a date and hall.",
+      "roman": "Maazrat, is date par suitable hall available nahi. Yeh alternate dates hain: {{OPTIONS}}. In mein se date aur hall choose karein.",
+      "ur": "معذرت، اس تاریخ پر مناسب ہال دستیاب نہیں۔ متبادل تاریخیں: {{OPTIONS}}۔ براہِ کرم تاریخ اور ہال منتخب کریں۔"
+    }
+  },
+  {
+    "key": "wedding_choose_missing",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "Hall or menu still to choose before the quote. MISSING lists them.",
+    "placeholders": [
+      "MISSING"
+    ],
+    "texts": {
+      "en": "To prepare your quote, please choose {{MISSING}}.",
+      "roman": "Quote banane ke liye bas {{MISSING}} choose kar dein.",
+      "ur": "کوٹیشن کے لیے براہِ کرم {{MISSING}} منتخب کریں۔"
+    }
+  },
+  {
+    "key": "wedding_missing_hall",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "Missing item: the hall, with the halls to choose from.",
+    "placeholders": [
+      "HALLS"
+    ],
+    "texts": {
+      "en": "hall ({{HALLS}})",
+      "roman": "hall ({{HALLS}})",
+      "ur": "hall ({{HALLS}})"
+    }
+  },
+  {
+    "key": "wedding_missing_menu",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "Missing item: the wedding menu, with the menus to choose from.",
+    "placeholders": [
+      "MENUS"
+    ],
+    "texts": {
+      "en": "wedding menu ({{MENUS}})",
+      "roman": "wedding menu ({{MENUS}})",
+      "ur": "wedding menu ({{MENUS}})"
+    }
+  },
+  {
+    "key": "wedding_menu_price_option",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "One wedding menu with its price per guest, in the missing-item list.",
+    "placeholders": [
+      "NAME",
+      "CURRENCY",
+      "PRICE"
+    ],
+    "texts": {
+      "en": "{{NAME}} · {{CURRENCY}} {{PRICE}}/guest",
+      "roman": "{{NAME}} · {{CURRENCY}} {{PRICE}}/guest",
+      "ur": "{{NAME}} · {{CURRENCY}} {{PRICE}}/guest"
+    }
+  },
+  {
+    "key": "wedding_quote_accepted_payment",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "The customer accepted the wedding quotation; payment details follow. DEADLINE is the deadline sentence or empty.",
+    "placeholders": [
+      "PERCENT",
+      "AMOUNT",
+      "DEADLINE",
+      "PAYMENT_DETAILS"
+    ],
+    "texts": {
+      "en": "Thank you, your wedding quotation is accepted. The booking is pending, not confirmed. Please pay the {{PERCENT}}% advance of {{AMOUNT}}.{{DEADLINE}}\n{{PAYMENT_DETAILS}}\nAfter payment, send the screenshot here on WhatsApp. Our CS team will verify it and contact you; staff will confirm the booking after verification.",
+      "roman": "Shukriya, aapka wedding quotation accept ho gaya. Booking abhi pending hai, confirm nahi hui. Meherbani karke {{PERCENT}}% advance {{AMOUNT}} jama karein.{{DEADLINE}}\n{{PAYMENT_DETAILS}}\nPayment ke baad screenshot isi WhatsApp par bhej dein. CS team verify karke aapse rabta karegi; booking uske baad staff confirm karega.",
+      "ur": "شکریہ، آپ کا ویڈنگ کوٹیشن قبول ہو گیا ہے۔ بکنگ ابھی زیرِ التوا ہے، کنفرم نہیں ہوئی۔ براہِ کرم {{PERCENT}}% ایڈوانس {{AMOUNT}} جمع کروائیں۔{{DEADLINE}}\n{{PAYMENT_DETAILS}}\nادائیگی کے بعد اسی واٹس ایپ پر اسکرین شاٹ بھیجیں۔ CS ٹیم تصدیق کرکے آپ سے رابطہ کرے گی؛ اس کے بعد اسٹاف بکنگ کنفرم کرے گا۔"
+    }
+  },
+  {
+    "key": "wedding_payment_deadline",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "The payment deadline sentence inside the wedding payment message.",
+    "placeholders": [
+      "DEADLINE"
+    ],
+    "texts": {
+      "en": "Payment deadline: {{DEADLINE}} Pakistan time.",
+      "roman": "Payment ki aakhri tareekh: {{DEADLINE}}.",
+      "ur": "ادائیگی کی آخری تاریخ: {{DEADLINE}} (پاکستان ٹائم)"
+    }
+  },
+  {
+    "key": "wedding_quote_accepted_no_advance",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "The customer accepted the wedding quotation and no advance is required.",
+    "placeholders": [],
+    "texts": {
+      "en": "Thank you, your quotation is accepted. No advance payment is required. The booking remains pending until the agreement is signed and staff confirms it.",
+      "roman": "Shukriya, aapka quotation accept ho gaya. Is booking ke liye advance required nahi hai. Booking staff ke signed agreement aur final confirmation tak pending rahegi.",
+      "ur": "شکریہ، آپ کا کوٹیشن قبول ہو گیا ہے۔ اس بکنگ کے لیے ایڈوانس درکار نہیں۔ دستخط شدہ معاہدے اور اسٹاف کی حتمی تصدیق تک بکنگ زیرِ التوا رہے گی۔"
+    }
+  },
+  {
+    "key": "wedding_payment_send_proof",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "The customer says they paid the wedding advance; asks for the screenshot.",
+    "placeholders": [],
+    "texts": {
+      "en": "Please send the payment screenshot or receipt here on WhatsApp. CS will verify the proof and contact you; the booking remains pending until then.",
+      "roman": "Payment ka screenshot ya receipt isi WhatsApp par bhej dein. CS team proof verify karke aapse rabta karegi; tab tak booking pending rahegi.",
+      "ur": "ادائیگی کی رسید یا اسکرین شاٹ اسی واٹس ایپ پر بھیج دیں۔ CS ٹیم ثبوت کی تصدیق کرکے آپ سے رابطہ کرے گی؛ اس وقت تک بکنگ زیرِ التوا رہے گی۔"
+    }
+  },
+  {
+    "key": "wedding_booking_confirmed",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "WhatsApp message sent when staff confirm a wedding booking.",
+    "placeholders": [
+      "CUSTOMER_NAME",
+      "EVENT_TYPE",
+      "HALL",
+      "DATE",
+      "TIME",
+      "GUESTS",
+      "MENU",
+      "ADVANCE_LINE"
+    ],
+    "texts": {
+      "en": "Dear {{CUSTOMER_NAME}},\n\nYour wedding booking at Hotel d'GATES is confirmed.\nEvent: {{EVENT_TYPE}}\nHall: {{HALL}}\nDate: {{DATE}}\nTime: {{TIME}}\nGuests: {{GUESTS}}\nMenu: {{MENU}}\n{{ADVANCE_LINE}}\n\nThank you for choosing Hotel d'GATES. We look forward to celebrating with you.",
+      "roman": "Dear {{CUSTOMER_NAME}},\n\nAapki Hotel d'GATES wedding booking confirm ho gayi hai.\nEvent: {{EVENT_TYPE}}\nHall: {{HALL}}\nDate: {{DATE}}\nTime: {{TIME}}\nGuests: {{GUESTS}}\nMenu: {{MENU}}\n{{ADVANCE_LINE}}\nShukriya, hamari team final event arrangements ke liye aapse rabta karegi.",
+      "ur": "محترم/محترمہ {{CUSTOMER_NAME}}،\n\nHotel d'GATES میں آپ کی شادی کی بکنگ کنفرم ہوگئی ہے۔\nتقریب: {{EVENT_TYPE}}\nہال: {{HALL}}\nتاریخ: {{DATE}}\nوقت: {{TIME}}\nمہمان: {{GUESTS}}\nمینو: {{MENU}}\n{{ADVANCE_LINE}}\nشکریہ، تقریب کی حتمی تیاریوں کے لیے ہماری ٹیم آپ سے رابطہ کرے گی۔"
+    }
+  },
+  {
+    "key": "wedding_confirmed_advance_paid",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "Advance line in the wedding confirmation when an advance was verified.",
+    "placeholders": [
+      "CURRENCY",
+      "AMOUNT"
+    ],
+    "texts": {
+      "en": "Advance verified: {{CURRENCY}} {{AMOUNT}}",
+      "roman": "Verified advance: {{CURRENCY}} {{AMOUNT}}",
+      "ur": "تصدیق شدہ ایڈوانس: {{CURRENCY}} {{AMOUNT}}"
+    }
+  },
+  {
+    "key": "wedding_confirmed_no_advance",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "Advance line in the wedding confirmation when no advance is required.",
+    "placeholders": [
+      "CURRENCY"
+    ],
+    "texts": {
+      "en": "Advance required: {{CURRENCY}} 0",
+      "roman": "Advance required: {{CURRENCY}} 0",
+      "ur": "ایڈوانس درکار نہیں: 0 روپے"
+    }
+  },
+  {
+    "key": "wedding_default_customer_name",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "Used for the customer's name when it is not known.",
+    "placeholders": [],
+    "texts": {
+      "en": "Customer",
+      "roman": "Customer",
+      "ur": "گاہک"
+    }
+  },
+  {
+    "key": "wedding_default_event_type",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "Used for the event type when the customer did not say it.",
+    "placeholders": [],
+    "texts": {
+      "en": "Wedding",
+      "roman": "Wedding",
+      "ur": "شادی"
+    }
+  },
+  {
+    "key": "wedding_default_as_agreed",
+    "channel": "whatsapp",
+    "duty": "events",
+    "description": "Used in the wedding confirmation for a detail that was not recorded.",
+    "placeholders": [],
+    "texts": {
+      "en": "As agreed",
+      "roman": "As agreed",
+      "ur": "As agreed"
+    }
+  },
+  {
+    "key": "list_separator_comma",
+    "channel": "whatsapp",
+    "duty": "conversation",
+    "description": "The comma between items of a list (a space is added after it).",
+    "placeholders": [],
+    "texts": {
+      "en": ",",
+      "roman": ",",
+      "ur": "،"
+    }
+  },
+  {
+    "key": "list_separator_semicolon",
+    "channel": "whatsapp",
+    "duty": "conversation",
+    "description": "The semicolon between groups of a list (a space is added after it).",
+    "placeholders": [],
+    "texts": {
+      "en": ";",
+      "roman": ";",
+      "ur": "؛"
+    }
+  },
+  {
+    "key": "list_word_and",
+    "channel": "whatsapp",
+    "duty": "conversation",
+    "description": "The word between the last two items of a short list.",
+    "placeholders": [],
+    "texts": {
+      "en": "and",
+      "roman": "aur",
+      "ur": "اور"
+    }
   }
 ]

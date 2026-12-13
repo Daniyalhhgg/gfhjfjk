@@ -12,7 +12,7 @@ const URDU_SCRIPT = /\p{Script=Arabic}/u;
 const MIN_ENGLISH_WORDS = 3;
 const MIN_MARKERS = 2;
 
-const normalizePhone = (phone) => String(phone || "").replace(/\D/g, "");
+const { digitsOnly: normalizePhone } = require("../utils/phone");
 
 // Reads only the text. Returns { language, reason } or { language: null, reason: "ambiguous" }.
 const detectFromText = (text, lists) => {

@@ -46,6 +46,14 @@ const auth = async (req, res, next) => {
       });
     }
 
+    // A password reset or "sign out everywhere" ends sessions made before it (step P10.7).
+    if ((decoded.sv || 0) !== (admin.sessionVersion || 0)) {
+      return res.status(401).json({
+        success: false,
+        message: "Your session has ended. Please sign in again."
+      });
+    }
+
     // ✅ ATTACH TO REQUEST (IMPORTANT!)
     req.admin = admin;           // 🔥 Full admin object
     req.adminId = admin._id;     // 🔥 Admin ID

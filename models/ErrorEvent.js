@@ -8,7 +8,7 @@ const errorEventSchema = new mongoose.Schema({
   code: { type: String, required: true, index: true, trim: true, maxlength: 80 },
   refId: { type: String, required: true, trim: true, maxlength: 40, index: true },
   severity: { type: String, enum: ['info', 'warning', 'error', 'critical'], default: 'error' },
-  source: { type: String, enum: ['api', 'web', 'workflow'], default: 'api' },
+  source: { type: String, enum: ['api', 'web', 'workflow', 'broadcast', 'whatsapp'], default: 'api' },
   route: { type: String, default: '', trim: true, maxlength: 300 },
   method: { type: String, default: '', trim: true, maxlength: 10 },
   actor: { type: String, default: '', trim: true, maxlength: 160 },

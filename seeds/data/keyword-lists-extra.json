@@ -1,0 +1,363 @@
+[
+  {
+    "key": "human_request",
+    "purpose": "Words and phrases that mean the customer wants a real person. Staff can add or remove them here.",
+    "words": {
+      "en": [
+        "human",
+        "real person",
+        "real agent",
+        "live agent",
+        "live person",
+        "representative",
+        "customer care",
+        "customer service",
+        "talk to a person",
+        "talk to person",
+        "talk to someone",
+        "talk to an agent",
+        "talk to agent",
+        "talk to a manager",
+        "speak to a person",
+        "speak to someone",
+        "speak to an agent",
+        "speak to agent",
+        "speak to a manager",
+        "connect me",
+        "call me",
+        "call me back",
+        "phone me",
+        "call back"
+      ],
+      "roman": [
+        "insan se",
+        "insaan se",
+        "banda se",
+        "banday se",
+        "bande se",
+        "agent se baat",
+        "agent se bat",
+        "manager se baat",
+        "kisi se baat",
+        "kisi se baat karni",
+        "mujhe call",
+        "mujhay call",
+        "mujhe phone",
+        "mujhay phone",
+        "call karein",
+        "call karen",
+        "call karain",
+        "call kardo",
+        "call kar dein",
+        "call karwa dein",
+        "milwa dein",
+        "phone karein",
+        "phone karen",
+        "phone karain",
+        "baat call par",
+        "baat phone par",
+        "baat karni hai"
+      ],
+      "ur": [
+        "بات کرنی",
+        "انسان",
+        "ایجنٹ سے",
+        "مینیجر سے",
+        "کسٹمر کیئر",
+        "بندے سے",
+        "کسی سے بات",
+        "مجھے کال",
+        "مجھے فون",
+        "کال پر بات",
+        "فون پر بات",
+        "فون پہ بات"
+      ]
+    }
+  },
+  {
+    "key": "send_request",
+    "purpose": "Words that mean the customer is asked to send something (used to spot a payment-proof request in the chat).",
+    "words": {
+      "en": [
+        "send",
+        "share",
+        "upload",
+        "attach",
+        "resend"
+      ],
+      "roman": [
+        "bhej",
+        "bhejein",
+        "bhej dein",
+        "bheje"
+      ],
+      "ur": [
+        "بھیج",
+        "بھیجیں",
+        "بھیج دیں"
+      ]
+    }
+  },
+  {
+    "key": "payment_proof_terms",
+    "purpose": "Words for a payment proof: screenshot, receipt, slip, advance.",
+    "words": {
+      "en": [
+        "payment",
+        "advance",
+        "screenshot",
+        "screen shot",
+        "receipt",
+        "proof",
+        "slip"
+      ],
+      "roman": [
+        "payment ki parchi",
+        "rasid",
+        "sliip"
+      ],
+      "ur": [
+        "ادائیگی",
+        "ایڈوانس",
+        "رسید",
+        "اسکرین شاٹ",
+        "پرچی"
+      ]
+    }
+  },
+  {
+    "key": "quote_accepted",
+    "purpose": "Short replies that mean the customer agrees to a quotation.",
+    "words": {
+      "en": [
+        "yes",
+        "yeah",
+        "agree",
+        "agreed",
+        "ok",
+        "okay",
+        "proceed",
+        "confirm",
+        "please proceed",
+        "go ahead"
+      ],
+      "roman": [
+        "haan",
+        "han",
+        "ji",
+        "ji haan",
+        "theek",
+        "theek hai",
+        "bilkul",
+        "kar dein",
+        "kar dain",
+        "book kar dein",
+        "book kar do",
+        "manzoor"
+      ],
+      "ur": [
+        "ہاں",
+        "جی ہاں",
+        "ٹھیک ہے",
+        "منظور",
+        "کر دیں",
+        "بک کر دیں"
+      ]
+    }
+  },
+  {
+    "key": "payment_claim",
+    "purpose": "Words that mean the customer says they have already paid.",
+    "words": {
+      "en": [
+        "paid",
+        "payment done",
+        "payment sent",
+        "payment has been made",
+        "transferred",
+        "transfer done",
+        "i have paid"
+      ],
+      "roman": [
+        "payment kar di",
+        "payment kr di",
+        "payment kardi",
+        "paisay bhej diye",
+        "paise bhej diye",
+        "bhej di",
+        "bhej diya",
+        "jama kar di",
+        "jama kara diya",
+        "transfer kar di"
+      ],
+      "ur": [
+        "ادائیگی کر دی",
+        "پیسے بھیج دیے",
+        "جمع کرا دیے",
+        "کر دی ہے"
+      ]
+    }
+  },
+  {
+    "key": "proof_received_words",
+    "purpose": "Words that mean a payment proof was received or is being verified.",
+    "words": {
+      "en": [
+        "receive",
+        "received",
+        "verify",
+        "verification",
+        "verifying"
+      ],
+      "roman": [
+        "milne",
+        "milnay",
+        "mil gaya",
+        "verify"
+      ],
+      "ur": [
+        "موصول",
+        "تصدیق"
+      ]
+    }
+  },
+  {
+    "key": "booking_confirm_words",
+    "purpose": "Words that mean the booking will be confirmed AFTER the payment. Only future forms belong here, so a message saying a booking is already confirmed is not read as asking for proof.",
+    "words": {
+      "en": [
+        "will be confirmed",
+        "confirmed only after",
+        "can be confirmed once",
+        "will confirm once"
+      ],
+      "roman": [
+        "confirm hogi",
+        "confirm hone ke baad",
+        "confirm ho jayegi",
+        "confirm karenge"
+      ],
+      "ur": [
+        "کنفرم ہوگی",
+        "کنفرم ہو جائے گی",
+        "کنفرم ہوئے گی",
+        "کنفرم کریں گے"
+      ]
+    }
+  },
+  {
+    "key": "affirm",
+    "purpose": "Short replies that mean yes.",
+    "words": {
+      "en": [
+        "yes",
+        "yeah",
+        "yep",
+        "confirm",
+        "confirmed",
+        "correct",
+        "right",
+        "sure"
+      ],
+      "roman": [
+        "haan",
+        "han",
+        "ji",
+        "ji haan",
+        "bilkul",
+        "theek hai",
+        "sahi hai",
+        "theek"
+      ],
+      "ur": [
+        "ہاں",
+        "جی",
+        "جی ہاں",
+        "تصدیق ہے",
+        "بالکل",
+        "ٹھیک ہے"
+      ]
+    }
+  },
+  {
+    "key": "decline",
+    "purpose": "Short replies that mean no.",
+    "words": {
+      "en": [
+        "no",
+        "nope",
+        "wrong",
+        "not mine",
+        "incorrect"
+      ],
+      "roman": [
+        "nahi",
+        "nahin",
+        "nahi hai",
+        "galat"
+      ],
+      "ur": [
+        "نہیں",
+        "غلط"
+      ]
+    }
+  },
+  {
+    "key": "cannot_pay_now",
+    "purpose": "Words that mean the customer cannot or will not pay the advance now.",
+    "words": {
+      "en": [
+        "cannot pay",
+        "can not pay",
+        "can't pay",
+        "no advance",
+        "without advance",
+        "do not want to pay",
+        "dont want to pay"
+      ],
+      "roman": [
+        "advance nahi",
+        "payment nahi",
+        "paisay nahi de sakta",
+        "paise nahi de sakta",
+        "paisay nahi de sakti",
+        "ab nahi",
+        "baad mein"
+      ],
+      "ur": [
+        "ادائیگی نہیں",
+        "ایڈوانس نہیں",
+        "پیسے نہیں دے سکتا",
+        "پیسے نہیں دے سکتی",
+        "ابھی نہیں",
+        "بعد میں"
+      ]
+    }
+  },
+  {
+    "key": "payment_words",
+    "purpose": "Words that show a message is about paying the advance.",
+    "words": {
+      "en": [
+        "advance",
+        "payment",
+        "pay",
+        "account",
+        "transfer",
+        "deposit"
+      ],
+      "roman": [
+        "payment",
+        "advance",
+        "paisay",
+        "raqam"
+      ],
+      "ur": [
+        "ادائیگی",
+        "ایڈوانس",
+        "پیسے",
+        "رقم"
+      ]
+    }
+  }
+]

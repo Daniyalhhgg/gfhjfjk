@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const { activityPlugin } = require("../services/activityLog");
+const agentDuties = require("../config/agentDuties");
 
 const agentPromptVersionSchema = new mongoose.Schema({
   revision: { type: Number, required: true },
@@ -9,9 +10,19 @@ const agentPromptVersionSchema = new mongoose.Schema({
 }, { _id: false });
 
 const aiAgentSchema = new mongoose.Schema({
-  id: { type: String, required: true, match: /^(ava|remy|nova|custom-[a-z0-9-]{8,80})$/ },
+  id: { type: String, required: true, match: /^[a-z0-9][a-z0-9-]{1,79}$/ },
   name: { type: String, required: true, trim: true, minlength: 1, maxlength: 40 },
   role: { type: String, required: true, trim: true, minlength: 1, maxlength: 60 },
+  // Step P4.10: what this agent does for customers. Empty on agents saved before duties existed.
+  duties: { type: [String], default: [], enum: agentDuties.DUTIES },
+  active: { type: Boolean, default: true },
+  avatar: { type: String, default: "", trim: true, maxlength: 500 },
+  tone: { type: String, default: "", trim: true, maxlength: 120 },
+  introLine: {
+    en: { type: String, default: "", trim: true, maxlength: 200 },
+    roman: { type: String, default: "", trim: true, maxlength: 200 },
+    ur: { type: String, default: "", trim: true, maxlength: 200 },
+  },
   pages: {
     type: [String],
     default: [],
@@ -42,6 +53,17 @@ const settingSchema = new mongoose.Schema({
   cancellationReasons: { type: [{ type: String, trim: true, maxlength: 500 }], default: [] },
   // Dashboard comparisons show the plain change instead of a percentage when the earlier value is below this number (step P6.4).
   dashboard: { minComparisonBase: { type: Number, min: 1, max: 1000, default: null } },
+  // Notification defaults per role and the escalation time (step P8.9, services/notificationSettings.js).
+  notificationSettings: { type: mongoose.Schema.Types.Mixed, default: null },
+  // Payment proof recognition (step P2.7). Empty means config/paymentProofDefaults.js.
+  paymentProof: {
+    aiEnabled: { type: Boolean, default: null },
+    model: { type: String, default: '', trim: true, maxlength: 80 },
+    amountTolerance: { type: Number, min: 0, max: 100000, default: null },
+    minConfidence: { type: Number, min: 0, max: 1, default: null },
+    maxImageMb: { type: Number, min: 1, max: 20, default: null },
+    dateGraceDays: { type: Number, min: 0, max: 30, default: null },
+  },
   // Broadcast limits staff may change; empty means config/broadcastDefaults.js (steps P7.2 and P7.7).
   broadcast: {
     sendDelayMs: { type: Number, min: 0, max: 60000, default: null },
@@ -81,6 +103,8 @@ const settingSchema = new mongoose.Schema({
     updatedBy: { type: String, default: "", trim: true, maxlength: 160 },
   },
   aiAgents: { type: [aiAgentSchema], default: [] },
+  // single_voice: the conversation agent signs everything. team_voice: the agent who takes over a duty introduces itself once.
+  agentHandoverStyle: { type: String, enum: agentDuties.HANDOVER_STYLES, default: agentDuties.DEFAULT_HANDOVER_STYLE },
   aiTeamLabels: { type: aiTeamLabelsSchema, default: () => ({}) },
   followUpReminderDelayMinutes: { type: Number, default: 1440, min: 1, max: 43200 },
   loyalty: {

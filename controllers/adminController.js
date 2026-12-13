@@ -114,6 +114,8 @@ exports.resetAdminPassword = async (req, res) => {
     const target = await Admin.findOne({ _id: req.params.id, ...sameProperty(req) });
     if (!target) return fail(res, 404, 'ADMIN_NOT_FOUND', 'Staff member not found');
     target.password = password;
+    // The old password's sessions end at once (step P10.7).
+    target.sessionVersion = (target.sessionVersion || 0) + 1;
     await target.save();
     recordAudit({ req, action: 'staff.password_reset', entity: 'admin', entityId: target._id });
     return res.json({ success: true, message: 'Password updated' });

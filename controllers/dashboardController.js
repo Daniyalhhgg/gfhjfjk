@@ -6,6 +6,7 @@ const RoomType = require('../models/RoomType');
 const Menu = require('../models/Menu');
 const Setting = require('../models/Setting');
 const menuCategoryForPackage = require('../utils/menuCategory');
+const { sendCaughtError } = require("../middleware/safeErrors");
 
 const getZonedDayBounds = (reference, timeZone) => {
   const formatter = new Intl.DateTimeFormat('en-CA', {
@@ -185,10 +186,7 @@ exports.getDashboardOverview = async (req, res) => {
       },
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    return sendCaughtError(req, res, error);
   }
 };
 
@@ -283,10 +281,7 @@ exports.getActivityTimeline = async (req, res) => {
       timeline: merged,
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    return sendCaughtError(req, res, error);
   }
 };
 
@@ -326,10 +321,7 @@ exports.getPopularPackages = async (req, res) => {
       packages,
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    return sendCaughtError(req, res, error);
   }
 };
 
@@ -370,10 +362,7 @@ exports.getBookingTrends = async (req, res) => {
       },
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    return sendCaughtError(req, res, error);
   }
 };
 
@@ -431,9 +420,6 @@ exports.getRecentActivity = async (req, res) => {
       activity: activity.slice(0, limit),
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    return sendCaughtError(req, res, error);
   }
 };

@@ -4,6 +4,8 @@ const { describe, isKnownCode } = require("../errors/catalog");
 const META_CODES = Object.freeze({
   131047: "WA_OUTSIDE_24H",
   131026: "WA_UNDELIVERABLE",
+  131021: "WA_UNDELIVERABLE", // sender and receiver are the same number
+  131030: "WA_RECIPIENT_NOT_ALLOWED", // the number is not on the allowed list of a test-mode WhatsApp app
   130429: "WA_RATE_LIMIT",
   131056: "WA_RATE_LIMIT",
   4: "WA_RATE_LIMIT",

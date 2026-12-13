@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const logger = require("../utils/logger");
+const { sendCaughtError } = require("../middleware/safeErrors");
 const InquiryLearning = require("../models/InquiryLearning");
 const Chat = require("../models/Chat");
 
@@ -36,7 +37,7 @@ exports.getLearningItems = async (req, res) => {
     res.json({ success: true, data: items });
   } catch (error) {
     logger.error("getLearningItems error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -64,7 +65,7 @@ exports.createLearningItem = async (req, res) => {
     res.status(201).json({ success: true, data: item });
   } catch (error) {
     logger.error("createLearningItem error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -95,7 +96,7 @@ exports.updateLearningItem = async (req, res) => {
     res.json({ success: true, data: item });
   } catch (error) {
     logger.error("updateLearningItem error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -107,7 +108,7 @@ exports.deleteLearningItem = async (req, res) => {
     res.json({ success: true, message: "Learning item deleted." });
   } catch (error) {
     logger.error("deleteLearningItem error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -126,6 +127,6 @@ exports.getPublicLearningItems = async (req, res) => {
     res.json({ success: true, data: items });
   } catch (error) {
     logger.error("getPublicLearningItems error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };

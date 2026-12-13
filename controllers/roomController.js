@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const logger = require("../utils/logger");
+const { sendCaughtError } = require("../middleware/safeErrors");
 const RoomInventory = require("../models/RoomInventory");
 const RoomType = require("../models/RoomType");
 const Booking = require("../models/Booking");
@@ -24,7 +25,7 @@ exports.getRoomTypes = async (req, res) => {
     res.json({ success: true, data });
   } catch (error) {
     logger.error("getRoomTypes error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -46,7 +47,7 @@ exports.createRoomType = async (req, res) => {
     res.status(201).json({ success: true, data });
   } catch (error) {
     logger.error("createRoomType error:", error);
-    res.status(error.code === 11000 ? 409 : 500).json({ success: false, message: error.code === 11000 ? "A room type with this name already exists." : error.message });
+    sendCaughtError(req, res, error, { conflictMessage: "A room type with this name already exists." });
   }
 };
 
@@ -73,7 +74,7 @@ exports.updateRoomType = async (req, res) => {
     res.json({ success: true, data });
   } catch (error) {
     logger.error("updateRoomType error:", error);
-    res.status(error.code === 11000 ? 409 : 500).json({ success: false, message: error.code === 11000 ? "A room type with this name already exists." : error.message });
+    sendCaughtError(req, res, error, { conflictMessage: "A room type with this name already exists." });
   }
 };
 
@@ -89,7 +90,7 @@ exports.deleteRoomType = async (req, res) => {
     res.json({ success: true, data });
   } catch (error) {
     logger.error("deleteRoomType error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -133,7 +134,7 @@ exports.getMonthAvailability = async (req, res) => {
     res.json({ success: true, data: { month: req.query.month, days: days.map(dateKey), roomTypes: result } });
   } catch (error) {
     logger.error("getMonthAvailability error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -155,7 +156,7 @@ exports.updateRoomInventory = async (req, res) => {
     res.json({ success: true, data });
   } catch (error) {
     logger.error("updateRoomInventory error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -204,6 +205,6 @@ exports.checkAvailability = async (req, res) => {
     res.json({ success: true, ...data });
   } catch (error) {
     logger.error("checkRoomAvailability error:", error);
-    res.status(error.status || 500).json({ success: false, message: error.message, ...(error.status === 404 ? { available: false } : {}) });
+    sendCaughtError(req, res, error, error.status === 404 ? { extra: { available: false } } : {});
   }
 };

@@ -1,12 +1,17 @@
 const mongoose = require("mongoose");
 const logger = require("../utils/logger");
+const { sendCaughtError } = require("../middleware/safeErrors");
 const Menu = require("../models/Menu");
-const { resolveCategory, loadCategories, clearCategoryCache } = require("../services/categoryService");
+const { resolveCategory, loadCategories, clearCategoryCache, templateOf, findByExactName } = require("../services/categoryService");
 const Category = require("../models/Category");
 const { parseConfiguredTimeSlots } = require("../services/fixedTimeSlots");
 const { validateBands } = require("../services/childPricing");
+const offers = require("../services/offers");
+const { offerUsage } = require("../services/offerLifecycle");
 
-const isRestaurantCategory = (category) => ["À la carte / Restaurant Reservation", "D'Fusion Revolving Restaurant: A La Carte Menu"].includes(category);
+// Which fields a menu may hold depends on its service's editor type (Category.template), never on the service's name.
+// A menu whose name matches no saved service keeps the type of the built-in service with that name.
+const menuTemplate = (services, menuCategory) => templateOf(findByExactName(services, menuCategory) || { name: menuCategory });
 
 const emitMenuUpdate = (req, menu, category) => {
   const io = req.app.get("io");
@@ -33,7 +38,7 @@ exports.getMenus = async (req, res) => {
     res.json({ success: true, data: menus });
   } catch (error) {
     logger.error("getMenus error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -44,7 +49,7 @@ exports.getMenu = async (req, res) => {
     res.json({ success: true, data: menu });
   } catch (error) {
     logger.error("getMenu error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -53,6 +58,7 @@ exports.upsertMenu = async (req, res) => {
     const known = await resolveCategory(req.params.category, req.admin.restaurantId);
     if (!known) return res.status(400).json({ success: false, message: "Invalid menu category" });
     const category = known.name;
+    const template = templateOf(known);
     const allowed = ["title", "subtitle", "badge", "closingLine", "description", "dishes", "menuTimeSlots", "menuSections", "buffetDefaultsVersion", "price", "priceNote", "extraPrices", "weddingPackages", "weddingVenues", "weddingSaladOptions", "weddingDessertOptions", "weddingDefaultsVersion", "grandestOffer", "weddingTaxPercent", "corporateMeals", "corporateMenuPreferences", "corporateTaxPercent", "corporateDefaultsVersion", "corporatePackages", "corporatePackageDefaultsVersion", "roomPriceBasis", "roomCheckInTime", "roomCheckOutTime", "roomStayDurationHours", "roomDefaultsVersion", "restaurantDeals", "restaurantItemPricing", "restaurantPriceBasis", "restaurantDefaultsVersion", "auditoriumOfferVariants", "auditoriumMinimumGuests", "auditoriumPriceBasis", "auditoriumStartingFrom", "auditoriumDefaultsVersion", "auditoriumHighlights", "media", "captionAfterImage", "isActive", "loyalty"];
     const set = { updatedBy: req.admin._id };
     for (const key of allowed) if (req.body[key] !== undefined) set[key] = req.body[key];
@@ -91,83 +97,83 @@ exports.upsertMenu = async (req, res) => {
       return res.status(400).json({ success: false, message: "extraPrices must contain a label and non-negative price" });
     }
     if (set.weddingPackages !== undefined) {
-      if (category !== "Wedding Package" || !Array.isArray(set.weddingPackages) || set.weddingPackages.some((item) =>
+      if (template !== "wedding" || !Array.isArray(set.weddingPackages) || set.weddingPackages.some((item) =>
         !item?.name || String(item.name).trim().length > 120 ||
         !Number.isFinite(Number(item.pricePerPerson)) || Number(item.pricePerPerson) < 0 ||
         (item.includes !== undefined && (!Array.isArray(item.includes) || item.includes.some((include) => typeof include !== "string")))
       )) return res.status(400).json({ success: false, message: "Wedding packages need a name, non-negative per-person price and a list of inclusions." });
     }
     if (set.weddingVenues !== undefined) {
-      if (category !== "Wedding Package" || !Array.isArray(set.weddingVenues) || set.weddingVenues.some((item) =>
+      if (template !== "wedding" || !Array.isArray(set.weddingVenues) || set.weddingVenues.some((item) =>
         !item?.name || String(item.name).trim().length > 120 ||
         !Number.isFinite(Number(item.rentalPrice)) || Number(item.rentalPrice) < 0 ||
         (item.capacity !== null && item.capacity !== "" && item.capacity !== undefined && (!Number.isInteger(Number(item.capacity)) || Number(item.capacity) < 1))
       )) return res.status(400).json({ success: false, message: "Wedding venues need a name, optional positive guest capacity and non-negative rental price." });
     }
     for (const key of ["weddingSaladOptions", "weddingDessertOptions"]) {
-      if (set[key] !== undefined && (category !== "Wedding Package" || !Array.isArray(set[key]) || set[key].some((item) => typeof item !== "string" || item.trim().length > 120))) {
-        return res.status(400).json({ success: false, message: `${key} must be a list of text options for the Wedding Package menu.` });
+      if (set[key] !== undefined && (template !== "wedding" || !Array.isArray(set[key]) || set[key].some((item) => typeof item !== "string" || item.trim().length > 120))) {
+        return res.status(400).json({ success: false, message: `${key} must be a list of text options for a wedding menu.` });
       }
     }
     if (set.weddingTaxPercent !== undefined && set.weddingTaxPercent !== null && (!Number.isFinite(Number(set.weddingTaxPercent)) || Number(set.weddingTaxPercent) < 0 || Number(set.weddingTaxPercent) > 100)) {
       return res.status(400).json({ success: false, message: "weddingTaxPercent must be between 0 and 100." });
     }
-    if (["roomCheckInTime", "roomCheckOutTime"].some((key) => set[key] !== undefined && (category !== "Rooms" || typeof set[key] !== "string" || !set[key].trim() || set[key].trim().length > 40))) {
+    if (["roomCheckInTime", "roomCheckOutTime"].some((key) => set[key] !== undefined && (template !== "rooms" || typeof set[key] !== "string" || !set[key].trim() || set[key].trim().length > 40))) {
       return res.status(400).json({ success: false, message: "Room check-in and check-out times must be non-empty text values of up to 40 characters." });
     }
-    if (set.roomStayDurationHours !== undefined && (category !== "Rooms" || !Number.isInteger(Number(set.roomStayDurationHours)) || Number(set.roomStayDurationHours) < 1 || Number(set.roomStayDurationHours) > 168)) {
+    if (set.roomStayDurationHours !== undefined && (template !== "rooms" || !Number.isInteger(Number(set.roomStayDurationHours)) || Number(set.roomStayDurationHours) < 1 || Number(set.roomStayDurationHours) > 168)) {
       return res.status(400).json({ success: false, message: "roomStayDurationHours must be a whole number from 1 to 168 for the Rooms menu." });
     }
-    if (set.corporateMeals !== undefined && (category !== "Corporate" || !Array.isArray(set.corporateMeals) || set.corporateMeals.some((meal) =>
+    if (set.corporateMeals !== undefined && (template !== "corporate" || !Array.isArray(set.corporateMeals) || set.corporateMeals.some((meal) =>
       !meal?.meal || typeof meal.meal !== "string" || !Array.isArray(meal.dishes) || meal.dishes.some((dish) => typeof dish !== "string")
     ))) return res.status(400).json({ success: false, message: "Corporate meals must have a meal name and a list of dishes." });
-    if (set.corporatePackages !== undefined && (category !== "Corporate" || !Array.isArray(set.corporatePackages) || set.corporatePackages.some((item) =>
+    if (set.corporatePackages !== undefined && (template !== "corporate" || !Array.isArray(set.corporatePackages) || set.corporatePackages.some((item) =>
       !item?.title || typeof item.title !== "string" || !Number.isFinite(Number(item.price)) || Number(item.price) < 0 ||
       !["", "per person", "per group"].includes(item.priceBasis || "") ||
       (item.features !== undefined && (!Array.isArray(item.features) || item.features.some((feature) => typeof feature !== "string")))
     ))) return res.status(400).json({ success: false, message: "Corporate packages need a title, non-negative price, valid price basis, and feature list." });
-    if (set.roomPriceBasis !== undefined && (category !== "Rooms" || !["", "per night", "per stay", "per room", "per person"].includes(set.roomPriceBasis))) {
+    if (set.roomPriceBasis !== undefined && (template !== "rooms" || !["", "per night", "per stay", "per room", "per person"].includes(set.roomPriceBasis))) {
       return res.status(400).json({ success: false, message: "roomPriceBasis must be a supported basis for the Rooms menu." });
     }
-    if (set.corporateMenuPreferences !== undefined && (category !== "Corporate" || !Array.isArray(set.corporateMenuPreferences) || set.corporateMenuPreferences.some((item) => typeof item !== "string"))) {
+    if (set.corporateMenuPreferences !== undefined && (template !== "corporate" || !Array.isArray(set.corporateMenuPreferences) || set.corporateMenuPreferences.some((item) => typeof item !== "string"))) {
       return res.status(400).json({ success: false, message: "Corporate menu preferences must be a list of text options." });
     }
-    if (set.corporateTaxPercent !== undefined && (category !== "Corporate" || (set.corporateTaxPercent !== null && (!Number.isFinite(Number(set.corporateTaxPercent)) || Number(set.corporateTaxPercent) < 0 || Number(set.corporateTaxPercent) > 100)))) {
+    if (set.corporateTaxPercent !== undefined && (template !== "corporate" || (set.corporateTaxPercent !== null && (!Number.isFinite(Number(set.corporateTaxPercent)) || Number(set.corporateTaxPercent) < 0 || Number(set.corporateTaxPercent) > 100)))) {
       return res.status(400).json({ success: false, message: "corporateTaxPercent must be between 0 and 100 for a Corporate menu." });
     }
-    if (set.restaurantDeals !== undefined && (!isRestaurantCategory(category) || !Array.isArray(set.restaurantDeals) || set.restaurantDeals.some((deal) =>
+    if (set.restaurantDeals !== undefined && (template !== "restaurant" || !Array.isArray(set.restaurantDeals) || set.restaurantDeals.some((deal) =>
       !deal?.title || typeof deal.title !== "string" || deal.title.trim().length === 0 ||
       !Number.isFinite(Number(deal.price)) || Number(deal.price) < 0 ||
       (!deal.items || !Array.isArray(deal.items) || deal.items.some((item) => typeof item !== "string"))
     ))) {
       return res.status(400).json({ success: false, message: "restaurantDeals must be an array of deal objects with title, price and item list for the A La Carte menu." });
     }
-    if (set.restaurantItemPricing !== undefined && (!isRestaurantCategory(category) || !Array.isArray(set.restaurantItemPricing) || set.restaurantItemPricing.some((item) =>
+    if (set.restaurantItemPricing !== undefined && (template !== "restaurant" || !Array.isArray(set.restaurantItemPricing) || set.restaurantItemPricing.some((item) =>
       !item?.name || typeof item.name !== "string" ||
       !Number.isFinite(Number(item.price)) || Number(item.price) < 0
     ))) {
       return res.status(400).json({ success: false, message: "restaurantItemPricing must be a list of item-name and non-negative price pairs." });
     }
-    if (set.restaurantPriceBasis !== undefined && (!isRestaurantCategory(category) || typeof set.restaurantPriceBasis !== "string" || (set.restaurantPriceBasis.trim() !== "" && !["per person", "per deal"].includes(set.restaurantPriceBasis.trim())))) {
+    if (set.restaurantPriceBasis !== undefined && (template !== "restaurant" || typeof set.restaurantPriceBasis !== "string" || (set.restaurantPriceBasis.trim() !== "" && !["per person", "per deal"].includes(set.restaurantPriceBasis.trim())))) {
       return res.status(400).json({ success: false, message: "restaurantPriceBasis must be empty, per person, or per deal for the A La Carte menu." });
     }
-    if (set.auditoriumOfferVariants !== undefined && (category !== "Auditorium / Movie Night + Hi-Tea" || !Array.isArray(set.auditoriumOfferVariants) || set.auditoriumOfferVariants.some((offer) => !offer?.title || typeof offer.title !== "string" || Number.isNaN(Number(offer.price)) || Number(offer.price) < 0))) {
+    if (set.auditoriumOfferVariants !== undefined && (template !== "movie" || !Array.isArray(set.auditoriumOfferVariants) || set.auditoriumOfferVariants.some((offer) => !offer?.title || typeof offer.title !== "string" || Number.isNaN(Number(offer.price)) || Number(offer.price) < 0))) {
       return res.status(400).json({ success: false, message: "auditoriumOfferVariants must be a list of valid offers for the Auditorium menu." });
     }
-    if (set.auditoriumMinimumGuests !== undefined && (category !== "Auditorium / Movie Night + Hi-Tea" || !Number.isInteger(Number(set.auditoriumMinimumGuests)) || Number(set.auditoriumMinimumGuests) < 1)) {
+    if (set.auditoriumMinimumGuests !== undefined && (template !== "movie" || !Number.isInteger(Number(set.auditoriumMinimumGuests)) || Number(set.auditoriumMinimumGuests) < 1)) {
       return res.status(400).json({ success: false, message: "auditoriumMinimumGuests must be a positive integer for the Auditorium menu." });
     }
-    if (set.auditoriumStartingFrom !== undefined && (category !== "Auditorium / Movie Night + Hi-Tea" || typeof set.auditoriumStartingFrom !== "boolean")) {
+    if (set.auditoriumStartingFrom !== undefined && (template !== "movie" || typeof set.auditoriumStartingFrom !== "boolean")) {
       return res.status(400).json({ success: false, message: "auditoriumStartingFrom must be a boolean for the Auditorium menu." });
     }
-    if (set.auditoriumPriceBasis !== undefined && (category !== "Auditorium / Movie Night + Hi-Tea" || typeof set.auditoriumPriceBasis !== "string" || (set.auditoriumPriceBasis.trim() !== "" && !["per person", "per group", "starting from"].includes(set.auditoriumPriceBasis.trim())))) {
+    if (set.auditoriumPriceBasis !== undefined && (template !== "movie" || typeof set.auditoriumPriceBasis !== "string" || (set.auditoriumPriceBasis.trim() !== "" && !["per person", "per group", "starting from"].includes(set.auditoriumPriceBasis.trim())))) {
       return res.status(400).json({ success: false, message: "auditoriumPriceBasis must be empty, per person, per group, or starting from for the Auditorium menu." });
     }
-    if (set.auditoriumHighlights !== undefined && (category !== "Auditorium / Movie Night + Hi-Tea" || !Array.isArray(set.auditoriumHighlights) || set.auditoriumHighlights.some((item) => typeof item !== "string"))) {
+    if (set.auditoriumHighlights !== undefined && (template !== "movie" || !Array.isArray(set.auditoriumHighlights) || set.auditoriumHighlights.some((item) => typeof item !== "string"))) {
       return res.status(400).json({ success: false, message: "auditoriumHighlights must be an array of strings for the Auditorium menu." });
     }
-    if (set.grandestOffer !== undefined && category !== "Wedding Package") {
-      return res.status(400).json({ success: false, message: "grandestOffer is only valid for the Wedding Package menu." });
+    if (set.grandestOffer !== undefined && template !== "wedding") {
+      return res.status(400).json({ success: false, message: "grandestOffer is only valid for a wedding menu." });
     }
     if (set.loyalty !== undefined) {
       const loyalty = set.loyalty;
@@ -199,7 +205,7 @@ exports.upsertMenu = async (req, res) => {
         clearCategoryCache(req.admin.restaurantId);
       }
     }
-    if (category === "Wedding Package" && set.weddingVenues !== undefined) {
+    if (template === "wedding" && set.weddingVenues !== undefined) {
       const WeddingHall = require("../models/WeddingHall");
       await Promise.all(set.weddingVenues.map((venue) => WeddingHall.updateOne(
         { restaurantId: req.admin.restaurantId, name: venue.name },
@@ -210,7 +216,7 @@ exports.upsertMenu = async (req, res) => {
     res.json({ success: true, data: menu });
   } catch (error) {
     logger.error("upsertMenu error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -222,7 +228,7 @@ exports.deleteMenu = async (req, res) => {
     res.json({ success: true, data: menu });
   } catch (error) {
     logger.error("deleteMenu error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -232,14 +238,18 @@ exports.addOffer = async (req, res) => {
     if (invalid) return res.status(400).json({ success: false, message: invalid });
     const menu = await Menu.findOne({ restaurantId: req.admin.restaurantId, category: req.params.category });
     if (!menu) return res.status(404).json({ success: false, message: "Menu not found" });
-    menu.offers.push(req.body);
+    const rules = offers.cleanOfferInput(req.body);
+    if (rules.error) return res.status(400).json({ success: false, message: rules.error });
+    const fields = {};
+    for (const key of ["title", "description", "discountText", "validFrom", "validTo", "isActive", "voiceNoteUrl", "imageUrl"]) if (req.body[key] !== undefined) fields[key] = req.body[key];
+    menu.offers.push({ ...fields, ...rules.value, createdBy: String(req.admin.name || req.admin.email || req.admin._id || "") });
     menu.updatedBy = req.admin._id;
     await menu.save();
     emitMenuUpdate(req, menu, menu.category);
     res.status(201).json({ success: true, data: menu });
   } catch (error) {
     logger.error("addOffer error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -252,15 +262,18 @@ exports.updateOffer = async (req, res) => {
     if (!menu) return res.status(404).json({ success: false, message: "Menu not found" });
     const offer = menu.offers.id(req.params.offerId);
     if (!offer) return res.status(404).json({ success: false, message: "Offer not found" });
+    const rules = offers.cleanOfferInput(req.body);
+    if (rules.error) return res.status(400).json({ success: false, message: rules.error });
     const allowed = ["title", "description", "discountText", "validFrom", "validTo", "isActive", "voiceNoteUrl", "imageUrl"];
     for (const key of allowed) if (req.body[key] !== undefined) offer[key] = req.body[key];
+    for (const [key, value] of Object.entries(rules.value)) offer[key] = value;
     menu.updatedBy = req.admin._id;
     await menu.save();
     emitMenuUpdate(req, menu, menu.category);
     res.json({ success: true, data: menu });
   } catch (error) {
     logger.error("updateOffer error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -277,7 +290,67 @@ exports.deleteOffer = async (req, res) => {
     res.json({ success: true, data: menu });
   } catch (error) {
     logger.error("deleteOffer error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
+  }
+};
+
+// Ends an offer today. It stays in the history with its counts and no longer shows to customers.
+exports.endOffer = async (req, res) => {
+  try {
+    const menu = await Menu.findOne({ restaurantId: req.admin.restaurantId, category: req.params.category });
+    if (!menu) return res.status(404).json({ success: false, message: "Menu not found" });
+    const offer = menu.offers.id(req.params.offerId);
+    if (!offer) return res.status(404).json({ success: false, message: "Offer not found" });
+    offer.endedAt = new Date();
+    offer.isActive = false;
+    menu.updatedBy = req.admin._id;
+    await menu.save();
+    emitMenuUpdate(req, menu, menu.category);
+    res.json({ success: true, data: menu });
+  } catch (error) {
+    logger.error("endOffer error:", error);
+    res.status(500).json({ success: false, message: "Could not end this offer." });
+  }
+};
+
+// Copies an offer as a new draft (switched off, no dates) so staff can adjust and start it.
+exports.duplicateOffer = async (req, res) => {
+  try {
+    const menu = await Menu.findOne({ restaurantId: req.admin.restaurantId, category: req.params.category });
+    if (!menu) return res.status(404).json({ success: false, message: "Menu not found" });
+    const source = menu.offers.id(req.params.offerId);
+    if (!source) return res.status(404).json({ success: false, message: "Offer not found" });
+    const copy = source.toObject();
+    delete copy._id;
+    Object.assign(copy, { isActive: false, validFrom: null, validTo: null, endedAt: null, redemptions: 0, createdBy: String(req.admin.name || req.admin.email || req.admin._id || "") });
+    menu.offers.push(copy);
+    menu.updatedBy = req.admin._id;
+    await menu.save();
+    emitMenuUpdate(req, menu, menu.category);
+    res.status(201).json({ success: true, data: menu });
+  } catch (error) {
+    logger.error("duplicateOffer error:", error);
+    res.status(500).json({ success: false, message: "Could not copy this offer." });
+  }
+};
+
+// The offers of one service with their computed status; ended ones are the read-only history.
+exports.listOffers = async (req, res) => {
+  try {
+    const menu = await Menu.findOne({ restaurantId: req.admin.restaurantId, category: req.params.category }).lean();
+    if (!menu) return res.status(404).json({ success: false, message: "Menu not found" });
+    const now = new Date();
+    const usage = await offerUsage(req.admin.restaurantId, (menu.offers || []).map((offer) => offer._id));
+    const rows = (menu.offers || []).map((offer) => ({
+      ...offer,
+      status: offers.statusOf(offer, now),
+      bookingsUsed: (usage.get(String(offer._id)) || {}).bookings || 0,
+      revenue: (usage.get(String(offer._id)) || {}).revenue || 0,
+    }));
+    res.json({ success: true, data: { current: rows.filter((row) => row.status !== "ended"), history: rows.filter((row) => row.status === "ended"), endingSoon: offers.endingSoon(menu.offers || [], now).map((offer) => String(offer._id)) } });
+  } catch (error) {
+    logger.error("listOffers error:", error);
+    res.status(500).json({ success: false, message: "Could not load the offers." });
   }
 };
 
@@ -288,13 +361,14 @@ exports.toggleOffer = async (req, res) => {
     const offer = menu.offers.id(req.params.offerId);
     if (!offer) return res.status(404).json({ success: false, message: "Offer not found" });
     offer.isActive = !offer.isActive;
+    if (offer.isActive) offer.endedAt = null;
     menu.updatedBy = req.admin._id;
     await menu.save();
     emitMenuUpdate(req, menu, menu.category);
     res.json({ success: true, data: menu });
   } catch (error) {
     logger.error("toggleOffer error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -337,7 +411,7 @@ exports.saveChildPolicy = async (req, res) => {
     res.json({ success: true, data: menu });
   } catch (error) {
     logger.error("saveChildPolicy error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -351,13 +425,11 @@ exports.getPublicMenus = async (req, res) => {
     if (category) query.category = category;
     const menus = await Menu.find(query).sort({ category: 1 }).lean();
     const now = new Date();
+    const services = await loadCategories(restaurantId);
     const data = menus.map((menu) => {
-      const activeOffers = (menu.offers || []).filter((offer) =>
-        offer.isActive &&
-        (!offer.validFrom || new Date(offer.validFrom) <= now) &&
-        (!offer.validTo || new Date(offer.validTo) >= now)
-      );
-      const priceLine = isRestaurantCategory(menu.category)
+      const template = menuTemplate(services, menu.category);
+      const activeOffers = offers.activeOffers(menu, now);
+      const priceLine = template === "restaurant"
         ? menu.priceNote || (menu.price ? `Deals from Rs. ${menu.price} + Tax` : "")
         : menu.price ? `Rs ${menu.price}${menu.priceNote ? ` ${menu.priceNote}` : ""}` : menu.priceNote;
       const offerLines = activeOffers.map((offer) => [offer.title, offer.discountText, offer.description].filter(Boolean).join(" — "));
@@ -371,29 +443,29 @@ exports.getPublicMenus = async (req, res) => {
         `${menu.grandestOffer.title}: starting Rs ${menu.grandestOffer.startingPrice}${menu.grandestOffer.priceNote ? ` ${menu.grandestOffer.priceNote}` : ""} (${menu.grandestOffer.menuDescription})`,
         ...(menu.grandestOffer.perks || []).map((perk) => `${perk.text}${perk.minimumGuests ? ` (for ${perk.minimumGuests}+ guests)` : ""}`),
       ] : [];
-      const weddingChoices = menu.category === "Wedding Package" ? [
+      const weddingChoices = template === "wedding" ? [
         (menu.weddingSaladOptions || []).length ? `Salad choices: ${menu.weddingSaladOptions.join(", ")}` : "",
         (menu.weddingDessertOptions || []).length ? `Dessert choices: ${menu.weddingDessertOptions.join(", ")}` : "",
         ...(menu.extraPrices || []).map((item) => `${item.label}: Rs ${item.price}`),
       ] : [];
-      const corporateMealLines = menu.category === "Corporate" ? (menu.corporateMeals || []).map((meal) => `${meal.meal}: ${(meal.dishes || []).join(", ")}`) : [];
-      const corporatePackageLines = menu.category === "Corporate" ? (menu.corporatePackages || []).filter((item) => item.isActive !== false).map((item) =>
+      const corporateMealLines = template === "corporate" ? (menu.corporateMeals || []).map((meal) => `${meal.meal}: ${(meal.dishes || []).join(", ")}`) : [];
+      const corporatePackageLines = template === "corporate" ? (menu.corporatePackages || []).filter((item) => item.isActive !== false).map((item) =>
         `${item.title}\n${item.description || `Starting from Rs. ${item.price}${item.priceNote ? ` ${item.priceNote}` : ""}${item.priceBasis ? ` (${item.priceBasis})` : ""}${item.features?.length ? `\n${item.features.map((feature) => `✅ ${feature}`).join("\n")}` : ""}`}`
       ) : [];
-      const corporatePreferenceLine = menu.category === "Corporate" && (menu.corporateMenuPreferences || []).length
+      const corporatePreferenceLine = template === "corporate" && (menu.corporateMenuPreferences || []).length
         ? `Menu preferences: ${menu.corporateMenuPreferences.join(", ")}`
         : "";
-      const restaurantDealLines = isRestaurantCategory(menu.category)
+      const restaurantDealLines = template === "restaurant"
         ? (menu.restaurantDeals || []).filter((deal) => deal.isActive !== false).map((deal) =>
           `${deal.title}: Rs. ${deal.price} + Tax${deal.priceBasis ? ` (${deal.priceBasis})` : ""}${deal.items?.length ? `\n${deal.items.join(", ")}` : ""}`
         )
         : [];
-      const restaurantItemLines = isRestaurantCategory(menu.category)
+      const restaurantItemLines = template === "restaurant"
         ? (menu.restaurantItemPricing || []).filter((item) => item.isActive !== false).map((item) => `${item.name}: Rs. ${item.price}`)
         : [];
-      const roomInclusionLines = menu.category === "Rooms" ? (menu.dishes || []).filter(Boolean).map((item) => `• ${item}`) : [];
-      const roomPriceBasisLine = menu.category === "Rooms" && menu.roomPriceBasis ? `Price basis: ${menu.roomPriceBasis}` : "";
-      const roomScheduleLines = menu.category === "Rooms" ? [
+      const roomInclusionLines = template === "rooms" ? (menu.dishes || []).filter(Boolean).map((item) => `• ${item}`) : [];
+      const roomPriceBasisLine = template === "rooms" && menu.roomPriceBasis ? `Price basis: ${menu.roomPriceBasis}` : "";
+      const roomScheduleLines = template === "rooms" ? [
         menu.roomCheckInTime ? `Check-in: ${menu.roomCheckInTime}` : "",
         menu.roomCheckOutTime ? `Check-out: ${menu.roomCheckOutTime}` : "",
         menu.roomStayDurationHours ? `Stay duration: ${menu.roomStayDurationHours} hours` : "",
@@ -412,6 +484,6 @@ exports.getPublicMenus = async (req, res) => {
     res.json({ success: true, data: category ? data[0] || null : data });
   } catch (error) {
     logger.error("getPublicMenus error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };

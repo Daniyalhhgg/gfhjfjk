@@ -11,6 +11,7 @@ const {
 const { publishDashboardNotification } = require("../services/dashboardNotificationService");
 const { getSupportSettings, getSupportAvailability, isSupportTypeAvailable } = require("../services/supportSettings");
 const { getCustomHandoffKeywords } = require("../services/handoffKeywords");
+const { loadKeywordLists } = require("../services/keywordService");
 const { sendWhatsAppText } = require("../services/whatsappText");
 
 const MAX_MESSAGES = 8;
@@ -152,6 +153,7 @@ async function trackCustomerMessage({ io, restaurantId = DEFAULT_RESTAURANT, pho
       ? detectHumanRequest(customerMessage, customWords, {
         includeBuiltIn: settings.explicitRequestsEnabled,
         includeCustom: settings.customKeywordsEnabled,
+        lists: await loadKeywordLists(restaurantId),
       })
       : null;
     if (found && isSupportTypeAvailable(settings, "human_request")) {
@@ -218,7 +220,7 @@ exports.createFromWhatsApp = async (req, res) => {
     });
   } catch (error) {
     logger.error("createFromWhatsApp agent request error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -249,7 +251,7 @@ exports.createInformationNeededAlert = async (req, res) => {
     });
   } catch (error) {
     logger.error("Could not create unavailable-information alert:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -259,7 +261,7 @@ exports.list = async (req, res) => {
     const items = await AgentRequest.find({ restaurantId: req.admin.restaurantId }).sort({ createdAt: -1 }).limit(200);
     res.json({ success: true, data: items.map(toClient) });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -300,7 +302,7 @@ exports.take = async (req, res) => {
     req.app.get("io")?.to("chat-admins").emit("human-mode-changed", { phone: updated.customerPhone, humanMode: true });
     emitRequest(req.app.get("io"), "agent-request-updated", updated);
     res.json({ success: true, data: toClient(updated) });
-  } catch (error) { res.status(500).json({ success: false, message: error.message }); }
+  } catch (error) { sendCaughtError(req, res, error); }
 };
 
 exports.resolve = async (req, res) => {
@@ -382,7 +384,7 @@ exports.resolve = async (req, res) => {
       }
     }
     res.json({ success: true, data: toClient(updated), ...(deliveryWarning ? { warning: deliveryWarning } : {}) });
-  } catch (error) { res.status(500).json({ success: false, message: error.message }); }
+  } catch (error) { sendCaughtError(req, res, error); }
 };
 
 exports.reopen = async (req, res) => {
@@ -397,7 +399,7 @@ exports.reopen = async (req, res) => {
     await doc.save();
     emitRequest(req.app.get("io"), "agent-request-updated", doc);
     res.json({ success: true, data: toClient(doc) });
-  } catch (error) { res.status(500).json({ success: false, message: error.message }); }
+  } catch (error) { sendCaughtError(req, res, error); }
 };
 
 exports.markSeen = async (req, res) => {
@@ -406,7 +408,7 @@ exports.markSeen = async (req, res) => {
     doc.seen = true;
     await doc.save();
     res.json({ success: true, data: toClient(doc) });
-  } catch (error) { res.status(500).json({ success: false, message: error.message }); }
+  } catch (error) { sendCaughtError(req, res, error); }
 };
 
 exports.remove = async (req, res) => {
@@ -414,21 +416,21 @@ exports.remove = async (req, res) => {
     const doc = await loadOwn(req, res); if (!doc) return;
     await doc.deleteOne();
     res.json({ success: true });
-  } catch (error) { res.status(500).json({ success: false, message: error.message }); }
+  } catch (error) { sendCaughtError(req, res, error); }
 };
 
 exports.clearResolved = async (req, res) => {
   try {
     const result = await AgentRequest.deleteMany({ restaurantId: req.admin.restaurantId, status: "resolved" });
     res.json({ success: true, deleted: result.deletedCount });
-  } catch (error) { res.status(500).json({ success: false, message: error.message }); }
+  } catch (error) { sendCaughtError(req, res, error); }
 };
 
 exports.getKeywords = async (req, res) => {
   try {
     const words = await getCustomHandoffKeywords(req.admin.restaurantId);
     res.json({ success: true, data: words });
-  } catch (error) { res.status(500).json({ success: false, message: error.message }); }
+  } catch (error) { sendCaughtError(req, res, error); }
 };
 
 exports.setKeywords = async (req, res) => {
@@ -443,5 +445,5 @@ exports.setKeywords = async (req, res) => {
       { upsert: true, setDefaultsOnInsert: true }
     );
     res.json({ success: true, data: words });
-  } catch (error) { res.status(500).json({ success: false, message: error.message }); }
+  } catch (error) { sendCaughtError(req, res, error); }
 };

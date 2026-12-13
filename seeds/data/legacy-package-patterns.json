@@ -1,0 +1,4 @@
+{
+  "Pool/Gym": "pool|gym|swim",
+  "Rooms": "Room(\\s+Booking)?"
+}

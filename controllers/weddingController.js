@@ -1,8 +1,13 @@
 const mongoose = require("mongoose");
 const { perkRule, perkApplies } = require("../services/offerRules");
 const logger = require("../utils/logger");
+const { sendCaughtError } = require("../middleware/safeErrors");
 const waClient = require("../services/whatsappClient");
-const { getTimezone } = require("../services/hotelConfig");
+const { getTimezone, getHotel } = require("../services/hotelConfig");
+const { renderMessage } = require("../services/messageTemplates");
+const { loadKeywordLists, wordsOf, matchedWords } = require("../services/keywordService");
+const { applyAgentVoice } = require("../services/agentVoice");
+const weddingMessages = require("../services/weddingMessages");
 const Chat = require("../models/Chat");
 const WeddingHall = require("../models/WeddingHall");
 const WeddingHallDate = require("../models/WeddingHallDate");
@@ -11,7 +16,9 @@ const Menu = require("../models/Menu");
 const Reminder = require("../models/Reminder");
 const { scheduleJob } = require("../services/reminderQueue");
 const { publishDashboardNotification } = require("../services/dashboardNotificationService");
-const WEDDING_CATEGORY = "Wedding Package";
+const { serviceForTemplate } = require("../services/categoryService");
+// The hotel's wedding service is the one that uses the wedding menu editor, whatever staff named it.
+const weddingCategory = async (restaurantId) => (await serviceForTemplate("wedding", restaurantId))?.name || "";
 const { resolvePaymentAccount } = require("../services/paymentAccountService");
 const { getBookingPaymentPolicyForCategory, fallbackAdvancePercent, calculateAdvanceAmount, setPaymentDeadline, deadlinePolicySnapshot } = require("../services/bookingPaymentPolicy");
 const { sendEventBookingCancellation } = require("../services/eventBookingCancellation");
@@ -47,50 +54,9 @@ const dayDate = (value) => {
 };
 const dateKey = (value) => new Date(value).toISOString().slice(0, 10);
 const customerLanguage = (message, fallback = "en") => detectLanguageNow(message, fallback);
-const localizedQuestion = (index, language) => {
-  const prompts = {
-    en: [
-      "What is your preferred wedding date? Please use YYYY-MM-DD.",
-      "What type of event is it: Mehndi, Baraat, Walima, Nikah, Engagement, or another function?",
-      "Approximately how many guests will attend?",
-      "What time should the event start and end?",
-      "Would you prefer an indoor hall, an outdoor setup, or either?",
-      "What seating setup do you prefer?",
-      "Would you like buffet or served dining, and do you have any specific dishes in mind?",
-      "Do you have any food preferences or dietary requirements?",
-      "What stage and decor style do you prefer, such as floral or themed decor?",
-      "Do you need sound, microphones, a projector, or an LED screen?",
-    ],
-    roman: [
-      "Aapki wedding ki preferred date kya hai? Date YYYY-MM-DD format mein bhej dein.",
-      "Event kaunsa hai: Mehndi, Baraat, Walima, Nikah, Engagement, ya koi aur function?",
-      "Taqreeban kitne guests honge?",
-      "Event kis waqt shuru aur khatam hoga?",
-      "Aap indoor hall, outdoor setup, ya dono mein se koi bhi prefer karte hain?",
-      "Aapko seating kaunsa setup chahiye?",
-      "Buffet chahiye ya served dining? Koi khaas dishes bhi chahiye?",
-      "Koi food preference ya dietary requirement hai?",
-      "Stage aur decor kaisa pasand hai, jaise floral ya themed?",
-      "Sound, microphones, projector, ya LED screen chahiye?",
-    ],
-    ur: [
-      "آپ کی شادی کی پسندیدہ تاریخ کیا ہے؟ براہِ کرم تاریخ YYYY-MM-DD فارمیٹ میں بھیجیں۔",
-      "تقریب کون سی ہے: مہندی، بارات، ولیمہ، نکاح، منگنی یا کوئی اور فنکشن؟",
-      "تقریباً کتنے مہمان ہوں گے؟",
-      "تقریب کس وقت شروع اور ختم ہوگی؟",
-      "آپ اِن ڈور ہال، آؤٹ ڈور سیٹ اَپ یا دونوں میں سے کوئی بھی پسند کریں گے؟",
-      "آپ کو بیٹھنے کا کون سا انتظام پسند ہے؟",
-      "بوفے چاہیے یا سروڈ ڈائننگ؟ کوئی خاص ڈشز بھی چاہئیں؟",
-      "کھانے کی کوئی پسند یا غذائی ضرورت ہے؟",
-      "اسٹیج اور ڈیکور کیسا پسند ہے، مثلاً پھولوں والا یا تھیم والا؟",
-      "ساؤنڈ، مائیکروفون، پروجیکٹر یا LED اسکرین چاہیے؟",
-    ],
-  };
-  return (prompts[language] || prompts.en)[index] || prompts.en[index];
-};
 // Payment details come from the Payment Accounts page (services/paymentAccountService.js).
 const weddingPaymentInstructions = async (restaurantId) => {
-  const account = await resolvePaymentAccount(restaurantId, { service: WEDDING_CATEGORY });
+  const account = await resolvePaymentAccount(restaurantId, { service: await weddingCategory(restaurantId) });
   return {
     configured: Boolean(account),
     source: account?.source || "",
@@ -102,19 +68,15 @@ const weddingPaymentInstructions = async (restaurantId) => {
     instructions: account?.instructions || "",
   };
 };
-const acceptedQuotation = (message) => /^(yes|yeah|haan|han|ji|theek|agree|agreed|ok|okay|proceed|confirm|kar dein|kar dain|book kar dein|book kar do|ہاں|جی ہاں|ٹھیک ہے|منظور|کر دیں|بک کر دیں)(?:\s+(?:please|bilkul|theek hai|proceed|kar dein|kar dain|book kar dein|book kar do))*[.!،۔\s]*$/i.test(String(message || "").trim());
-const paymentClaim = (message) => /\b(paid|payment\s*(?:kar|kr|has|is|done|sent|transfer)|transfer(?:red)?|bhej\s*(?:di|diya)|jama\s*(?:kar|kr)\s*(?:di|diya))\b/i.test(String(message || "")) || /ادائیگی کر دی|پیسے بھیج دیے|جمع کرا دیے|کر دی ہے/.test(String(message || ""));
-const handoffReply = (language) => ({
-  en: "I’ll connect you with our customer service team to help with your wedding enquiry. Please wait a moment.",
-  roman: "Main aapki wedding enquiry mein madad ke liye customer service team se rabta karwa raha/rahi hoon. Meherbani karke thora intezar karein.",
-  ur: "میں آپ کی ویڈنگ انکوائری میں مدد کے لیے کسٹمر سروس ٹیم سے رابطہ کروا رہا/رہی ہوں۔ براہِ کرم تھوڑا انتظار کریں۔",
-}[language] || "I’ll connect you with our customer service team to help with your wedding enquiry. Please wait a moment.");
+// Yes/no, payment-claim and refusal words come from the CRM word lists, so staff can add how their customers write.
+const acceptedQuotation = (message, lists) => matchedWords(message, wordsOf(lists, "quote_accepted")).length > 0;
+const paymentClaim = (message, lists) => matchedWords(message, wordsOf(lists, "payment_claim")).length > 0;
 const restaurantFor = (req) => req.restaurantId || req.admin?.restaurantId || RESTAURANT_ID;
 const populatedBooking = (query) => query.populate("hallId", "name capacity rentalPrice");
 const notifyNewWeddingEnquiry = (req, booking) => publishDashboardNotification(req, {
   restaurantId: booking.restaurantId,
   sourceKey: `new_wedding_enquiry:${booking._id}`,
-  type: "new_booking",
+  type: "event_enquiry",
   title: "New wedding enquiry",
   message: `${booking.customerName || booking.customerPhone} · Wedding booking`,
   entityType: "wedding_booking",
@@ -180,7 +142,7 @@ exports.getHalls = async (req, res) => {
     res.json({ success: true, data: halls });
   } catch (error) {
     logger.error("getHalls error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -200,7 +162,7 @@ exports.updateHall = async (req, res) => {
     res.json({ success: true, data: hall });
   } catch (error) {
     logger.error("updateHall error:", error);
-    res.status(error.code === 11000 ? 409 : 500).json({ success: false, message: error.code === 11000 ? "Hall name already exists." : error.message });
+    sendCaughtError(req, res, error, { conflictMessage: "Hall name already exists." });
   }
 };
 
@@ -231,7 +193,7 @@ exports.getHallMonth = async (req, res) => {
     res.json({ success: true, data: { month: req.query.month, halls, days } });
   } catch (error) {
     logger.error("getHallMonth error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -249,7 +211,7 @@ exports.checkHallAvailability = async (req, res) => {
     res.json({ success: true, available: selected ? selected.status === "available" : halls.some((hall) => hall.status === "available"), data });
   } catch (error) {
     logger.error("checkHallAvailability error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -266,7 +228,7 @@ exports.suggestHallDates = async (req, res) => {
     res.json({ success: true, data: suggestions });
   } catch (error) {
     logger.error("suggestHallDates error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -311,7 +273,7 @@ exports.updateHallDate = async (req, res) => {
     res.json({ success: true, data: record });
   } catch (error) {
     logger.error("updateHallDate error:", error);
-    res.status(error.code === 11000 ? 409 : 500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -339,7 +301,7 @@ exports.startEnquiry = async (req, res) => {
     res.json({ success: true, data: { bookingId: booking._id, questionIndex: booking.currentQuestionIndex, complete: !question, question: question?.prompt || "", questionKey: question?.key || null, answers: booking.answers } });
   } catch (error) {
     logger.error("startEnquiry error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -377,7 +339,7 @@ exports.saveEnquiryAnswer = async (req, res) => {
     res.json({ success: true, data: { bookingId: booking._id, questionIndex: booking.currentQuestionIndex, complete: !nextQuestion, question: nextQuestion?.prompt || "", questionKey: nextQuestion?.key || null, answers: booking.answers } });
   } catch (error) {
     logger.error("saveEnquiryAnswer error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -386,7 +348,7 @@ function addAiReply(booking, questionIndex, text) {
 }
 
 async function createCustomerWeddingQuotation(booking, restaurantId, hall, selectedMenu) {
-  const menu = await Menu.findOne({ restaurantId, category: WEDDING_CATEGORY }).lean();
+  const menu = await Menu.findOne({ restaurantId, category: await weddingCategory(restaurantId) }).lean();
   if (!menu) return "The wedding menu is not configured yet.";
   if (menu.weddingTaxPercent === null || menu.weddingTaxPercent === undefined || menu.weddingTaxPercent === "") {
     return "The wedding tax rate is not configured yet.";
@@ -418,7 +380,7 @@ async function createCustomerWeddingQuotation(booking, restaurantId, hall, selec
   const taxAmount = Math.round(subtotal * taxPercent) / 100;
   const total = Math.round((subtotal + taxAmount) * 100) / 100;
   if (!Number.isFinite(total) || total <= 0) return "The configured wedding quotation did not produce a valid total.";
-  const paymentPolicy = await getBookingPaymentPolicyForCategory(restaurantId, WEDDING_CATEGORY);
+  const paymentPolicy = await getBookingPaymentPolicyForCategory(restaurantId, await weddingCategory(restaurantId));
   booking.hallId = hall.hallId;
   booking.hallName = hall.hallName;
   booking.acceptedAlternateDate = hall.date === booking.answers.weddingDate ? "" : hall.date;
@@ -454,73 +416,32 @@ async function createCustomerWeddingQuotation(booking, restaurantId, hall, selec
   return "";
 }
 
-function weddingQuotationMessage(booking, language) {
+// The quotation text comes from the message templates "wedding_quotation" and "wedding_quotation_agree_*", so staff can edit it.
+async function weddingQuotationMessage(booking, language) {
   const quotation = booking.quotation;
+  const restaurantId = booking.restaurantId;
   const advancePercent = Number(quotation.advancePercent ?? fallbackAdvancePercent());
-  const date = booking.acceptedAlternateDate || booking.answers.weddingDate;
-  const lines = language === "roman"
-    ? [
-      `Wedding quotation - ${booking.answers.eventType || "Wedding"}`,
-      `Date: ${date}`,
-      `Hall: ${booking.hallName}`,
-      `Guests: ${quotation.guests}`,
-      `Menu: ${booking.selectedMenuName} · Rs ${Number(quotation.menuPricePerPerson).toLocaleString("en-PK")}/guest`,
-      `Hall rent: Rs ${Number(quotation.hallRental).toLocaleString("en-PK")}`,
-      `Tax (${quotation.taxPercent}%): Rs ${Number(quotation.taxAmount).toLocaleString("en-PK")}`,
-      `Total: Rs ${Number(quotation.total).toLocaleString("en-PK")}`,
-      `${advancePercent}% advance: Rs ${Number(quotation.advanceRequired).toLocaleString("en-PK")}`,
-      "Yeh quote selected menu, hall aur tax ke liye hai; decor/optional add-ons shamil nahi.",
-      Number(quotation.advanceRequired) > 0 ? "Kya aap is quotation par agree karte hain? Haan kahenge to main verified payment details bhej dunga/dungi." : "Kya aap is quotation par agree karte hain? Koi advance required nahi; staff agreement aur booking confirm karega.",
-    ]
-    : language === "ur"
-      ? [
-        `ویڈنگ کوٹیشن - ${booking.answers.eventType || "شادی"}`,
-        `تاریخ: ${date}`,
-        `ہال: ${booking.hallName}`,
-        `مہمان: ${quotation.guests}`,
-        `مینو: ${booking.selectedMenuName} · ${Number(quotation.menuPricePerPerson).toLocaleString("en-PK")} روپے فی مہمان`,
-        `ہال کا کرایہ: ${Number(quotation.hallRental).toLocaleString("en-PK")} روپے`,
-        `ٹیکس (${quotation.taxPercent}%): ${Number(quotation.taxAmount).toLocaleString("en-PK")} روپے`,
-        `کل رقم: ${Number(quotation.total).toLocaleString("en-PK")} روپے`,
-        `${advancePercent}% ایڈوانس: ${Number(quotation.advanceRequired).toLocaleString("en-PK")} روپے`,
-        "اس کوٹیشن میں منتخب مینو، ہال اور ٹیکس شامل ہیں؛ ڈیکور اور اضافی سہولیات شامل نہیں۔",
-        Number(quotation.advanceRequired) > 0 ? "کیا آپ اس کوٹیشن سے متفق ہیں؟ ہاں کہیں تو میں تصدیق شدہ ادائیگی کی تفصیل بھیج دوں گا/گی۔" : "کیا آپ اس کوٹیشن سے متفق ہیں؟ کوئی ایڈوانس درکار نہیں؛ اسٹاف معاہدہ اور بکنگ کی تصدیق کرے گا۔",
-      ]
-      : [
-        `Wedding quotation - ${booking.answers.eventType || "Wedding"}`,
-        `Date: ${date}`,
-        `Hall: ${booking.hallName}`,
-        `Guests: ${quotation.guests}`,
-        `Menu: ${booking.selectedMenuName} · Rs ${Number(quotation.menuPricePerPerson).toLocaleString("en-PK")}/guest`,
-        `Hall rental: Rs ${Number(quotation.hallRental).toLocaleString("en-PK")}`,
-        `Tax (${quotation.taxPercent}%): Rs ${Number(quotation.taxAmount).toLocaleString("en-PK")}`,
-        `Total: Rs ${Number(quotation.total).toLocaleString("en-PK")}`,
-        `${advancePercent}% advance: Rs ${Number(quotation.advanceRequired).toLocaleString("en-PK")}`,
-        "This quote includes the selected menu, hall, and tax; decor and optional add-ons are not included.",
-        Number(quotation.advanceRequired) > 0 ? "Do you agree to this quotation? Reply yes and I will send the verified payment details." : "Do you agree to this quotation? No advance is required; staff will arrange the agreement and confirm the booking.",
-      ];
-  return [...lines, ...quotation.rulesApplied.map((rule) => `• ${rule}`)].join("\n");
-}
-
-function weddingPaymentRequestMessage(booking, payment, language) {
-  const amount = `Rs ${Number(booking.quotation.advanceRequired).toLocaleString("en-PK")}`;
-  const percent = Number(booking.quotation.advancePercent ?? booking.advancePercent ?? fallbackAdvancePercent());
-  const deadline = booking.paymentDeadlineAt
-    ? new Date(booking.paymentDeadlineAt).toLocaleString("en-PK", { dateStyle: "medium", timeStyle: "short", timeZone: getTimezone() })
-    : "";
-  const details = [
-    `Bank: ${payment.bankName}`,
-    `Account title: ${payment.accountTitle}`,
-    payment.accountNumber ? `Account number: ${payment.accountNumber}` : "",
-    payment.iban ? `IBAN: ${payment.iban}` : "",
-  ].filter(Boolean);
-  if (language === "roman") {
-    return `Shukriya, aapka wedding quotation accept ho gaya. Booking abhi pending hai, confirm nahi hui. Meherbani karke ${percent}% advance ${amount} jama karein.${deadline ? ` Payment ki aakhri tareekh: ${deadline}.` : ""}\\n${details.join("\n")}\\nPayment ke baad screenshot isi WhatsApp par bhej dein. CS team verify karke aapse rabta karegi; booking uske baad staff confirm karega.`;
-  }
-  if (language === "ur") {
-    return `شکریہ، آپ کا ویڈنگ کوٹیشن قبول ہو گیا ہے۔ بکنگ ابھی زیرِ التوا ہے، کنفرم نہیں ہوئی۔ براہِ کرم ${percent}% ایڈوانس ${amount} جمع کروائیں۔${deadline ? ` ادائیگی کی آخری تاریخ: ${deadline} (پاکستان ٹائم)` : ""}\\n${details.join("\n")}\\nادائیگی کے بعد اسی واٹس ایپ پر اسکرین شاٹ بھیجیں۔ CS ٹیم تصدیق کرکے آپ سے رابطہ کرے گی؛ اس کے بعد اسٹاف بکنگ کنفرم کرے گا۔`;
-  }
-  return `Thank you, your wedding quotation is accepted. The booking is pending, not confirmed. Please pay the ${percent}% advance of ${amount}.${deadline ? ` Payment deadline: ${deadline} Pakistan time.` : ""}\\n${details.join("\n")}\\nAfter payment, send the screenshot here on WhatsApp. Our CS team will verify it and contact you; staff will confirm the booking after verification.`;
+  const money = (value) => Number(value).toLocaleString("en-PK");
+  const hotel = await getHotel(restaurantId);
+  const eventType = booking.answers.eventType || await weddingMessages.defaultEventType(language, restaurantId);
+  const body = await renderMessage("wedding_quotation", language, {
+    EVENT_TYPE: eventType,
+    DATE: booking.acceptedAlternateDate || booking.answers.weddingDate,
+    HALL: booking.hallName,
+    GUESTS: quotation.guests,
+    MENU: booking.selectedMenuName,
+    MENU_PRICE: money(quotation.menuPricePerPerson),
+    HALL_RENT: money(quotation.hallRental),
+    TAX_PERCENT: quotation.taxPercent,
+    TAX: money(quotation.taxAmount),
+    TOTAL: money(quotation.total),
+    ADVANCE_PERCENT: advancePercent,
+    ADVANCE: money(quotation.advanceRequired),
+    CURRENCY: hotel.currencySymbol || hotel.currency,
+  }, { restaurantId });
+  const agree = await renderMessage(Number(quotation.advanceRequired) > 0 ? "wedding_quotation_agree_advance" : "wedding_quotation_agree_no_advance", language, {}, { restaurantId });
+  const lines = [body.text, agree.text, ...quotation.rulesApplied.map((rule) => `• ${rule}`)].join("\n");
+  return applyAgentVoice(lines, { restaurantId, phone: booking.customerPhone, duty: "events", language });
 }
 
 exports.handleEnquiryMessage = async (req, res) => {
@@ -556,19 +477,20 @@ exports.handleEnquiryMessage = async (req, res) => {
         stageHistory: [{ stage: "inquiry", actorName: "WhatsApp AI", note: "Wedding enquiry started from WhatsApp." }],
       });
       void notifyNewWeddingEnquiry(req, booking);
-      const firstQuestion = localizedQuestion(booking.currentQuestionIndex, detectedLanguage);
+      const firstQuestion = await weddingMessages.question(QUESTIONS[booking.currentQuestionIndex].key, detectedLanguage, restaurantId);
       addAiReply(booking, 0, firstQuestion);
       await booking.save();
       return res.json({ success: true, data: { active: true, bookingId: booking._id, complete: false, questionIndex: 0, replyText: firstQuestion } });
     }
 
     booking.customerLanguage = customerLanguage(message, booking.customerLanguage);
+    const lists = await loadKeywordLists(booking.restaurantId);
 
     if (booking.awaitingQuotationAgreement) {
-      if (!acceptedQuotation(message)) {
+      if (!acceptedQuotation(message, lists)) {
         booking.awaitingQuotationAgreement = false;
         await changeStage(booking, "follow_up", null, "Customer did not accept the wedding quotation or requested staff assistance.");
-        const replyText = handoffReply(booking.customerLanguage);
+        const replyText = await weddingMessages.handoff(booking.customerLanguage, restaurantId);
         addAiReply(booking, QUESTIONS.length + 3, replyText);
         await booking.save();
         return res.json({ success: true, data: { active: false, handoff: true, bookingId: booking._id, complete: true, replyText } });
@@ -580,23 +502,19 @@ exports.handleEnquiryMessage = async (req, res) => {
         booking.paymentStatus = "not_required";
         booking.paymentDeadlineAt = null;
         booking.paymentDeadlineAction = "no_action";
-        const replyText = booking.customerLanguage === "roman"
-          ? "Shukriya, aapka quotation accept ho gaya. Is booking ke liye advance required nahi hai. Booking staff ke signed agreement aur final confirmation tak pending rahegi."
-          : booking.customerLanguage === "ur"
-            ? "شکریہ، آپ کا کوٹیشن قبول ہو گیا ہے۔ اس بکنگ کے لیے ایڈوانس درکار نہیں۔ دستخط شدہ معاہدے اور اسٹاف کی حتمی تصدیق تک بکنگ زیرِ التوا رہے گی۔"
-            : "Thank you, your quotation is accepted. No advance payment is required. The booking remains pending until the agreement is signed and staff confirms it.";
+        const replyText = await weddingMessages.acceptedNoAdvance(booking.customerLanguage, restaurantId);
         await changeStage(booking, "agreement", null, "Customer accepted the wedding quotation; no advance is required, but the signed agreement and staff confirmation remain required.");
         addAiReply(booking, QUESTIONS.length + 3, replyText);
         await booking.save();
         void notifyCustomerAgreed(req, booking);
         return res.json({ success: true, data: { active: true, bookingId: booking._id, complete: true, replyText } });
       }
-      const paymentPolicy = await getBookingPaymentPolicyForCategory(restaurantId, WEDDING_CATEGORY);
+      const paymentPolicy = await getBookingPaymentPolicyForCategory(restaurantId, await weddingCategory(restaurantId));
       const payment = await weddingPaymentInstructions(restaurantId);
       if (!payment.configured) {
         booking.awaitingQuotationAgreement = false;
         await changeStage(booking, "follow_up", null, "Customer accepted the quotation, but verified company payment instructions are not configured.");
-        const replyText = handoffReply(booking.customerLanguage);
+        const replyText = await weddingMessages.handoff(booking.customerLanguage, restaurantId);
         addAiReply(booking, QUESTIONS.length + 3, replyText);
         await booking.save();
         return res.json({ success: true, data: { active: false, handoff: true, bookingId: booking._id, complete: true, replyText } });
@@ -607,7 +525,7 @@ exports.handleEnquiryMessage = async (req, res) => {
       booking.advancePercent = Number(booking.quotation.advancePercent ?? paymentPolicy.advancePercent);
       await changeStage(booking, "advance_payment", null, "Customer accepted the automatic wedding quotation; verified payment instructions sent.");
       await setWeddingPaymentDeadlineIfNeeded(booking);
-      const replyText = weddingPaymentRequestMessage(booking, payment, booking.customerLanguage);
+      const replyText = await weddingMessages.paymentRequest(booking, payment, booking.customerLanguage);
       addAiReply(booking, QUESTIONS.length + 3, replyText);
       await booking.save();
       void notifyCustomerAgreed(req, booking);
@@ -615,31 +533,28 @@ exports.handleEnquiryMessage = async (req, res) => {
     }
 
     if (booking.awaitingAdvancePayment) {
-      if (paymentClaim(message)) {
-        const replyText = booking.customerLanguage === "roman"
-          ? "Payment ka screenshot ya receipt isi WhatsApp par bhej dein. CS team proof verify karke aapse rabta karegi; tab tak booking pending rahegi."
-          : booking.customerLanguage === "ur"
-            ? "ادائیگی کی رسید یا اسکرین شاٹ اسی واٹس ایپ پر بھیج دیں۔ CS ٹیم ثبوت کی تصدیق کرکے آپ سے رابطہ کرے گی؛ اس وقت تک بکنگ زیرِ التوا رہے گی۔"
-            : "Please send the payment screenshot or receipt here on WhatsApp. CS will verify the proof and contact you; the booking remains pending until then.";
+      if (paymentClaim(message, lists)) {
+        const replyText = await weddingMessages.sendProof(booking.customerLanguage, restaurantId);
         addAiReply(booking, QUESTIONS.length + 4, replyText);
         await booking.save();
         return res.json({ success: true, data: { active: true, bookingId: booking._id, complete: true, replyText } });
       }
       booking.awaitingAdvancePayment = false;
       await changeStage(booking, "follow_up", null, "Customer requested assistance instead of completing the advance payment.");
-      const replyText = handoffReply(booking.customerLanguage);
+      const replyText = await weddingMessages.handoff(booking.customerLanguage, restaurantId);
       addAiReply(booking, QUESTIONS.length + 4, replyText);
       await booking.save();
       return res.json({ success: true, data: { active: false, handoff: true, bookingId: booking._id, complete: true, replyText } });
     }
 
     if (booking.awaitingHallChoice) {
-      const decline = /\b(no|nope|decline|not interested|no booking|too expensive|cannot pay|can't pay|cant pay)\b/i.test(message)
-        || /نہیں|مہنگا|ادائیگی نہیں/.test(message);
+      const decline = matchedWords(message, wordsOf(lists, "decline")).length > 0
+        || matchedWords(message, wordsOf(lists, "cannot_pay_now")).length > 0
+        || /\b(decline|not interested|no booking|too expensive)\b/i.test(message);
       if (decline) {
         booking.awaitingHallChoice = false;
         await changeStage(booking, "follow_up", null, "Customer declined the wedding options or requested staff assistance.");
-        const replyText = handoffReply(booking.customerLanguage);
+        const replyText = await weddingMessages.handoff(booking.customerLanguage, restaurantId);
         addAiReply(booking, QUESTIONS.length + 1, replyText);
         await booking.save();
         return res.json({ success: true, data: { active: false, handoff: true, bookingId: booking._id, complete: true, replyText } });
@@ -649,11 +564,7 @@ exports.handleEnquiryMessage = async (req, res) => {
       const isSuggestedDate = booking.alternateDates.includes(requestedDate);
       if (!dayDate(requestedDate) || (!isOriginalDate && !isSuggestedDate)) {
         const options = [booking.answers.weddingDate, ...booking.alternateDates].filter(Boolean);
-        const replyText = booking.customerLanguage === "roman"
-          ? `Meherbani karke in dates mein se ek date, hall aur wedding menu choose karein: ${options.join(", ")}.`
-          : booking.customerLanguage === "ur"
-            ? `براہِ کرم ان تاریخوں میں سے ایک تاریخ، ہال اور ویڈنگ مینو منتخب کریں: ${options.join("، ")}۔`
-            : `Please choose one of these dates, a hall, and a wedding menu: ${options.join(", ")}.`;
+        const replyText = await weddingMessages.chooseDateHallMenu(options, booking.customerLanguage, restaurantId);
         addAiReply(booking, QUESTIONS.length + 1, replyText);
         await booking.save();
         return res.json({ success: true, data: { active: true, bookingId: booking._id, complete: true, replyText } });
@@ -671,19 +582,14 @@ exports.handleEnquiryMessage = async (req, res) => {
         booking.hallName = "";
         booking.acceptedAlternateDate = "";
         booking.awaitingHallChoice = Boolean(suggestions.length);
-        const options = suggestions.map((item) => `${item.date} (${item.halls.map((venue) => venue.hallName).join(", ")})`).join("; ");
         const replyText = suggestions.length
-          ? booking.customerLanguage === "roman"
-            ? `Maazrat, is date par suitable hall available nahi. Yeh alternate dates hain: ${options}. In mein se date aur hall choose karein.`
-            : booking.customerLanguage === "ur"
-              ? `معذرت، اس تاریخ پر مناسب ہال دستیاب نہیں۔ متبادل تاریخیں: ${options}۔ براہِ کرم تاریخ اور ہال منتخب کریں۔`
-              : `Sorry, no suitable hall is available on that date. Available alternatives: ${options}. Please choose a date and hall.`
-          : handoffReply(booking.customerLanguage);
+          ? await weddingMessages.noHallOnDate(suggestions, booking.customerLanguage, restaurantId)
+          : await weddingMessages.handoff(booking.customerLanguage, restaurantId);
         addAiReply(booking, QUESTIONS.length + 1, replyText);
         await booking.save();
         return res.json({ success: true, data: { active: Boolean(suggestions.length), handoff: !suggestions.length, bookingId: booking._id, complete: true, replyText } });
       }
-      const menu = await Menu.findOne({ restaurantId, category: WEDDING_CATEGORY }).lean();
+      const menu = await Menu.findOne({ restaurantId, category: await weddingCategory(restaurantId) }).lean();
       const packages = (menu?.weddingPackages || []).filter((item) => item.isActive !== false);
       const requestedPackage = packages.find((item) => String(item.name || "").trim() && message.toLowerCase().includes(String(item.name).toLowerCase()))
         || packages.find((item) => String(item._id) === String(booking.menuPackageId || ""))
@@ -697,20 +603,12 @@ exports.handleEnquiryMessage = async (req, res) => {
         if (!packages.length) {
           booking.awaitingHallChoice = false;
           await changeStage(booking, "follow_up", null, "No active wedding menu package is configured for an automatic quotation.");
-          const replyText = handoffReply(booking.customerLanguage);
+          const replyText = await weddingMessages.handoff(booking.customerLanguage, restaurantId);
           addAiReply(booking, QUESTIONS.length + 1, replyText);
           await booking.save();
           return res.json({ success: true, data: { active: false, handoff: true, bookingId: booking._id, complete: true, replyText } });
         }
-        const missing = [
-          !hall ? `hall (${candidates.map((item) => item.hallName).join(", ")})` : "",
-          !requestedPackage ? `wedding menu (${packages.map((item) => `${item.name} · Rs ${Number(item.pricePerPerson).toLocaleString("en-PK")}/guest`).join(", ")})` : "",
-        ].filter(Boolean);
-        const replyText = booking.customerLanguage === "roman"
-          ? `Quote banane ke liye bas ${missing.join(" aur ")} choose kar dein.`
-          : booking.customerLanguage === "ur"
-            ? `کوٹیشن کے لیے براہِ کرم ${missing.join(" اور ")} منتخب کریں۔`
-            : `To prepare your quote, please choose ${missing.join(" and ")}.`;
+        const replyText = await weddingMessages.chooseMissing({ halls: hall ? null : candidates, packages: requestedPackage ? null : packages }, booking.customerLanguage, restaurantId);
         addAiReply(booking, QUESTIONS.length + 1, replyText);
         await booking.save();
         return res.json({ success: true, data: { active: true, bookingId: booking._id, complete: true, replyText } });
@@ -722,12 +620,12 @@ exports.handleEnquiryMessage = async (req, res) => {
       if (quoteError) {
         booking.awaitingQuotationAgreement = false;
         await changeStage(booking, "follow_up", null, quoteError);
-        const replyText = handoffReply(booking.customerLanguage);
+        const replyText = await weddingMessages.handoff(booking.customerLanguage, restaurantId);
         addAiReply(booking, QUESTIONS.length + 1, replyText);
         await booking.save();
         return res.json({ success: true, data: { active: false, handoff: true, bookingId: booking._id, complete: true, replyText } });
       }
-      const replyText = weddingQuotationMessage(booking, booking.customerLanguage);
+      const replyText = await weddingQuotationMessage(booking, booking.customerLanguage);
       addAiReply(booking, QUESTIONS.length + 2, replyText);
       await booking.save();
       return res.json({ success: true, data: { active: true, bookingId: booking._id, complete: true, replyText, quotation: booking.quotation } });
@@ -739,11 +637,7 @@ exports.handleEnquiryMessage = async (req, res) => {
     if (question.key === "guests") {
       const guests = Number(message.replace(/[^\d]/g, ""));
       if (!Number.isInteger(guests) || guests < 1) {
-        const validationReply = language === "roman"
-          ? "Meherbani karke guests ki tadaad ek positive whole number mein batayein."
-          : language === "ur"
-            ? "براہِ کرم مہمانوں کی تعداد ایک مثبت مکمل عدد میں بتائیں۔"
-            : "Please tell me the number of guests as a positive whole number.";
+        const validationReply = await weddingMessages.guestsInvalid(language, restaurantId);
         addAiReply(booking, questionIndex, validationReply);
         await booking.save();
         return res.json({ success: true, data: { active: true, bookingId: booking._id, complete: false, questionIndex, replyText: validationReply } });
@@ -752,11 +646,7 @@ exports.handleEnquiryMessage = async (req, res) => {
     } else if (question.key === "weddingDate") {
       const value = message.match(/\d{4}-\d{2}-\d{2}/)?.[0] || "";
       if (!dayDate(value)) {
-        const validationReply = language === "roman"
-          ? "Meherbani karke wedding date YYYY-MM-DD format mein bhejein (misal: 2026-09-05)."
-          : language === "ur"
-            ? "براہِ کرم شادی کی تاریخ YYYY-MM-DD فارمیٹ میں بھیجیں (مثال: 2026-09-05)۔"
-            : "Please send the wedding date in YYYY-MM-DD format (for example, 2026-09-05).";
+        const validationReply = await weddingMessages.dateInvalid(language, restaurantId);
         addAiReply(booking, questionIndex, validationReply);
         await booking.save();
         return res.json({ success: true, data: { active: true, bookingId: booking._id, complete: false, questionIndex, replyText: validationReply } });
@@ -783,7 +673,7 @@ exports.handleEnquiryMessage = async (req, res) => {
       booking.awaitingHallChoice = Boolean(available.length || alternatives.length);
       await changeStage(booking, "event_details", null, "All ten wedding enquiry answers collected.");
       await changeStage(booking, "hall_check", null, available.length ? "Requested date checked against each hall and guest capacity." : "Requested date unavailable; capacity-matched alternate dates suggested.");
-      const menu = await Menu.findOne({ restaurantId, category: WEDDING_CATEGORY }).lean();
+      const menu = await Menu.findOne({ restaurantId, category: await weddingCategory(restaurantId) }).lean();
       const packageOptions = (menu?.weddingPackages || []).filter((item) => item.isActive !== false)
         .map((item) => `${item.name} Rs ${item.pricePerPerson}/guest`)
         .join("; ");
@@ -792,68 +682,29 @@ exports.handleEnquiryMessage = async (req, res) => {
         await changeStage(booking, "follow_up", null, !packageOptions
           ? "No active wedding menu package is configured."
           : "No suitable hall or alternate date is currently available for the wedding enquiry.");
-        replyText = handoffReply(booking.customerLanguage);
+        replyText = await weddingMessages.handoff(booking.customerLanguage, restaurantId);
         addAiReply(booking, questionIndex + 1, replyText);
         await booking.save();
         return res.json({ success: true, data: { active: false, handoff: true, bookingId: booking._id, complete: true, replyText, answers: booking.answers } });
       }
-      const availabilityText = available.length
-        ? `Available halls for ${booking.answers.weddingDate}: ${available.map((hall) => `${hall.hallName} (capacity ${hall.capacity})`).join(", ")}.`
-        : `No matching hall is available for ${booking.answers.weddingDate}${alternatives.length ? `. Alternate dates: ${alternatives.map((item) => `${item.date} (${item.halls.map((hall) => hall.hallName).join(", ")})`).join("; ")}` : ""}.`;
-      const guestPerks = [
-        perkApplies(menu, "hall_waiver", guests) ? "hall rental waived" : "",
-        perkApplies(menu, "free_room", guests) ? "complimentary standard room for the couple (subject to availability)" : "",
-      ].filter(Boolean);
-      const offerText = `Grandest Wedding Offer starts at Rs ${menu?.grandestOffer?.startingPrice ?? 1499} + tax${guestPerks.length ? `; eligible perks: ${guestPerks.join(", ")}` : ""}.`;
-      const nextStep = available.length
-        ? booking.customerLanguage === "roman"
-          ? "Ab apna preferred hall aur wedding menu choose karke bhej dein."
-          : booking.customerLanguage === "ur"
-            ? "اب اپنا پسندیدہ ہال اور ویڈنگ مینو منتخب کرکے بھیج دیں۔"
-            : "Reply with your preferred hall and wedding menu."
-        : alternatives.length
-          ? booking.customerLanguage === "roman"
-            ? "Meherbani karke alternate date, hall aur menu choose karein."
-            : booking.customerLanguage === "ur"
-              ? "براہِ کرم متبادل تاریخ، ہال اور مینو منتخب کریں۔"
-              : "Reply with your preferred alternate date, hall, and menu."
-          : handoffReply(booking.customerLanguage);
-      const translatedAvailability = booking.customerLanguage === "roman"
-        ? (available.length
-          ? `${booking.answers.weddingDate} ke liye available halls: ${available.map((hall) => `${hall.hallName} (capacity ${hall.capacity})`).join(", ")}.`
-          : `${booking.answers.weddingDate} par koi matching hall available nahi${alternatives.length ? `. Alternate dates: ${alternatives.map((item) => `${item.date} (${item.halls.map((hall) => hall.hallName).join(", ")})`).join("; ")}` : ""}.`)
-        : booking.customerLanguage === "ur"
-          ? (available.length
-            ? `${booking.answers.weddingDate} کے لیے دستیاب ہال: ${available.map((hall) => `${hall.hallName} (گنجائش ${hall.capacity})`).join("، ")}۔`
-            : `${booking.answers.weddingDate} پر کوئی موزوں ہال دستیاب نہیں${alternatives.length ? `۔ متبادل تاریخیں: ${alternatives.map((item) => `${item.date} (${item.halls.map((hall) => hall.hallName).join("، ")})`).join("؛ ")}` : ""}۔`)
-          : availabilityText;
-      const translatedPackages = packageOptions
-        ? booking.customerLanguage === "roman"
-          ? `Wedding menus: ${packageOptions}.`
-          : booking.customerLanguage === "ur"
-            ? `ویڈنگ مینو: ${packageOptions}۔`
-            : `Wedding menus: ${packageOptions}.`
-        : "";
-      const translatedOffer = booking.customerLanguage === "roman"
-        ? `Grandest Wedding Offer Rs ${menu?.grandestOffer?.startingPrice ?? 1499} + tax se shuru hota hai${guestPerks.length ? `; eligible perks: ${guestPerks.join(", ")}` : ""}.`
-        : booking.customerLanguage === "ur"
-          ? `گرینڈیسٹ ویڈنگ آفر ${menu?.grandestOffer?.startingPrice ?? 1499} روپے + ٹیکس سے شروع ہوتا ہے${guestPerks.length ? `؛ دستیاب سہولیات: ${guestPerks.join("، ")}` : ""}۔`
-          : offerText;
-      replyText = booking.customerLanguage === "roman"
-        ? `Shukriya, aapki wedding details save ho gayi hain. ${translatedAvailability} ${translatedPackages} ${translatedOffer} ${nextStep}`
-        : booking.customerLanguage === "ur"
-          ? `شکریہ، آپ کی شادی کی تفصیلات محفوظ ہوگئی ہیں۔ ${translatedAvailability} ${translatedPackages} ${translatedOffer} ${nextStep}`
-          : `Thank you — I have saved your wedding details. ${translatedAvailability} ${translatedPackages} ${translatedOffer} ${nextStep}`;
+      replyText = await weddingMessages.detailsSaved({
+        date: booking.answers.weddingDate,
+        available,
+        alternatives,
+        packages: (menu?.weddingPackages || []).filter((item) => item.isActive !== false),
+        offerPrice: menu?.grandestOffer?.startingPrice ?? 1499,
+        perks: { hallWaiver: perkApplies(menu, "hall_waiver", guests), freeRoom: perkApplies(menu, "free_room", guests) },
+      }, booking.customerLanguage, restaurantId);
       addAiReply(booking, questionIndex + 1, replyText);
     } else {
-      replyText = localizedQuestion(booking.currentQuestionIndex, booking.customerLanguage);
+      replyText = await weddingMessages.question(QUESTIONS[booking.currentQuestionIndex].key, booking.customerLanguage, restaurantId);
       addAiReply(booking, booking.currentQuestionIndex, replyText);
     }
     await booking.save();
     res.json({ success: true, data: { active: true, bookingId: booking._id, complete, questionIndex: booking.currentQuestionIndex, replyText, answers: booking.answers } });
   } catch (error) {
     logger.error("handleWeddingEnquiryMessage error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -869,7 +720,7 @@ exports.checkEnquiryHalls = async (req, res) => {
     res.json({ success: true, data: { date: dateKey(date), guests, halls, availableHalls: candidates, alternatives } });
   } catch (error) {
     logger.error("checkEnquiryHalls error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -882,7 +733,7 @@ exports.getBookings = async (req, res) => {
     res.json({ success: true, data });
   } catch (error) {
     logger.error("getWeddingBookings error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -894,7 +745,7 @@ exports.getBooking = async (req, res) => {
     res.json({ success: true, data });
   } catch (error) {
     logger.error("getWeddingBooking error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -917,7 +768,7 @@ exports.createBooking = async (req, res) => {
     res.status(201).json({ success: true, data: booking });
   } catch (error) {
     logger.error("createWeddingBooking error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -948,7 +799,7 @@ exports.updateBooking = async (req, res) => {
     res.json({ success: true, data: await populatedBooking(WeddingBooking.findById(booking._id)) });
   } catch (error) {
     logger.error("updateWeddingBooking error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -959,7 +810,7 @@ async function changeStage(booking, stage, admin, note = "") {
 
 async function setWeddingPaymentDeadlineIfNeeded(booking) {
   if (booking.stage !== "advance_payment" || Number(booking.quotation?.advancePercent ?? fallbackAdvancePercent()) <= 0 || booking.paymentDeadlineAt) return;
-  const currentPolicy = await getBookingPaymentPolicyForCategory(booking.restaurantId, WEDDING_CATEGORY);
+  const currentPolicy = await getBookingPaymentPolicyForCategory(booking.restaurantId, await weddingCategory(booking.restaurantId));
   const policy = {
     ...currentPolicy,
     deadlineMode: booking.quotation.paymentDeadlineMode || currentPolicy.deadlineMode,
@@ -1013,7 +864,7 @@ exports.updateStage = async (req, res) => {
     res.json({ success: true, data: await populatedBooking(WeddingBooking.findById(booking._id)) });
   } catch (error) {
     logger.error("updateWeddingStage error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -1023,7 +874,7 @@ exports.cancelBooking = async (req, res) => {
     const booking = await WeddingBooking.findOne({ _id: req.params.id, restaurantId: req.admin.restaurantId, bookingType: "wedding" });
     if (!booking) return res.status(404).json({ success: false, message: "Wedding booking not found." });
     const reason = String(req.body.reason || "").trim();
-    try { validateReason(reason); } catch (error) { return res.status(error.httpStatus || 400).json({ success: false, code: error.code, message: error.message }); }
+    try { validateReason(reason); } catch (error) { return sendCaughtError(req, res, error); }
     if (["executed", "feedback"].includes(booking.stage)) return res.status(409).json({ success: false, message: "Completed wedding events cannot be cancelled." });
     if (booking.stage === "no_booking" && booking.cancellationMessageStatus !== "failed") {
       return res.status(409).json({ success: false, message: "This wedding booking is already cancelled." });
@@ -1043,7 +894,7 @@ exports.cancelBooking = async (req, res) => {
     });
   } catch (error) {
     logger.error("cancelWeddingBooking error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -1053,7 +904,7 @@ exports.createQuotation = async (req, res) => {
     if (!booking) return res.status(404).json({ success: false, message: "Wedding booking not found." });
     const guests = Number(req.body.guests ?? booking.answers.guests);
     if (!Number.isInteger(guests) || guests < 1) return res.status(400).json({ success: false, message: "A positive guest count is required for a quotation." });
-    const menu = await Menu.findOne({ restaurantId: req.admin.restaurantId, category: WEDDING_CATEGORY }).lean();
+    const menu = await Menu.findOne({ restaurantId: req.admin.restaurantId, category: await weddingCategory(req.admin.restaurantId) }).lean();
     if (!menu) return res.status(409).json({ success: false, message: "Seed the wedding menu before creating a quotation." });
     const selectedMenu = (menu.weddingPackages || []).find((item) => String(item._id) === String(req.body.menuPackageId) || item.name === req.body.menuName);
     if (!selectedMenu) return res.status(400).json({ success: false, message: "Choose a configured wedding menu package." });
@@ -1078,9 +929,9 @@ exports.createQuotation = async (req, res) => {
     const menuSubtotal = Math.round(Number(selectedMenu.pricePerPerson) * guests * 100) / 100;
     const addOns = (Array.isArray(req.body.addOns) ? req.body.addOns : []).map((item) => {
       const configured = (menu.extraPrices || []).find((extra) => extra.label === item.label);
-      if (!configured) throw new Error(`Unknown wedding add-on: ${item.label}`);
+      if (!configured) throw Object.assign(new Error(`Unknown wedding add-on: ${item.label}`), { status: 400 });
       const quantity = Number(item.quantity ?? guests);
-      if (!Number.isFinite(quantity) || quantity < 0) throw new Error(`Invalid quantity for ${item.label}.`);
+      if (!Number.isFinite(quantity) || quantity < 0) throw Object.assign(new Error(`Invalid quantity for ${item.label}.`), { status: 400 });
       const total = Math.round(configured.price * quantity * 100) / 100;
       return { label: configured.label, quantity, unitPrice: configured.price, total };
     });
@@ -1091,13 +942,13 @@ exports.createQuotation = async (req, res) => {
     const discount = 0;
     const configuredTax = req.body.taxPercent ?? menu.weddingTaxPercent;
     if (configuredTax === null || configuredTax === undefined || configuredTax === "") {
-      return res.status(409).json({ success: false, message: "Set the hotel's actual wedding tax rate in the Wedding Package menu or this quotation before calculating a total." });
+      return res.status(409).json({ success: false, message: "Set the hotel's actual wedding tax rate in the wedding menu or this quotation before calculating a total." });
     }
     const taxPercent = Number(configuredTax);
     if (!Number.isFinite(taxPercent) || taxPercent < 0 || taxPercent > 100) return res.status(400).json({ success: false, message: "Tax percent must be between 0 and 100." });
     const taxAmount = Math.round((subtotal - discount) * taxPercent) / 100;
     const total = Math.round((subtotal - discount + taxAmount) * 100) / 100;
-    const paymentPolicy = await getBookingPaymentPolicyForCategory(req.admin.restaurantId, WEDDING_CATEGORY);
+    const paymentPolicy = await getBookingPaymentPolicyForCategory(req.admin.restaurantId, await weddingCategory(req.admin.restaurantId));
     const advanceRequired = calculateAdvanceAmount(total, paymentPolicy.advancePercent);
     booking.answers.guests = guests;
     booking.hallId = hall?._id || null;
@@ -1122,7 +973,7 @@ exports.createQuotation = async (req, res) => {
     res.json({ success: true, data: await populatedBooking(WeddingBooking.findById(booking._id)) });
   } catch (error) {
     logger.error("createWeddingQuotation error:", error);
-    res.status(error.message.startsWith("Unknown wedding add-on") || error.message.startsWith("Invalid quantity") ? 400 : 500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -1141,7 +992,7 @@ exports.verifyPayment = async (req, res) => {
     res.json({ success: true, data: await populatedBooking(WeddingBooking.findById(booking._id)) });
   } catch (error) {
     logger.error("verifyWeddingPayment error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -1182,58 +1033,6 @@ async function releaseHall(booking) {
     { restaurantId: booking.restaurantId, hallId: booking.hallId, date, bookingId: booking._id, status: "booked" },
     { $set: { status: "available", bookingId: null, note: "Released after the wedding booking was closed." } }
   );
-}
-
-function weddingConfirmationText(booking) {
-  const date = booking.acceptedAlternateDate || booking.answers.weddingDate;
-  const time = [booking.answers.startTime, booking.answers.endTime].filter(Boolean).join(" - ") || "As agreed";
-  const guests = booking.quotation.guests || booking.answers.guests || "As agreed";
-  const menu = booking.selectedMenuName || booking.packageName || "As agreed";
-  const advance = `Rs ${Number(booking.quotation.advanceRequired || 0).toLocaleString("en-PK")}`;
-  if (booking.customerLanguage === "roman") {
-    return [
-      `Dear ${booking.customerName || "Customer"},`,
-      "",
-      "Aapki Hotel d'GATES wedding booking confirm ho gayi hai.",
-      `Event: ${booking.answers.eventType || "Wedding"}`,
-      `Hall: ${booking.hallName}`,
-      `Date: ${date}`,
-      `Time: ${time}`,
-      `Guests: ${guests}`,
-      `Menu: ${menu}`,
-      Number(booking.quotation.advancePercent ?? fallbackAdvancePercent()) > 0 ? `Verified advance: ${advance}` : "Advance required: Rs 0",
-      "Shukriya, hamari team final event arrangements ke liye aapse rabta karegi.",
-    ].join("\n");
-  }
-  if (booking.customerLanguage === "ur") {
-    return [
-      `محترم/محترمہ ${booking.customerName || "گاہک"}،`,
-      "",
-      "Hotel d'GATES میں آپ کی شادی کی بکنگ کنفرم ہوگئی ہے۔",
-      `تقریب: ${booking.answers.eventType || "شادی"}`,
-      `ہال: ${booking.hallName}`,
-      `تاریخ: ${date}`,
-      `وقت: ${time}`,
-      `مہمان: ${guests}`,
-      `مینو: ${menu}`,
-      Number(booking.quotation.advancePercent ?? fallbackAdvancePercent()) > 0 ? `تصدیق شدہ ایڈوانس: ${advance}` : "ایڈوانس درکار نہیں: 0 روپے",
-      "شکریہ، تقریب کی حتمی تیاریوں کے لیے ہماری ٹیم آپ سے رابطہ کرے گی۔",
-    ].join("\n");
-  }
-  return [
-    `Dear ${booking.customerName || "Customer"},`,
-    "",
-    "Your wedding booking at Hotel d'GATES is confirmed.",
-    `Event: ${booking.answers.eventType || "Wedding"}`,
-    `Hall: ${booking.hallName}`,
-    `Date: ${date}`,
-    `Time: ${time}`,
-    `Guests: ${guests}`,
-    `Menu: ${menu}`,
-    Number(booking.quotation.advancePercent ?? fallbackAdvancePercent()) > 0 ? `Advance verified: ${advance}` : "Advance required: Rs 0",
-    "",
-    "Thank you for choosing Hotel d'GATES. We look forward to celebrating with you.",
-  ].join("\n");
 }
 
 async function scheduleWeddingReminder(booking) {
@@ -1283,7 +1082,7 @@ exports.confirmBooking = async (req, res) => {
     booking.answers.weddingDate = booking.acceptedAlternateDate || booking.answers.weddingDate;
     await changeStage(booking, "confirmed", req.admin, Number(booking.quotation?.advancePercent ?? fallbackAdvancePercent()) > 0 ? "Payment and contract verified; hall/date reserved." : "No advance required; signed contract checked and hall/date reserved.");
     await booking.save();
-    const message = weddingConfirmationText(booking);
+    const message = await weddingMessages.confirmation(booking);
     let confirmationWarning = "";
     try {
       if (!process.env.WHATSAPP_PHONE_NUMBER_ID || !process.env.WHATSAPP_ACCESS_TOKEN) throw new Error("WhatsApp Cloud API credentials are not configured.");
@@ -1315,7 +1114,7 @@ exports.confirmBooking = async (req, res) => {
     res.json({ success: true, data: await populatedBooking(WeddingBooking.findById(booking._id)), ...(confirmationWarning || reminderWarning ? { warning: [confirmationWarning, reminderWarning].filter(Boolean).join(" ") } : {}) });
   } catch (error) {
     logger.error("confirmWeddingBooking error:", error);
-    res.status(409).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error, { status: 409 });
   }
 };
 
@@ -1330,7 +1129,7 @@ exports.reviewAiReply = async (req, res) => {
     res.json({ success: true, data: reply });
   } catch (error) {
     logger.error("reviewWeddingAiReply error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -1344,7 +1143,7 @@ exports.sendFollowUpLater = async (req, res) => {
     res.json({ success: true, data: await populatedBooking(WeddingBooking.findById(booking._id)) });
   } catch (error) {
     logger.error("sendWeddingFollowUp error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -1360,7 +1159,7 @@ exports.confirmNoBooking = async (req, res) => {
     res.json({ success: true, data: await populatedBooking(WeddingBooking.findById(booking._id)) });
   } catch (error) {
     logger.error("markWeddingNoBooking error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -1376,7 +1175,7 @@ exports.scheduleReminder = async (req, res) => {
     res.json({ success: true, data: await populatedBooking(WeddingBooking.findById(booking._id)) });
   } catch (error) {
     logger.error("scheduleWeddingReminder error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 

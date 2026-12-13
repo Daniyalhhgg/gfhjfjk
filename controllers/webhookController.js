@@ -1,6 +1,7 @@
 // controllers/webhookController.js
 const Chat = require("../models/Chat");
 const logger = require("../utils/logger");
+const { sendCaughtError } = require("../middleware/safeErrors");
 const Booking = require("../models/Booking");
 const { getIO } = require("../realtime/socket");
 const { publishDashboardNotification } = require("../services/dashboardNotificationService");
@@ -150,10 +151,6 @@ exports.handleWhatsAppWebhook = async (req, res) => {
 
   } catch (error) {
     logger.error("❌ Webhook error:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Internal server error",
-      error: error.message,
-    });
+    return sendCaughtError(req, res, error);
   }
 };

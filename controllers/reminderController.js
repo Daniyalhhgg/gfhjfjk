@@ -353,7 +353,8 @@ async function rescheduleReminder(req, res) {
       await reminder.save();
     } catch (error) {
       if (newJob?.id) await cancelJob(String(newJob.id));
-      return res.status(503).json({ success: false, error: `Reminder could not be rescheduled: ${error.message}` });
+      logger.error(`Reminder could not be rescheduled: ${error.message}`);
+      return res.status(503).json({ success: false, error: "Reminder could not be rescheduled. Please try again." });
     }
 
     await cancelJob(oldJobId);

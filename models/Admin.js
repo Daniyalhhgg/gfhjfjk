@@ -31,6 +31,16 @@ const adminSchema = new mongoose.Schema({
     type: Boolean,
     default: true,
   },
+  // Raised to end every signed-in session of this person: password reset, "sign out everywhere" (step P10.7).
+  sessionVersion: {
+    type: Number,
+    default: 0,
+  },
+  // This person's own notification and sound choices (step P8.9, services/notificationSettings.js).
+  notificationPrefs: {
+    type: mongoose.Schema.Types.Mixed,
+    default: null,
+  },
   createdAt: {
     type: Date,
     default: Date.now,

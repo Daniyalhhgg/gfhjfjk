@@ -1,8 +1,9 @@
 const mongoose = require("mongoose");
+const { DEFAULT_RESTAURANT_ID } = require("../config/tenant");
 
 const ReminderSchema = new mongoose.Schema({
   fromNumber:      { type: String, required: true },
-  restaurantId:    { type: String, default: "restaurant-1" },
+  restaurantId:    { type: String, default: DEFAULT_RESTAURANT_ID },
   bookingId:       { type: mongoose.Schema.Types.ObjectId, ref: "Booking", default: null, index: true },
   customerName:    { type: String, default: "" },
 

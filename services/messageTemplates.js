@@ -1,9 +1,11 @@
 const MessageTemplate = require("../models/MessageTemplate");
+const Setting = require("../models/Setting");
 const AppError = require("../errors/AppError");
 const { DEFAULT_RESTAURANT_ID } = require("../config/tenant");
 const { DEFAULT_TEMPLATES } = require("../seeds/messageTemplateSeed");
 const { getHotel } = require("./hotelConfig");
 const { recordError } = require("./errorEvents");
+const agentTeam = require("./agentTeam");
 
 // Every customer-facing sentence comes from here (step P4.2). A missing translation uses the hotel's default language
 // and is written to the Error Log, so staff see which text still needs a translation.
@@ -41,7 +43,13 @@ const renderMessage = async (key, language, vars = {}, { restaurantId = DEFAULT_
     text = String(template.texts[used]).trim();
     recordError({ code: "TEMPLATE_TRANSLATION_MISSING", restaurantId, source: "templates", context: { key, wanted, used } });
   }
-  return { text: fill(text, vars), language: used, key, duty: template.duty };
+  // {{AGENT_NAME}} and {{AGENT_ROLE}} come from the agent who owns this template's duty (step P4.10).
+  let agentValues = {};
+  if (/\{\{\s*AGENT_(NAME|ROLE)\s*\}\}/.test(text)) {
+    const setting = await Setting.findOne({ restaurantId }).select("aiAgents").lean();
+    agentValues = agentTeam.agentVars(setting && setting.aiAgents, template.duty);
+  }
+  return { text: fill(text, { ...agentValues, ...vars }), language: used, key, duty: template.duty };
 };
 
 const validateTemplateInput = (body = {}) => {

@@ -1,5 +1,6 @@
 const Admin = require('../models/Admin');
 const logger = require('../utils/logger');
+const { sendCaughtError } = require("../middleware/safeErrors");
 const jwt = require('jsonwebtoken');
 const { setAuthCookie, clearAuthCookie } = require('../utils/authCookie');
 const { permissionsForRole } = require('../config/permissions');
@@ -13,7 +14,9 @@ const generateToken = (admin) => {
     {
       id: admin._id,
       email: admin.email,
-      restaurantId: admin.restaurantId  // 🔥 Add restaurantId
+      restaurantId: admin.restaurantId,
+      // A session stays valid only while this matches the account (step P10.7).
+      sv: admin.sessionVersion || 0,
     },
     process.env.JWT_SECRET,
     {
@@ -87,10 +90,7 @@ exports.login = async (req, res) => {
     });
   } catch (error) {
     logger.error(`❌ Login error:`, error);
-    res.status(500).json({
-      success: false,
-      message: error.message
-    });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -118,16 +118,25 @@ exports.getCurrentAdmin = async (req, res) => {
     });
   } catch (error) {
     logger.error(`❌ Get admin error:`, error);
-    res.status(500).json({
-      success: false,
-      message: error.message
-    });
+    sendCaughtError(req, res, error);
   }
 };
 
 // ======================
 // LOGOUT
 // ======================
+// Signs this person out on every device: every session made before now stops working (step P10.7).
+exports.logoutEverywhere = async (req, res) => {
+  try {
+    await Admin.updateOne({ _id: req.admin._id }, { $inc: { sessionVersion: 1 } });
+    clearAuthCookie(res);
+    res.json({ success: true, message: "Signed out on every device" });
+  } catch (error) {
+    logger.error("logoutEverywhere error:", error);
+    sendCaughtError(req, res, error);
+  }
+};
+
 exports.logout = async (req, res) => {
   try {
     logger.debug(`👋 Logout: ${req.admin.email}`);
@@ -139,9 +148,6 @@ exports.logout = async (req, res) => {
     });
   } catch (error) {
     logger.error(`❌ Logout error:`, error);
-    res.status(500).json({
-      success: false,
-      message: error.message
-    });
+    sendCaughtError(req, res, error);
   }
 };

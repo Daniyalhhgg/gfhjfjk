@@ -1,33 +1,13 @@
 // controllers/chatController.js
 const Chat = require("../models/Chat");
 const logger = require("../utils/logger");
+const { sendCaughtError } = require("../middleware/safeErrors");
 const { getIO } = require("../realtime/socket");
 const { trackCustomerMessage } = require("./agentRequestController");
+const whatsappSender = require("../services/reminderAutoReply");
+const { classify } = require("../services/whatsappErrors");
 
-const getPhoneLookupValues = (phone) => {
-  let digits = String(phone || "").replace(/\D/g, "");
-  if (digits.startsWith("00")) digits = digits.slice(2);
-  if (!digits) return [];
-
-  const variants = new Set([digits]);
-  if (digits.startsWith("92") && digits.length === 12) {
-    variants.add(`0${digits.slice(2)}`);
-    variants.add(`00${digits}`);
-  } else if (digits.startsWith("0") && digits.length === 11) {
-    variants.add(`92${digits.slice(1)}`);
-    variants.add(`0092${digits.slice(1)}`);
-  } else if (digits.length === 10 && digits.startsWith("3")) {
-    variants.add(`0${digits}`);
-    variants.add(`92${digits}`);
-    variants.add(`0092${digits}`);
-  }
-
-  const values = [...variants];
-  const formattedValues = values.map((value) => new RegExp(
-    `^\\D*${value.split("").join("\\D*")}\\D*$`
-  ));
-  return [...values, ...formattedValues];
-};
+const { phoneLookupValues: getPhoneLookupValues } = require("../utils/phone");
 
 // ==================== SEND MESSAGE ====================
 exports.sendMessage = async (req, res) => {
@@ -52,6 +32,23 @@ exports.sendMessage = async (req, res) => {
 ╚════════════════════════════════════════════╝
     `);
 
+    // The message must really reach WhatsApp before it is saved as sent. Outside the 24-hour window WhatsApp only
+    // accepts an approved template, so the template from the library is used then.
+    const digits = String(customerPhone).replace(/\D/g, "");
+    let delivery;
+    try {
+      try {
+        delivery = await whatsappSender.sendWhatsAppMessage(digits, message);
+      } catch (error) {
+        if (classify(error).code !== "WA_OUTSIDE_24H") throw error;
+        delivery = await whatsappSender.sendWhatsAppTemplate(digits, message, { restaurantId });
+      }
+    } catch (error) {
+      const found = classify(error);
+      logger.warn(`[Chat] Message to ...${digits.slice(-4)} was not delivered: ${found.code} ${found.detail || ""}`);
+      return res.status(502).json({ success: false, code: found.code, message: found.message, detail: found.detail });
+    }
+
     const chat = await Chat.create({
       restaurantId: restaurantId,
       customerId: `cust_${customerPhone}`,
@@ -62,7 +59,7 @@ exports.sendMessage = async (req, res) => {
       sender: "admin",
       direction: "admin_to_customer",
       source: "admin_panel",
-      messageId: null,
+      messageId: (delivery && delivery.messages && delivery.messages[0] && delivery.messages[0].id) || null,
     });
 
     logger.debug(`✅ Message saved: ${chat._id}`);
@@ -106,10 +103,18 @@ exports.sendMessage = async (req, res) => {
 
   } catch (error) {
     logger.error("❌ Send Message Error:", error);
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    sendCaughtError(req, res, error);
+  }
+};
+
+// ==================== CONVERSATIONS (inbox list, step P8.6) ====================
+exports.listConversations = async (req, res) => {
+  try {
+    const { listConversations } = require("../services/chatConversations");
+    res.json({ success: true, data: await listConversations(req.admin.restaurantId, req.query) });
+  } catch (error) {
+    logger.error("listConversations error:", error);
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -139,10 +144,7 @@ exports.getAllChats = async (req, res) => {
     });
   } catch (error) {
     logger.error("❌ Get All Chats Error:", error);
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -179,10 +181,7 @@ exports.getChatByCustomer = async (req, res) => {
     });
   } catch (error) {
     logger.error("❌ Get Chat By Customer Error:", error);
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -303,9 +302,6 @@ exports.saveWhatsAppBotMessage = async (req, res) => {
       });
     }
 
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    sendCaughtError(req, res, error);
   }
 };

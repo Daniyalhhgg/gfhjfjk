@@ -37,6 +37,6 @@ exports.uploadMenuMedia = async (req, res) => {
     res.json({ success: true, url: result.secure_url, resourceType, format: result.format });
   } catch (error) {
     logger.error("uploadMenuMedia error:", error);
-    res.status(502).json({ success: false, message: "Cloudinary upload failed", error: error.message });
+    res.status(502).json({ success: false, message: "Cloudinary upload failed" });
   }
 };

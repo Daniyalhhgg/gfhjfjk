@@ -7,6 +7,8 @@ const loyaltySchema = new mongoose.Schema({
   rewardText: { type: String, default: "Chef Special Dessert", trim: true, maxlength: 160 },
 }, { _id: false });
 
+const offerDefaults = require("../config/offerDefaults");
+
 const offerSchema = new mongoose.Schema({
   title: { type: String, default: "", trim: true, maxlength: 120 },
   description: { type: String, default: "", trim: true, maxlength: 2000 },
@@ -16,6 +18,18 @@ const offerSchema = new mongoose.Schema({
   isActive: { type: Boolean, default: true },
   voiceNoteUrl: { type: String, default: "", trim: true },
   imageUrl: { type: String, default: "", trim: true },
+  // Price rules (step P3.8). Offers saved before have type custom_text, which only shows text and never changes a price.
+  type: { type: String, enum: offerDefaults.types, default: "custom_text" },
+  value: { type: Number, default: 0, min: 0 },
+  appliesTo: { type: String, enum: offerDefaults.appliesTo, default: "per_person" },
+  minGuests: { type: Number, default: 0, min: 0 },
+  maxRedemptions: { type: Number, default: 0, min: 0 },
+  perCustomerLimit: { type: Number, default: 0, min: 0 },
+  days: { type: [Number], default: [] },
+  code: { type: String, default: "", trim: true, maxlength: 40 },
+  redemptions: { type: Number, default: 0, min: 0 },
+  endedAt: { type: Date, default: null },
+  createdBy: { type: String, default: "", trim: true },
 });
 
 const weddingPackageSchema = new mongoose.Schema({

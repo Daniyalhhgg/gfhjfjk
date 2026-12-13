@@ -284,7 +284,7 @@ const failureGroups = async (campaignId, { perGroup = 50 } = {}) => {
     for (const part of row.parts) {
       if (!["failed", "skipped", "fell_back"].includes(part.status) || !part.errorCode) continue;
       const key = `${part.errorCode}|${part.type}|${part.status}`;
-      if (!groups.has(key)) groups.set(key, { code: part.errorCode, part: part.type, outcome: part.status, count: 0, recipients: [] });
+      if (!groups.has(key)) groups.set(key, { code: part.errorCode, part: part.type, outcome: part.status, count: 0, detail: part.detail || "", recipients: [] });
       const group = groups.get(key);
       group.count += 1;
       if (group.recipients.length < perGroup) group.recipients.push({ phone: row.phone, name: row.name });

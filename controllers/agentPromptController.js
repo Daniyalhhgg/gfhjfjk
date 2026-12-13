@@ -1,9 +1,13 @@
 const Setting = require("../models/Setting");
 const logger = require("../utils/logger");
+const { sendCaughtError } = require("../middleware/safeErrors");
 const defaultConfig = require("../config/defaultAgentPrompt.json");
 const { getBookingPaymentPolicy } = require("../services/bookingPaymentPolicy");
 const { PLACEHOLDERS, unknownPlaceholders, fillPrompt, loadPromptValues, buildLiveFactsBlock, isLegacyDefault } = require("../services/promptTemplate");
 const { getHotel } = require("../services/hotelConfig");
+const agentTeam = require("../services/agentTeam");
+const { buildBrief } = require("../services/customerBrief");
+const { offersBlock, draftBlock } = require("../services/promptContext");
 const defaultPrompt = defaultConfig.prompt;
 const DEFAULT_VERSION = Number(defaultConfig.version) || 1;
 // Prompts stored before version 7 are replaced by a newer built-in prompt as before. From version 7 on, a prompt staff
@@ -24,7 +28,6 @@ const promptWithFollowUpTiming = (content, delayMinutes) => {
     .replace("saying we will follow up in 24 hours", `stating that we will follow up in ${timing}, in the customer's language`);
 };
 
-const FALLBACK_CUSTOMER_AGENT_NAME = "Ava";
 const SERVICE_OFFER_INSTRUCTION = [
   "SERVICE-SPECIFIC OFFERS (authoritative):",
   "For an offer, discount, or deal question, identify the requested service from the latest message and relevant chat context.",
@@ -56,26 +59,49 @@ const SERVICE_MEDIA_AND_BOOKING_INSTRUCTION = [
 ].join(" ");
 
 const buildCustomerAgentIdentityInstruction = (agents) => {
-  const inquiryAgents = (Array.isArray(agents) ? agents : [])
-    .filter((agent) => agent && Array.isArray(agent.pages) && agent.pages.includes("inquiries"));
-  const queryHandlingAgent = inquiryAgents.find(
-    (agent) => String(agent.role || "").trim().toLocaleLowerCase() === "query handling"
-  );
-  const selectedAgent = queryHandlingAgent || inquiryAgents[0];
-  const assignedName = typeof selectedAgent?.name === "string" ? selectedAgent.name.trim() : "";
-  const activeName = assignedName || FALLBACK_CUSTOMER_AGENT_NAME;
+  // The agent who owns the conversation duty is the bot's name. With no owner the bot signs as the hotel, never as an invented name.
+  const owner = agentTeam.ownerOf(agents, "conversation");
+  const assignedName = typeof owner?.name === "string" ? owner.name.trim() : "";
   const assignment = assignedName
-    ? `The agent currently assigned to the Customer Inquiries page is ${JSON.stringify(activeName)}.`
-    : `No agent is assigned to the Customer Inquiries page; use the fallback name ${JSON.stringify(activeName)}.`;
-
+    ? `The agent who owns the conversation duty is ${JSON.stringify(assignedName)}.`
+    : "No agent owns the conversation duty yet; speak as the hotel team and do not invent a personal name.";
   return [
     "CUSTOMER-FACING BOT IDENTITY (authoritative):",
     assignment,
-    `When a customer asks your name or who they are speaking with, identify yourself as ${JSON.stringify(activeName)} in the customer's language. Use this identity for regular customer questions and bookings. Do not use another agent's name or invent a different name.`,
+    assignedName
+      ? `When a customer asks your name or who they are speaking with, identify yourself as ${JSON.stringify(assignedName)} in the customer's language. Use this identity for regular customer questions and bookings. Do not use another agent's name or invent a different name.`
+      : "When a customer asks your name, say you are the hotel's assistant in the customer's language.",
+    ...(agentTeam.teamSummary(agents) ? [`Team (who handles what; use it to answer "who handles my booking?"):\n${agentTeam.teamSummary(agents)}`] : []),
   ].join(" ");
 };
 
-const buildLiveAgentPrompt = ({ content, delayMinutes, livePolicy, agents, values = null }) => [
+// What the prompt carries from the brief (step P4.7). The bookings and payments the workflow already sends stay the
+// authoritative source for numbers, so the brief holds what only the CRM knows: who the customer is, what staff
+// promised them in human mode, what is still owed and the warnings. The conversation is cut short to keep the prompt small.
+const PROMPT_BRIEF_MESSAGES = 10;
+const briefForPrompt = (brief) => ({
+  profile: brief.profile,
+  awaitingPayment: (brief.awaitingPayment || []).map((line) => ({ service: line.service, status: line.status, paymentStatus: line.paymentStatus, paymentDeadlineAt: line.paymentDeadlineAt })),
+  pendingReminders: brief.pendingReminders,
+  staffNotes: brief.staffNotes,
+  cautions: brief.cautions,
+  recentConversation: (brief.recentConversation || []).slice(-PROMPT_BRIEF_MESSAGES),
+});
+
+// Context blocks appended after the template (step P4.13). The brief is added only when the caller names a customer.
+const buildContextBlocks = ({ agents, brief = null, blocks = [] }) => [
+  ...(agentTeam.teamSummary(agents) ? [`<agent_team>\n${agentTeam.teamSummary(agents)}\n</agent_team>`] : []),
+  ...(brief ? [[
+    "<customer_brief>",
+    "What the CRM knows about this customer. Lines marked staff were written by a real person in human mode: keep those promises.",
+    "For booking and payment numbers the live customer CRM booking context is authoritative; this block only says what is still open and what to be careful about.",
+    JSON.stringify(briefForPrompt(brief)),
+    "</customer_brief>",
+  ].join("\n")] : []),
+  ...blocks.filter(Boolean),
+];
+
+const buildLiveAgentPrompt = ({ content, delayMinutes, livePolicy, agents, values = null, brief = null, blocks = [] }) => [
   values ? fillPrompt(promptWithFollowUpTiming(content, delayMinutes), values) : promptWithFollowUpTiming(content, delayMinutes),
   ...(values ? [buildLiveFactsBlock(values)] : []),
   livePolicy,
@@ -83,6 +109,7 @@ const buildLiveAgentPrompt = ({ content, delayMinutes, livePolicy, agents, value
   SERVICE_DETAILS_INSTRUCTION,
   SERVICE_MEDIA_AND_BOOKING_INSTRUCTION,
   buildCustomerAgentIdentityInstruction(agents),
+  ...buildContextBlocks({ agents, brief, blocks }),
 ].join("\n\n");
 
 const MAX_HISTORY = 20;
@@ -151,7 +178,7 @@ exports.getAgentPrompt = async (req, res) => {
     res.json({ success: true, data: { ...promptData, content: promptWithFollowUpTiming(setting.agentPrompt.content, delayMinutes), placeholders: PLACEHOLDERS } });
   } catch (error) {
     logger.error("getAgentPrompt error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -189,7 +216,7 @@ const saveAgentPrompt = async (req, res, content) => {
     res.json({ success: true, data: setting.agentPrompt });
   } catch (error) {
     logger.error("updateAgentPrompt error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -205,13 +232,13 @@ exports.getPublicAgentPrompt = async (req, res) => {
     if (!restaurantId || restaurantId.length > 100) {
       return res.status(400).json({ success: false, message: "A valid restaurantId is required." });
     }
-    const [setting, policy, values, hotel] = await Promise.all([
-      getOrCreatePromptSettings(restaurantId),
+    const setting = await getOrCreatePromptSettings(restaurantId);
+    const delayMinutes = Number(setting.followUpReminderDelayMinutes) || 1440;
+    const [policy, values, hotel] = await Promise.all([
       getBookingPaymentPolicy(restaurantId),
-      loadPromptValues(restaurantId),
+      loadPromptValues(restaurantId, { agents: setting.aiAgents, handoverStyle: setting.agentHandoverStyle, followUpLabel: followUpDelayLabel(delayMinutes) }),
       getHotel(restaurantId),
     ]);
-    const delayMinutes = Number(setting.followUpReminderDelayMinutes) || 1440;
     const actionText = {
       pending_alert: "If the deadline passes, keep the booking pending and alert CS.",
       auto_cancel: "If the deadline passes without proof under review, the booking is automatically cancelled.",
@@ -236,10 +263,22 @@ exports.getPublicAgentPrompt = async (req, res) => {
       "Wedding and Corporate bookings also retain their existing agreement and staff-confirmation requirements.",
     ].join("\n");
     res.set("Cache-Control", "no-store");
+    // A failed block must not stop the bot from answering, so the prompt is served without it and the failure is logged.
+    const safely = async (what, work) => {
+      try { return await work(); } catch (error) { logger.warn(`${what} unavailable for the prompt:`, error.message); return null; }
+    };
+    const [brief, offers, draft] = await Promise.all([
+      req.query.phone ? safely("Customer brief", () => buildBrief(restaurantId, req.query.phone)) : null,
+      safely("Offers", () => offersBlock(restaurantId)),
+      req.query.phone ? safely("Booking draft", () => draftBlock(restaurantId, req.query.phone)) : null,
+    ]);
+    const blocks = [offers, draft].filter(Boolean);
     res.json({
       success: true,
       data: {
         prompt: buildLiveAgentPrompt({
+          brief,
+          blocks,
           content: setting.agentPrompt.content,
           delayMinutes,
           livePolicy,
@@ -252,8 +291,33 @@ exports.getPublicAgentPrompt = async (req, res) => {
     });
   } catch (error) {
     logger.error("getPublicAgentPrompt error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
+};
+
+// GET /api/settings/agent-prompt/preview?phone=  - the prompt exactly as the bot will receive it (step P4.13).
+// The menu, availability and closures are added by the workflow, so the preview says so instead of guessing them.
+exports.previewAgentPrompt = async (req, res) => {
+  req.restaurantId = req.admin.restaurantId;
+  const query = { ...req.query };
+  req.query = query;
+  const sent = { payload: null };
+  const capture = {
+    set: () => capture,
+    json: (payload) => { sent.payload = payload; return capture; },
+    status: () => capture,
+  };
+  await exports.getPublicAgentPrompt(req, capture);
+  if (!sent.payload || !sent.payload.success) return res.status(500).json({ success: false, message: "The preview could not be built." });
+  res.json({
+    success: true,
+    data: {
+      prompt: sent.payload.data.prompt,
+      revision: sent.payload.data.revision,
+      phone: query.phone ? String(query.phone) : "",
+      note: "The workflow adds the live menu, availability, closures, learned answers and the booking history on top of this text.",
+    },
+  });
 };
 
 exports.promptWithFollowUpTiming = promptWithFollowUpTiming;

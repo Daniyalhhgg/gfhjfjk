@@ -45,7 +45,7 @@ const reportServerError = (req, code, detail) => {
 const maskServerErrors = (req, res, next) => {
   const originalJson = res.json.bind(res);
   res.json = (body) => {
-    if (res.statusCode !== 500) return originalJson(body);
+    if (res.statusCode !== 500 || res.locals?.errorReported) return originalJson(body);
     const original = body && typeof body === 'object'
       ? clip(body.message || body.error || JSON.stringify(body))
       : clip(body);
@@ -77,4 +77,42 @@ const errorHandler = (err, req, res, next) => {
   return res.status(500).json(errorBody('INTERNAL_ERROR', reportServerError(req, 'INTERNAL_ERROR', detail)));
 };
 
-module.exports = { maskServerErrors, errorHandler, errorBody, GENERIC_MESSAGE };
+// The catalogue code for an error a handler raised on purpose with only an HTTP status.
+const CODE_FOR_STATUS = { 400: 'VALIDATION_FAILED', 401: 'AUTH_REQUIRED', 403: 'AUTH_FORBIDDEN', 404: 'NOT_FOUND', 409: 'CONFLICT', 413: 'PAYLOAD_TOO_LARGE', 422: 'VALIDATION_FAILED' };
+const codeForStatus = (status) => CODE_FOR_STATUS[status] || 'VALIDATION_FAILED';
+const isClientStatus = (status) => Number.isInteger(status) && status >= 400 && status < 500;
+
+// Database driver errors and programming mistakes carry internal text (index names, queries, stack); they are never
+// shown. Only a plain Error our own code threw (or one carrying its own 4xx status) is a message meant for the reader.
+const isOwnError = (error) => Boolean(error) && (error.constructor === Error || isClientStatus(error.status));
+
+// Answers an error a handler caught in its own catch block, with a catalogue code (HANDOVER 5.B.3, step P1.6):
+// - AppError: its own code, status and message.
+// - A duplicate record (MongoDB 11000): CONFLICT with the catalogue text, never the index details.
+// - An error carrying a 4xx status: that status and its message, coded by status (NOT_FOUND, CONFLICT, ...).
+// - options.status (4xx): the status this handler gives its own plain errors, e.g. 409 when a confirmation is refused.
+// - options.extra: more fields for a 4xx answer that screens already read (e.g. available: false).
+// - Anything else: 500 INTERNAL_ERROR with a reference id; the detail goes to the log and the Error Log only.
+// The body keeps success and message, so screens and the bot that read message keep working.
+const markReported = (res) => { res.locals = res.locals || {}; res.locals.errorReported = true; };
+const sendCaughtError = (req, res, error, options = {}) => {
+  if (error instanceof AppError) {
+    const refId = error.httpStatus >= 500 ? reportServerError(req, error.code, error.message) : newRefId();
+    if (error.httpStatus >= 500) markReported(res);
+    return res.status(error.httpStatus).json(errorBody(error.code, refId, error.message));
+  }
+  if (error && error.code === 11000) {
+    const refId = reportServerError(req, 'CONFLICT', clip(error.message));
+    return res.status(409).json(errorBody(options.conflictCode || 'CONFLICT', refId, options.conflictMessage));
+  }
+  const ownStatus = isClientStatus(error && error.status) ? error.status : (isOwnError(error) && isClientStatus(options.status) ? options.status : null);
+  if (ownStatus) {
+    const code = options.code || codeForStatus(ownStatus);
+    return res.status(ownStatus).json({ ...errorBody(code, newRefId(), String(error.message || describe(code).message)), ...(options.extra || {}) });
+  }
+  const detail = error && error.stack ? clip(error.stack) : clip(error);
+  markReported(res);
+  return res.status(500).json(errorBody('INTERNAL_ERROR', reportServerError(req, 'INTERNAL_ERROR', detail)));
+};
+
+module.exports = { maskServerErrors, errorHandler, errorBody, sendCaughtError, GENERIC_MESSAGE };

@@ -1,7 +1,10 @@
 const mongoose = require("mongoose");
 const logger = require("../utils/logger");
+const { sendCaughtError } = require("../middleware/safeErrors");
 const waClient = require("../services/whatsappClient");
-const { getTimezone } = require("../services/hotelConfig");
+const { getTimezone, getHotel } = require("../services/hotelConfig");
+const { roomCheckInBookingTime } = require("../services/roomTimes");
+const roomDefaults = require("../config/roomDefaults");
 const axios = require("axios");
 const cloudinary = require("cloudinary").v2;
 const { DEFAULT_RESTAURANT_ID } = require("../config/tenant");
@@ -30,9 +33,13 @@ const {
   setPaymentDeadline,
 } = require("../services/bookingPaymentPolicy");
 const { checkBookingPrice, handlePriceCheck } = require("../services/pricing");
-const { findServiceProblem, resolveCategory, timeSlotsFor } = require("../services/categoryService");
+const offerRules = require("../services/offers");
+const { findServiceProblem, resolveCategory, timeSlotsFor, findByExactName, peekCategories, slotKeyOf, serviceForSlotKeySync, serviceOfKindSync, serviceForTemplateSync, templateOfNameSync } = require("../services/categoryService");
 const { paymentInstructionsFor, buildInstructions: buildPaymentInstructions, accountSnapshot } = require("../services/paymentAccountService");
 const { isRecentPaymentProofRequest, mediaUnreadableReply } = require("../services/whatsappMediaIntent");
+const { renderMessage } = require("../services/messageTemplates");
+const { loadKeywordLists, wordsOf, matchedWords } = require("../services/keywordService");
+const paymentProof = require("../services/paymentProofService");
 const { detectLanguageNow } = require("../services/languageService");
 
 const cleanEnvValue = (value) => String(value ?? "")
@@ -100,7 +107,7 @@ const formatPkDate = (value) => {
   }).format(date);
 };
 const moneyPk = (value) => `Rs ${Number(value || 0).toLocaleString("en-PK")}`;
-const digitsOnly = (value) => String(value || "").replace(/\D/g, "");
+const { digitsOnly, matchPhone } = require("../utils/phone");
 const detectLanguage = (text, fallback = "en") => detectLanguageNow(text, fallback);
 const bookingDetailLines = (booking) => [
   `Package: ${booking.package || "Not recorded"}`,
@@ -122,60 +129,29 @@ const bookingDetailLines = (booking) => [
   ] : []),
   booking.specialRequests ? `Special requests: ${booking.specialRequests}` : "",
 ].filter(Boolean);
-const bookingConfirmationText = (booking) => {
+// The confirmation message: its sentences are message templates, its numbers come from the booking (step P4.2).
+const bookingConfirmationText = async (booking) => {
   const language = booking.customerLanguage || "en";
+  const restaurantId = booking.restaurantId;
   const noAdvance = Number(booking.advancePercent ?? fallbackAdvancePercent()) === 0;
-  const intro = noAdvance
-    ? language === "ur"
-      ? `محترم/محترمہ ${booking.customerName}،\n\nآپ کی بکنگ عملے کی تصدیق کے بعد کنفرم ہے؛ اس بکنگ کے لیے ایڈوانس درکار نہیں تھا۔`
-      : language === "roman"
-        ? `Dear ${booking.customerName},\n\nStaff review ke baad aapki booking confirm hai; is booking ke liye advance required nahi tha.`
-        : `Dear ${booking.customerName},\n\nYour booking is confirmed after staff review; no advance payment was required.`
-    : language === "ur"
-      ? `محترم/محترمہ ${booking.customerName}،\n\nآپ کی ادائیگی موصول ہو گئی ہے اور تصدیق ہو گئی ہے۔ آپ کی بکنگ کنفرم ہے۔`
-      : language === "roman"
-        ? `Dear ${booking.customerName},\n\nAapki payment receive ho gayi hai aur verify ho gayi hai. Aapki booking confirm hai.`
-        : `Dear ${booking.customerName},\n\nYour payment has been received and verified. Your booking is confirmed.`;
+  const hotel = await getHotel(restaurantId);
+  const line = async (key, vars = {}) => (await renderMessage(key, language, vars, { restaurantId })).text;
   return [
-    intro,
+    await line(noAdvance ? "booking_confirmed_intro_no_advance" : "booking_confirmed_intro_paid", { NAME: booking.customerName }),
     "",
     ...bookingDetailLines(booking),
     `Total bill: ${moneyPk(booking.totalAmount)}`,
-    noAdvance ? "Advance required: Rs 0" : `Advance received: ${moneyPk(booking.advanceAmount)}`,
+    noAdvance ? `Advance required: ${moneyPk(0)}` : `Advance received: ${moneyPk(booking.advanceAmount)}`,
     "",
-    language === "ur" ? "Hotel d'GATES کا شکریہ۔" : language === "roman" ? "Hotel d'GATES ka shukriya." : "Thank you for choosing Hotel d'GATES.",
+    await line("booking_confirmed_thanks", { HOTEL_NAME: hotel.name }),
   ].join("\n");
 };
-const customerWaitText = (language) => {
-  if (language === "ur") return "ٹھیک ہے، ہمارے ساتھ جڑے رہیں۔ ہماری ٹیم 1 سے 5 منٹ میں ادائیگی کی تصدیق کر کے آپ کو کنفرم کر دے گی۔";
-  if (language === "roman") return "Theek hai, hamare sath jude rahiye. Hamari team 1 se 5 minutes mein payment verify karke aapko confirm kar degi.";
-  return "Please stay with us. Our team will verify the payment in 1 to 5 minutes and confirm it to you.";
-};
-const customerCsNotifyFailureText = (language) => {
-  if (language === "ur") return "آپ کی تفصیلات محفوظ ہیں، لیکن ہم اس وقت ٹیم کو خودکار اطلاع نہیں دے سکے۔ براہ کرم کسٹمر سروس سے رابطہ کریں؛ ادائیگی ابھی تصدیق شدہ نہیں ہے۔";
-  if (language === "roman") return "Aapki details save hain, lekin team ko automatic notification nahi ja saki. Barah-e-karam customer service se rabta karein; payment abhi verify nahi hui.";
-  return "Your details are saved, but we could not notify the team automatically. Please contact customer service; your payment is not verified yet.";
-};
-const proofReceivedText = (language) => {
-  if (language === "ur") return "آپ کی ادائیگی کا ثبوت موصول ہو گیا ہے۔ ہماری ٹیم تصدیق کر رہی ہے، براہِ کرم تھوڑا انتظار کریں۔ تصدیق ہوتے ہی آپ کو کنفرمیشن مل جائے گی۔";
-  if (language === "roman") return "Aapka payment proof mil gaya hai. Hamari team verify kar rahi hai, please thora wait karein. Verify hote hi aapko confirmation mil jayegi.";
-  return "Your payment proof has been received. Our team is verifying it, please wait a moment. You will get your confirmation as soon as it is verified.";
-};
-const proofSavedForSupportHoursText = (language) => {
-  if (language === "ur") return "آپ کی ادائیگی کا ثبوت محفوظ ہے۔ ٹیم مقررہ سپورٹ اوقات میں اس کا جائزہ لے گی۔";
-  if (language === "roman") return "Aapka payment proof save ho gaya hai. Team apne scheduled support hours mein isay review karegi.";
-  return "Your payment proof is saved. The team will review it during its scheduled support hours.";
-};
-const updateSavedForSupportHoursText = (language) => {
-  if (language === "ur") return "آپ کی تفصیلات محفوظ ہیں۔ ٹیم مقررہ سپورٹ اوقات میں ان کا جائزہ لے گی۔";
-  if (language === "roman") return "Aapki details save ho gayi hain. Team scheduled support hours mein inka review karegi.";
-  return "Your details are saved. The team will review them during its scheduled support hours.";
-};
-const proofConfirmQuestion = (language) => {
-  if (language === "ur") return "کیا یہ ادائیگی کا ثبوت کنفرم ہے؟ براہ کرم ہاں یا نہیں لکھیں۔";
-  if (language === "roman") return "Kya yeh payment proof confirm hai? Please Haan ya Nahi likhein.";
-  return "Is this payment proof confirmed? Please reply Yes or No.";
-};
+const customerWaitText = async (language, restaurantId) => (await renderMessage("payment_verify_wait", language, {}, { restaurantId })).text;
+const customerCsNotifyFailureText = async (language, restaurantId) => (await renderMessage("staff_alert_failed_customer", language, {}, { restaurantId })).text;
+const proofReceivedText = async (language, restaurantId) => (await renderMessage("payment_proof_verifying", language, {}, { restaurantId })).text;
+const proofSavedForSupportHoursText = async (language, restaurantId) => (await renderMessage("payment_proof_saved_support_hours", language, {}, { restaurantId })).text;
+const updateSavedForSupportHoursText = async (language, restaurantId) => (await renderMessage("update_saved_support_hours", language, {}, { restaurantId })).text;
+const proofConfirmQuestion = async (language, restaurantId) => (await renderMessage("payment_proof_confirm_yes_no", language, {}, { restaurantId })).text;
 async function sendWhatsAppText(to, body) {
   await waClient.sendText(to, body);
 }
@@ -333,7 +309,6 @@ const csDeclineCaption = (booking, reason) => [
   "",
   "Details are already saved. Open Customer Details in CRM to handle this customer.",
 ].join("\n");
-const matchPhone = (stored, phone) => digitsOnly(stored).slice(-10) === digitsOnly(phone).slice(-10) && digitsOnly(phone).length >= 7;
 
 async function confirmAndNotify(req, booking) {
   if (!["pending", "pending_payment_verification", "confirmed"].includes(booking.status)) {
@@ -351,7 +326,7 @@ async function confirmAndNotify(req, booking) {
   booking.status = "confirmed";
   booking.confirmedAt = booking.confirmedAt || new Date();
   booking.confirmedBy = booking.confirmedBy || req.admin._id;
-  const message = bookingConfirmationText(booking);
+  const message = await bookingConfirmationText(booking);
   let sendError = "";
   try {
     await sendWhatsAppText(booking.customerPhone, message);
@@ -389,17 +364,25 @@ async function confirmAndNotify(req, booking) {
   };
 }
 
+// Services are told apart by their record (calendar key, kind, editor type), never by their name.
+const roomServiceName = () => serviceOfKindSync("room")?.name || "";
+const isCorporateService = (category) => Boolean(category) && templateOfNameSync(category) === "corporate";
 const availabilityCategoryForPackage = (packageName, categoryName = "") => {
   const menuCategory = categoryName || menuCategoryForPackage(packageName);
-  return menuCategory === "Wedding Package" ? "Wedding" : menuCategory;
+  const service = findByExactName(peekCategories(), menuCategory);
+  return service ? slotKeyOf(service) : menuCategory;
 };
-const isRoomBooking = (booking) =>
-  availabilityCategoryForPackage(booking.package, booking.bookingCategory) === "Rooms" ||
-  Boolean(booking.roomTypeId || booking.checkOutDate);
+const isRoomBooking = (booking) => {
+  const room = serviceOfKindSync("room");
+  const category = availabilityCategoryForPackage(booking.package, booking.bookingCategory);
+  return Boolean(room && category && [room.name, slotKeyOf(room)].includes(category)) ||
+    Boolean(booking.roomTypeId || booking.checkOutDate);
+};
 const paymentPolicyCategoryFor = (booking) => {
-  if (isRoomBooking(booking)) return "Rooms";
+  if (isRoomBooking(booking)) return roomServiceName();
   const category = String(booking.bookingCategory || "").trim();
-  if (category === "Wedding") return "Wedding Package";
+  const byCalendarKey = serviceForSlotKeySync(category);
+  if (byCalendarKey) return byCalendarKey.name;
   return category || menuCategoryForPackage(booking.package) || "";
 };
 
@@ -432,7 +415,7 @@ async function checkBookingCapacity(data, restaurantId) {
       excludeBookingId: data._id,
     });
   }
-  if (category === "Corporate" && (!data.bookingDate || !data.bookingTime)) {
+  if (isCorporateService(category) && (!data.bookingDate || !data.bookingTime)) {
     const error = new Error("Corporate bookings require a valid event date and time.");
     error.status = 400;
     throw error;
@@ -455,7 +438,7 @@ async function checkBookingCapacity(data, restaurantId) {
     error.status = 400;
     throw error;
   }
-  if (category === "Corporate") return null;
+  if (isCorporateService(category)) return null;
   // A service added in the CRM with no time windows has no slot capacity to check.
   if (timeSlotsFor(category, restaurantId)?.length === 0) return null;
   return checkAvailability({
@@ -563,10 +546,7 @@ exports.getAllBookings = async (req, res) => {
     });
   } catch (error) {
     logger.error("❌ Get All Bookings Error:", error);
-    res.status(500).json({
-      success: false,
-      message: error.message
-    });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -596,7 +576,8 @@ exports.createBooking = async (req, res) => {
       const checkOut = roomDateObject(String(bookingData.checkOutDate).slice(0, 10));
       bookingData.roomType = availability.roomType.name;
       bookingData.totalAmount = Math.round(availability.roomType.baseRate * Number(bookingData.numberOfRooms || 1) * ((checkOut - checkIn) / 86400000) * 100) / 100;
-      bookingData.bookingTime = bookingData.bookingTime || "15:00";
+      // The hotel's own check-in time from the Rooms menu, not a time written in code.
+      bookingData.bookingTime = bookingData.bookingTime || await roomCheckInBookingTime(restaurantId, roomDefaults.checkInTime);
     }
     bookingData.advancePercent = policy.advancePercent;
     bookingData.advanceAmount = calculateAdvanceAmount(bookingData.totalAmount, policy.advancePercent);
@@ -621,10 +602,7 @@ exports.createBooking = async (req, res) => {
     });
   } catch (error) {
     logger.error("❌ Create Booking Error:", error);
-    res.status(error.status || 500).json({
-      success: false,
-      message: error.message
-    });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -655,10 +633,7 @@ exports.getBookingById = async (req, res) => {
     });
   } catch (error) {
     logger.error("❌ Get Booking Error:", error);
-    res.status(500).json({
-      success: false,
-      message: error.message
-    });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -736,12 +711,24 @@ exports.createBookingFromWhatsApp = async (req, res) => {
     const bookingCategory = String(requestedService?.name || parsed.bookingCategory || "").trim();
     const serviceProblem = await findServiceProblem(bookingCategory, { restaurantId: assignedRestaurantId });
     if (serviceProblem) return res.status(serviceProblem.httpStatus).json({ success: false, code: serviceProblem.code, message: serviceProblem.message });
-    const policyCategory = roomBooking ? "Rooms" : bookingCategory;
+    const policyCategory = roomBooking ? roomServiceName() : bookingCategory;
     const policy = await getBookingPaymentPolicyForCategory(assignedRestaurantId, policyCategory);
     const numberOfPersons = Number(parsed.numberOfPersons ?? 1);
-    const menu = await Menu.findOne({ restaurantId: assignedRestaurantId, category: policyCategory }).select("childPolicy price").lean();
+    const menu = await Menu.findOne({ restaurantId: assignedRestaurantId, category: policyCategory }).select("childPolicy price offers").lean();
     const childPolicySnapshot = buildChildPolicySnapshot(menu?.childPolicy, parsed, numberOfPersons);
-    const priceCheck = roomBooking ? null : checkBookingPrice({ menu, numberOfPersons, childPolicySnapshot, receivedTotal: totalAmount });
+    // The offer the customer asked for counts only while it is active and its limits allow it; otherwise the normal price applies.
+    const requestedOffer = roomBooking ? null : offerRules.findOffer(menu, parsed);
+    let usedOffer = null;
+    let offerRefusedReason = null;
+    if (requestedOffer) {
+      const customerRedemptions = Number(requestedOffer.perCustomerLimit) > 0
+        ? await Booking.countDocuments({ restaurantId: assignedRestaurantId, customerPhone: fromNumber, offerId: requestedOffer._id, status: { $ne: "cancelled" } })
+        : 0;
+      offerRefusedReason = offerRules.unusableReason(requestedOffer, { guests: numberOfPersons, customerRedemptions });
+      if (!offerRefusedReason) usedOffer = requestedOffer;
+    }
+    const priceCheck = roomBooking ? null : checkBookingPrice({ menu, numberOfPersons, childPolicySnapshot, receivedTotal: totalAmount, offer: usedOffer });
+    if (priceCheck && offerRefusedReason) priceCheck.offerRefused = offerRefusedReason;
     const payload = {
       customerId: fromNumber,
       customerName: parsed.customerName || "WhatsApp Customer",
@@ -756,7 +743,7 @@ exports.createBookingFromWhatsApp = async (req, res) => {
       numberOfPersons,
       childPolicySnapshot,
       bookingDate: parsed.bookingDate,
-      bookingTime: parsed.bookingTime || (roomBooking ? "15:00" : ""),
+      bookingTime: parsed.bookingTime || (roomBooking ? await roomCheckInBookingTime(assignedRestaurantId, roomDefaults.checkInTime) : ""),
       roomTypeId: parsed.roomTypeId || undefined,
       roomType: parsed.roomType || "",
       checkOutDate: parsed.checkOutDate || undefined,
@@ -772,6 +759,8 @@ exports.createBookingFromWhatsApp = async (req, res) => {
       paymentScreenshotUrl: "",
       paymentStatus: policy.advancePercent === 0 ? "not_required" : "unpaid",
       offerApplied: parsed.offerApplied || "",
+      offerId: usedOffer ? usedOffer._id : null,
+      offerSnapshot: usedOffer ? offerRules.snapshotOf(usedOffer, priceCheck) : null,
       priceCheck,
     };
     if (priceCheck && handlePriceCheck(priceCheck, { restaurantId: assignedRestaurantId, customerPhone: fromNumber, category: bookingCategory }).block) {
@@ -849,6 +838,11 @@ exports.createBookingFromWhatsApp = async (req, res) => {
     }
 
     logger.debug("✅ Booking created:", booking._id);
+    if (usedOffer) {
+      // Counts the use so a limited offer stops when its limit is reached. A failed count must not lose the booking.
+      Menu.updateOne({ restaurantId: assignedRestaurantId, category: policyCategory, "offers._id": usedOffer._id }, { $inc: { "offers.$.redemptions": 1 } })
+        .catch((countError) => logger.warn("Could not count the offer use:", countError.message));
+    }
 
     emitBooking(req, "new_booking", booking);
     if (booking.status === "pending") {
@@ -883,10 +877,7 @@ exports.createBookingFromWhatsApp = async (req, res) => {
 
   } catch (error) {
     logger.error("❌ Create Booking from WhatsApp Error:", error);
-    res.status(error.status || 500).json({
-      success: false,
-      message: error.message
-    });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -911,7 +902,7 @@ exports.updateBookingStatus = async (req, res) => {
     let cancellationReason = String(remarks || "").trim();
     if (status === "cancelled") {
       try { cancellationReason = validateReason(cancellationReason); } catch (error) {
-        return res.status(error.httpStatus || 400).json({ success: false, code: error.code, message: error.message });
+        return sendCaughtError(req, res, error);
       }
     }
     if (status === "confirmed") {
@@ -953,7 +944,7 @@ exports.updateBookingStatus = async (req, res) => {
         void notifyDashboard(req, booking, "booking_cancelled", "Booking cancelled", `${booking.customerName || "Customer"} · ${booking.package || "Booking"}`);
       }
       if (shouldNotifyCancellation) {
-        cancellationMessage = buildCustomerCancellationMessage(booking.customerLanguage, cancellationReason);
+        cancellationMessage = await buildCustomerCancellationMessage(booking.customerLanguage, cancellationReason, { restaurantId });
         try {
           await sendWhatsAppText(booking.customerPhone, cancellationMessage);
           booking.cancellationMessageStatus = "sent";
@@ -1008,10 +999,7 @@ exports.updateBookingStatus = async (req, res) => {
     });
   } catch (error) {
     logger.error("❌ Update Booking Status Error:", error);
-    res.status(500).json({
-      success: false,
-      message: error.message
-    });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -1028,7 +1016,7 @@ exports.confirmBooking = async (req, res) => {
     res.json({ success: true, data: result.booking, ...(result.warning ? { warning: result.warning } : {}) });
   } catch (error) {
     logger.error("confirmBooking error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -1119,8 +1107,27 @@ exports.updateBooking = async (req, res) => {
     res.json({ success: true, data: booking });
   } catch (error) {
     logger.error("❌ Update Booking Error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
+};
+
+// Downloads one WhatsApp media file. Errors carry the HTTP status the caller should answer with.
+const downloadIncomingMedia = async ({ mediaId, mediaType }) => {
+  const fail = (status, message) => Object.assign(new Error(message), { status });
+  const accessToken = readEnv("WHATSAPP_ACCESS_TOKEN") || readEnv("WHATSAPP_TOKEN");
+  if (!accessToken) throw fail(503, "WhatsApp media and Cloudinary upload credentials must be configured to save incoming media.");
+  const media = await waClient.getMedia(mediaId, { accessToken });
+  if (typeof media.data?.url !== "string" || !media.data.url.startsWith("https://")) throw fail(502, "WhatsApp did not provide a valid media URL.");
+  const file = await axios.get(media.data.url, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+    responseType: "arraybuffer",
+    maxContentLength: 10 * 1024 * 1024,
+    maxBodyLength: 10 * 1024 * 1024,
+  });
+  const contentType = String(file.headers["content-type"] || "").split(";")[0].toLowerCase();
+  const expectedType = mediaType === "document" ? contentType === "application/pdf" : contentType.startsWith(`${mediaType}/`);
+  if (!expectedType) throw fail(415, `WhatsApp media content does not match the declared ${mediaType} type.`);
+  return { buffer: Buffer.from(file.data), contentType, filename: String(media.data.filename || "") };
 };
 
 exports.capturePaymentScreenshot = async (req, res) => {
@@ -1151,9 +1158,28 @@ exports.capturePaymentScreenshot = async (req, res) => {
       }).sort({ createdAt: -1 }).select("customerMessage botReply createdAt").lean();
       proofWasRequested = isRecentPaymentProofRequest(latestChat?.botReply, latestChat?.createdAt);
     }
+    // P2.7: when AI reading is on, the picture itself decides whether it is a payment proof, not the bot's earlier wording.
+    const proofSettings = await paymentProof.getProofSettings(restaurantId);
+    let downloadedMedia = null;
+    let proofReading = null;
+    let proofDecision = "legacy";
+    if (proofSettings.aiEnabled && paymentProofType && mediaId && !req.params.id && !saveOnly) {
+      try {
+        downloadedMedia = await downloadIncomingMedia({ mediaId, mediaType });
+        proofReading = await paymentProof.readProof({ buffer: downloadedMedia.buffer, mime: downloadedMedia.contentType, settings: proofSettings, restaurantId });
+      } catch (error) {
+        logger.warn(`Payment proof pre-read failed, using the older rule: ${error.message}`);
+      }
+      if (proofReading) {
+        proofDecision = paymentProof.decide(proofReading, proofSettings);
+        if (proofDecision === "attach") proofWasRequested = true;
+        else if (proofDecision === "not_payment") proofWasRequested = false;
+      }
+    }
     let booking;
     let weddingBooking;
     let corporateBooking;
+    let ambiguousProofBooking = false;
     if (paymentProofType && !saveOnly && req.params.id) {
       if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid booking id" });
       booking = await Booking.findOne({ _id: req.params.id, restaurantId });
@@ -1166,7 +1192,14 @@ exports.capturePaymentScreenshot = async (req, res) => {
       booking = candidates.find((candidate) => matchPhone(candidate.customerPhone, phone));
       weddingBooking = weddingCandidates.find((candidate) => matchPhone(candidate.customerPhone, phone));
       corporateBooking = corporateCandidates.find((candidate) => matchPhone(candidate.customerPhone, phone));
-      const matches = [booking, weddingBooking, corporateBooking].filter(Boolean).sort((a, b) => b.createdAt - a.createdAt);
+      const allMatches = [
+        ...candidates.filter((candidate) => matchPhone(candidate.customerPhone, phone)),
+        ...weddingCandidates.filter((candidate) => matchPhone(candidate.customerPhone, phone)),
+        ...corporateCandidates.filter((candidate) => matchPhone(candidate.customerPhone, phone)),
+      ].sort((a, b) => b.createdAt - a.createdAt);
+      const chosen = paymentProof.pickBooking(allMatches, proofReading, proofSettings.amountTolerance);
+      ambiguousProofBooking = chosen.ambiguous;
+      const matches = chosen.booking ? [chosen.booking] : [];
       booking = matches[0] instanceof Booking ? matches[0] : null;
       weddingBooking = matches[0] instanceof WeddingBooking && matches[0].bookingType === "wedding" ? matches[0] : null;
       corporateBooking = matches[0] instanceof WeddingBooking && matches[0].bookingType === "corporate" ? matches[0] : null;
@@ -1190,23 +1223,15 @@ exports.capturePaymentScreenshot = async (req, res) => {
       if (requiredConfig.some((value) => !value)) {
         return res.status(503).json({ success: false, message: "WhatsApp media and Cloudinary upload credentials must be configured to save incoming media." });
       }
-      const media = await waClient.getMedia(mediaId, { accessToken: whatsAppAccessToken });
-      if (typeof media.data?.url !== "string" || !media.data.url.startsWith("https://")) {
-        return res.status(502).json({ success: false, message: "WhatsApp did not provide a valid media URL." });
-      }
-      mediaFilename = String(media.data.filename || "");
-      const image = await axios.get(media.data.url, {
-        headers: { Authorization: `Bearer ${whatsAppAccessToken}` },
-        responseType: "arraybuffer",
-        maxContentLength: 10 * 1024 * 1024,
-        maxBodyLength: 10 * 1024 * 1024,
-      });
-      const contentType = String(image.headers["content-type"] || "").split(";")[0].toLowerCase();
-      const expectedType = mediaType === "document"
-        ? contentType === "application/pdf"
-        : contentType.startsWith(`${mediaType}/`);
-      if (!expectedType) {
-        return res.status(415).json({ success: false, message: `WhatsApp media content does not match the declared ${mediaType} type.` });
+      let image;
+      try {
+        const item = downloadedMedia || await downloadIncomingMedia({ mediaId, mediaType });
+        downloadedMedia = item;
+        mediaFilename = item.filename;
+        image = { data: item.buffer };
+      } catch (error) {
+        if (error.status) return res.status(error.status).json({ success: false, message: error.message });
+        throw error;
       }
       cloudinary.config({
         cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -1228,7 +1253,21 @@ exports.capturePaymentScreenshot = async (req, res) => {
       screenshotUrl = uploaded.secure_url;
     }
 
+    // P2.7: compare the reading with the booking and keep the result next to the screenshot.
+    let proofRecord = null;
+    if (attachedBooking && downloadedMedia) {
+      try {
+        const hash = paymentProof.imageHash(downloadedMedia.buffer);
+        const accounts = await paymentProof.loadAccounts(restaurantId);
+        const checks = proofReading ? paymentProof.runChecks({ extraction: proofReading, booking: attachedBooking, accounts, settings: proofSettings }) : null;
+        const duplicate = await paymentProof.findDuplicate({ restaurantId, hash, transactionId: proofReading?.transactionId, excludeId: attachedBooking._id });
+        proofRecord = paymentProof.buildRecord({ extraction: proofReading, checks, duplicate, hash, decision: proofDecision, ambiguous: ambiguousProofBooking });
+      } catch (error) {
+        logger.warn(`Payment proof checks failed: ${error.message}`);
+      }
+    }
     if (booking) {
+      if (proofRecord) booking.paymentProofCheck = proofRecord;
       booking.paymentScreenshotUrl = screenshotUrl;
       booking.paymentStatus = "proof_received";
       booking.status = "pending_payment_verification";
@@ -1237,6 +1276,7 @@ exports.capturePaymentScreenshot = async (req, res) => {
       if (caption) booking.customerLanguage = detectLanguage(caption, booking.customerLanguage);
       await booking.save();
     } else if (weddingBooking) {
+      if (proofRecord) weddingBooking.paymentProofCheck = proofRecord;
       weddingBooking.paymentProofUrl = screenshotUrl;
       weddingBooking.paymentProofConfirmedByCustomer = true;
       weddingBooking.paymentStatus = "proof_received";
@@ -1252,6 +1292,7 @@ exports.capturePaymentScreenshot = async (req, res) => {
       }
       await weddingBooking.save();
     } else if (corporateBooking) {
+      if (proofRecord) corporateBooking.paymentProofCheck = proofRecord;
       corporateBooking.paymentProofUrl = screenshotUrl;
       corporateBooking.paymentProofConfirmedByCustomer = true;
       corporateBooking.paymentStatus = "proof_received";
@@ -1339,7 +1380,7 @@ exports.capturePaymentScreenshot = async (req, res) => {
     if (attachedBooking) {
       try {
         const notifyResult = await notifyCsTeam({
-          caption: booking ? csPaymentCaption(booking) : eventPaymentCaption(attachedBooking, corporateBooking ? "corporate" : "wedding"),
+          caption: [booking ? csPaymentCaption(booking) : eventPaymentCaption(attachedBooking, corporateBooking ? "corporate" : "wedding"), ...paymentProof.alertLines(proofRecord)].join("\n"),
           mediaUrl: screenshotUrl,
           mediaType: mediaType === "document" ? "document" : "image",
           mediaFilename,
@@ -1365,15 +1406,11 @@ exports.capturePaymentScreenshot = async (req, res) => {
     }
     const customerReply = attachedBooking
       ? (csWarning
-        ? customerCsNotifyFailureText(language)
-        : csNotificationSkipped ? proofSavedForSupportHoursText(language) : proofReceivedText(language))
+        ? await customerCsNotifyFailureText(language, restaurantId)
+        : csNotificationSkipped ? await proofSavedForSupportHoursText(language, restaurantId) : await proofReceivedText(language, restaurantId))
       : saveOnly
-        ? language === "ur"
-          ? "آپ کی فائل موصول ہو گئی ہے اور ٹیم کے لیے محفوظ کر لی گئی ہے۔"
-          : language === "roman"
-            ? "Aapki file mil gayi hai aur team ke liye save kar di gayi hai."
-            : "We received your file and saved it for our team to review."
-        : mediaUnreadableReply(language, mediaType, humanSupportAvailable);
+        ? (await renderMessage("media_saved_for_team", language, {}, { restaurantId })).text
+        : await mediaUnreadableReply(language, mediaType, humanSupportAvailable, { restaurantId });
     if (!saveOnly) {
       await Chat.create({
         restaurantId,
@@ -1400,7 +1437,7 @@ exports.capturePaymentScreenshot = async (req, res) => {
     });
   } catch (error) {
     logger.error("capturePaymentScreenshot error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -1438,7 +1475,7 @@ exports.verifyPayment = async (req, res) => {
     });
   } catch (error) {
     logger.error("verifyPayment error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -1455,7 +1492,7 @@ exports.checkInBooking = async (req, res) => {
     res.json({ success: true, data: booking, loyalty });
   } catch (error) {
     logger.error("checkInBooking error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -1554,7 +1591,7 @@ exports.sendTodayBookingFollowUp = async (req, res) => {
     return res.json({ success: true, message: "WhatsApp message sent.", ...(warning ? { warning } : {}) });
   } catch (error) {
     logger.error("sendTodayBookingFollowUp error:", error);
-    return res.status(500).json({ success: false, message: error.message });
+    return sendCaughtError(req, res, error);
   }
 };
 
@@ -1581,18 +1618,17 @@ exports.confirmPaymentProof = async (req, res) => {
     if (!match) return res.json({ success: true, data: { active: false, replyText: "" } });
     const booking = match.booking;
     const text = String(req.body.message || "").trim();
-    const affirmative = /^(yes|yeah|yep|haan|han|ji|confirm|confirmed|bilkul|theek hai|sahi hai|ہاں|جی|تصدیق ہے|بالکل)[.!،۔\s]*$/i.test(text);
-    const negative = /^(no|nope|nahi|nahin|nahi hai|galat|wrong|not mine|نہیں|غلط)[.!،۔\s]*$/i.test(text);
+    // The yes and no words live in the CRM word lists, so staff can add how their customers answer.
+    const lists = await loadKeywordLists(restaurantId);
+    const short = text.replace(/[.!،۔\s]+$/u, "");
+    const affirmative = matchedWords(short, wordsOf(lists, "affirm")).some((word) => word === short.toLowerCase());
+    const negative = matchedWords(short, wordsOf(lists, "decline")).some((word) => word === short.toLowerCase());
     if (!affirmative && !negative) return res.json({ success: true, data: { active: false, replyText: "" } });
     if (negative) {
       booking.paymentProofConfirmedByCustomer = false;
       booking.customerLanguage = language;
       await booking.save();
-      const replyText = language === "ur"
-        ? "ٹھیک ہے، براہِ کرم درست ادائیگی کی رسید یا اسکرین شاٹ بھیج دیں۔ موجودہ بکنگ ادائیگی کی تصدیق تک زیرِ التوا رہے گی۔"
-        : language === "roman"
-          ? "Theek hai, meherbani karke sahi payment receipt ya screenshot bhej dein. Booking payment verify hone tak pending rahegi."
-          : "Understood. Please send the correct payment receipt or screenshot. The booking will remain pending until payment is verified.";
+      const replyText = (await renderMessage("payment_proof_send_correct", language, {}, { restaurantId })).text;
       return res.json({ success: true, data: { active: true, replyText, bookingType: match.type } });
     }
     if (match.type === "standard") {
@@ -1622,12 +1658,12 @@ exports.confirmPaymentProof = async (req, res) => {
       logger.error(warning);
     }
     const customerReply = warning
-      ? customerCsNotifyFailureText(language)
-      : notificationSkipped ? proofSavedForSupportHoursText(language) : customerWaitText(language);
+      ? await customerCsNotifyFailureText(language, restaurantId)
+      : notificationSkipped ? await proofSavedForSupportHoursText(language, restaurantId) : await customerWaitText(language, restaurantId);
     res.json({ success: true, data: { active: true, booking, replyText: customerReply, bookingType: match.type }, ...(warning ? { warning } : {}) });
   } catch (error) {
     logger.error("confirmPaymentProof error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -1645,19 +1681,17 @@ exports.declineAdvancePayment = async (req, res) => {
     const advancePercent = Number(pendingBooking?.advancePercent ?? policy.advancePercent);
     const reason = String(req.body.reason || req.body.message || `Customer did not agree to pay the ${advancePercent}% advance.`).trim().slice(0, 500);
     if (advancePercent === 0) {
-      const replyText = language === "ur"
-        ? "اس بکنگ کے لیے ایڈوانس درکار نہیں؛ اسٹاف بکنگ کی تصدیق کرے گا۔"
-        : language === "roman"
-          ? "Is booking ke liye advance required nahi; staff booking confirm karega."
-          : "No advance is required for this booking; staff will confirm it.";
+      const replyText = (await renderMessage("no_advance_staff_confirms", language, {}, { restaurantId })).text;
       return res.json({ success: true, data: { active: false, replyText } });
     }
     const message = String(req.body.message || "").trim();
-    const explicitPaymentDecline = /\b(?:can't|cannot|cant|won't|will not|unable to|not able to)\s+(?:pay|make payment|send (?:the )?payment|afford)\b|\b(?:payment|advance)\s+(?:is\s+)?(?:not|no)\b|\b(?:payment|advance)\s+nahi\b|payment nahi karna|advance nahi karna/i.test(message)
-      || /ادائیگی نہیں|ایڈوانس نہیں|پیسے نہیں دے سکتا|پیسے نہیں دے سکتی/.test(message);
-    const generalRefusal = /\b(no|nope|not now|later|not interested|don't want|do not want|too expensive|cash|problem|issue|help|human|agent|can't|cannot|unable)\b/i.test(message)
-      || /\b(nahi|nahin|nhi|abhi nahi|baad mein|masla|mushkil|mehnga|madad|insan|insaan|banday se|baat karni)\b/i.test(message)
-      || /نہیں|ابھی نہیں|بعد میں|مسئلہ|مہنگا|مدد|انسان/.test(message);
+    // "cannot pay" words and plain "no" words both come from the CRM word lists (step P4.3).
+    const declineLists = await loadKeywordLists(restaurantId);
+    const explicitPaymentDecline = matchedWords(message, wordsOf(declineLists, "cannot_pay_now")).length > 0
+      || /\b(?:can't|cannot|cant|won't|will not|unable to|not able to)\s+(?:pay|make payment|send (?:the )?payment|afford)\b/i.test(message);
+    const generalRefusal = matchedWords(message, wordsOf(declineLists, "decline")).length > 0
+      || matchedWords(message, wordsOf(declineLists, "human_request")).length > 0
+      || /\b(not now|later|not interested|don't want|do not want|too expensive|problem|issue)\b/i.test(message);
     const phoneTail = phone.slice(-7);
     const phonePattern = new RegExp(phoneTail.split("").join("[^0-9]*") + "$");
     const lastBotMessage = await Chat.findOne({
@@ -1667,7 +1701,7 @@ exports.declineAdvancePayment = async (req, res) => {
     }).sort({ createdAt: -1 }).select("botReply createdAt").lean();
     const recentPaymentRequest = lastBotMessage
       && Date.now() - new Date(lastBotMessage.createdAt).getTime() <= 7 * 24 * 60 * 60 * 1000
-      && /\b(20\s*%|advance|payment|pay|account|transfer|deposit)\b|ادائیگی|ایڈوانس|پیسے|رقم/i.test(lastBotMessage.botReply);
+      && matchedWords(lastBotMessage.botReply, wordsOf(declineLists, "payment_words")).length > 0;
     const declined = explicitPaymentDecline || (generalRefusal && recentPaymentRequest);
     if (!declined) return res.json({ success: true, data: { active: false, replyText: "" } });
     const booking = pendingBooking;
@@ -1688,17 +1722,13 @@ exports.declineAdvancePayment = async (req, res) => {
       logger.error(warning);
     }
     const customerReply = warning
-      ? customerCsNotifyFailureText(language)
-      : notificationSkipped ? updateSavedForSupportHoursText(language)
-      : language === "ur"
-        ? "سمجھ گیا۔ آپ کی تفصیلات محفوظ ہیں۔ ہماری ٹیم جلد آپ سے رابطہ کرے گی۔"
-        : language === "roman"
-          ? "Samajh gaya. Aapki details save hain. Hamari team jald aapse rabta karegi."
-          : "Understood. Your details are saved. Our team will contact you shortly.";
+      ? await customerCsNotifyFailureText(language, restaurantId)
+      : notificationSkipped ? await updateSavedForSupportHoursText(language, restaurantId)
+        : (await renderMessage("details_saved_team_will_contact", language, {}, { restaurantId })).text;
     res.json({ success: true, data: { active: true, booking, replyText: customerReply }, ...(warning ? { warning } : {}) });
   } catch (error) {
     logger.error("declineAdvancePayment error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -1759,7 +1789,7 @@ exports.getCustomerBookingContext = async (req, res) => {
       paymentStatus: item.paymentStatus,
       paymentVerified: Boolean(item.paymentVerified),
       status: item.stage,
-      category: item.bookingType === "corporate" ? "Corporate" : "Wedding Package",
+      category: serviceForTemplateSync(item.bookingType === "corporate" ? "corporate" : "wedding")?.name || item.bookingType || "wedding",
       package: item.selectedMenuName || item.packageName || "",
       details: item.answers || {},
       hallName: item.hallName || "",
@@ -1795,7 +1825,7 @@ exports.getCustomerBookingContext = async (req, res) => {
     });
   } catch (error) {
     logger.error("getCustomerBookingContext error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 

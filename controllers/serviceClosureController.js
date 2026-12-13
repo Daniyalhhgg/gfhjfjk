@@ -1,5 +1,6 @@
 const Setting = require("../models/Setting");
 const logger = require("../utils/logger");
+const { sendCaughtError } = require("../middleware/safeErrors");
 const { getTimezone } = require("../services/hotelConfig");
 
 const getPakistanDate = () => new Intl.DateTimeFormat("en-CA", {
@@ -24,7 +25,7 @@ exports.getServiceClosures = async (req, res) => {
     res.json({ success: true, data: closures });
   } catch (error) {
     logger.error("getServiceClosures error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -40,7 +41,7 @@ exports.getPublicServiceClosures = async (req, res) => {
     res.json({ success: true, data: { today: getPakistanDate(), closures } });
   } catch (error) {
     logger.error("getPublicServiceClosures error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -72,7 +73,7 @@ exports.upsertServiceClosure = async (req, res) => {
     res.json({ success: true, data: closure });
   } catch (error) {
     logger.error("upsertServiceClosure error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -89,6 +90,6 @@ exports.deleteServiceClosure = async (req, res) => {
     res.json({ success: true, data: { date } });
   } catch (error) {
     logger.error("deleteServiceClosure error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };

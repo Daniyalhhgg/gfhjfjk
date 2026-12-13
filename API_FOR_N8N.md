@@ -27,7 +27,7 @@ New standard, wedding, and corporate bookings; booking cancellations; explicit c
 
 The editable workflow export is stored in the [`n8n-workflows`](./n8n-workflows) folder:
 
-- [`restaurant-whatsapp-ai-bot.json`](./n8n-workflows/restaurant-whatsapp-ai-bot.json): the WhatsApp conversation and booking workflow shared for this CRM. This import copy is inactive. Review its CRM base URL, phone number ID, and WhatsApp/Gemini/Mistral/MongoDB credentials, and test menu replies with the media saved for each CRM category before activation. The AI receives live menu data directly from the CRM; category replies send configured images, PDFs, videos, and voice notes from the CRM menu. Before creating a booking, the workflow checks configured availability for supported categories and room inventory; Corporate requests are saved pending without claiming venue availability.
+- [`Hotel d'GATES - WhatsApp AI Booking Bot.json`](./n8n-workflows/Hotel%20d%27GATES%20-%20WhatsApp%20AI%20Booking%20Bot.json): the one WhatsApp conversation and booking workflow for this CRM (never keep a second copy; older versions are in git history). This import copy is inactive. Review its CRM base URL, phone number ID, and WhatsApp/Gemini/Mistral/MongoDB credentials, and test menu replies with the media saved for each CRM category before activation. The AI receives live menu data directly from the CRM; category replies send configured images, PDFs, videos, and voice notes from the CRM menu. Before creating a booking, the workflow checks configured availability for supported categories and room inventory; Corporate requests are saved pending without claiming venue availability.
 - [`N8N_CREDENTIALS.md`](./n8n-workflows/N8N_CREDENTIALS.md): safe checklist of required n8n credential types, environment variables, and post-import settings. It intentionally contains no secret values.
 - [`BACKEND_ENV_SETUP.md`](./BACKEND_ENV_SETUP.md): separate guide to the CRM backend's private environment variables. Backend secrets belong on the backend host, not in n8n credentials.
 
@@ -45,7 +45,7 @@ The CRM menu editor contains the Hi-Tea Buffet, Wedding Special, Dinner Buffet, 
 
 Update buffet or Wedding windows in Menu → Menu details using ranges such as `3:00 PM to 5:00 PM`. These ranges must be valid, non-overlapping times; the saved schedule immediately applies to future availability checks and the calendar. Historical slot records are matched to new windows by time overlap, but existing bookings are not changed. Review dates with existing bookings after changing a schedule. The room staycation is currently seeded at Rs. 13,500 + Tax, check-in/check-out at 2:00 PM, and an editable 22-hour duration.
 
-The editable n8n workflow `n8n-workflows/restaurant-whatsapp-ai-bot.json` maps the live room timings and hotel contact fields into its CRM menu context. Re-import the workflow in n8n after updating the deployed copy.
+The editable n8n workflow `n8n-workflows/Hotel d'GATES - WhatsApp AI Booking Bot.json` maps the live room timings and hotel contact fields into its CRM menu context. Re-import the workflow in n8n after updating the deployed copy.
 
 ## Human support workflow settings
 
@@ -138,7 +138,7 @@ It sends the same `x-api-key: $env.N8N_API_KEY` header as the live prompt endpoi
 - `PUT /api/inquiry-learning/:id` with the complete `question`, `answer`, `category`, `sourceChatId`, and `isActive` values
 - `DELETE /api/inquiry-learning/:id`
 
-The workflow tells the AI to use learning only when relevant and to prioritize current CRM menu prices, room rates, availability, and closures over learned answers. Deploy the backend and frontend, then import/update and activate `n8n-workflows/restaurant-whatsapp-ai-bot.json` in n8n for saved learning to affect the live WhatsApp bot. A failed learning fetch routes the execution to the workflow's human-agent fallback.
+The workflow tells the AI to use learning only when relevant and to prioritize current CRM menu prices, room rates, availability, and closures over learned answers. Deploy the backend and frontend, then import/update and activate `n8n-workflows/Hotel d'GATES - WhatsApp AI Booking Bot.json` in n8n for saved learning to affect the live WhatsApp bot. A failed learning fetch routes the execution to the workflow's human-agent fallback.
 
 ## Read menu and active offers
 

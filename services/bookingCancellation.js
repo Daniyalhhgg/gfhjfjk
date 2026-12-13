@@ -1,12 +1,10 @@
-const buildCustomerCancellationMessage = (language, reason) => {
-  const cleanReason = String(reason || "").trim();
-  if (language === "roman") {
-    return `Aapki booking cancel kar di gayi hai. Wajah: ${cleanReason}`;
-  }
-  if (language === "ur") {
-    return `آپ کی بکنگ منسوخ کر دی گئی ہے۔ وجہ: ${cleanReason}`;
-  }
-  return `Your booking has been cancelled. Reason: ${cleanReason}`;
+const { renderMessage } = require("./messageTemplates");
+
+// What the customer is told when a booking is cancelled (steps P4.2 and P5.4). The wording is a message template,
+// so staff can change it on Bot > Message templates; only the reason they picked is filled in here.
+const buildCustomerCancellationMessage = async (language, reason, { restaurantId } = {}) => {
+  const rendered = await renderMessage("booking_cancelled_customer", language, { REASON: String(reason || "").trim() }, { restaurantId });
+  return rendered.text;
 };
 
 module.exports = { buildCustomerCancellationMessage };

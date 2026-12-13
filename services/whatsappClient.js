@@ -12,7 +12,7 @@ const RETRY_BASE_MS = 500;
 const RETRYABLE_STATUS = new Set([429, 502, 503, 504]);
 
 const clean = (value) => String(value === undefined || value === null ? '' : value).trim();
-const digitsOnly = (value) => String(value || '').replace(/\D/g, '');
+const { digitsOnly } = require('../utils/phone');
 
 const getApiVersion = () => clean(process.env.WHATSAPP_API_VERSION) || DEFAULT_API_VERSION;
 const getAccessToken = () => clean(process.env.WHATSAPP_ACCESS_TOKEN || process.env.WHATSAPP_TOKEN);
@@ -122,6 +122,16 @@ const getTemplates = async (wabaId, options = {}) => {
   }), options);
 };
 
+// Reads the hotel's WhatsApp number from Meta. Used by System status to check that the access token still works.
+const getPhoneNumberInfo = async (options = {}) => {
+  const { phoneNumberId, accessToken } = requireCredentials(options);
+  return axios.get(graphUrl(phoneNumberId), {
+    headers: { Authorization: `Bearer ${accessToken}` },
+    params: { fields: 'display_phone_number,verified_name,quality_rating' },
+    timeout: options.timeout || DEFAULT_TIMEOUT_MS,
+  });
+};
+
 // Reads the reason Meta gave for a failed call.
 const describeError = (error) => {
   const meta = error && error.response && error.response.data && error.response.data.error;
@@ -133,6 +143,7 @@ const describeError = (error) => {
 };
 
 module.exports = {
+  getPhoneNumberInfo,
   graphUrl,
   authHeaders,
   getApiVersion,

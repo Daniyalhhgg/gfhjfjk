@@ -11,18 +11,9 @@ const AUDITORIUM_TIME_SLOTS = [
   { label: "6 PM - 8 PM", startTime: "18:00", endTime: "20:00" },
 ];
 
-const CATEGORY_TIME_SLOTS = {
-  "Hi-Tea Buffet": FIXED_TIME_SLOTS,
-  "Dinner Buffet": [
-    { label: "7 PM - 8:30 PM", startTime: "19:00", endTime: "20:30" },
-    { label: "9 PM - 10:30 PM", startTime: "21:00", endTime: "22:30" },
-  ],
-  Wedding: [
-    { label: "1 PM - 4 PM", startTime: "13:00", endTime: "16:00" },
-    { label: "7 PM - 10 PM", startTime: "19:00", endTime: "22:00" },
-  ],
-  "Auditorium / Movie Night + Hi-Tea": AUDITORIUM_TIME_SLOTS,
-};
+// Services that existed before the Services page could hold time windows keep their old windows here, as seed data,
+// until staff save windows for them. Nothing in code names a service.
+const CATEGORY_TIME_SLOTS = require("../seeds/data/legacy-time-slots.json");
 
 const parseTime = (value) => {
   const match = String(value || "").trim().match(/^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?$/i);
@@ -59,7 +50,7 @@ const toMinutes = (time) => {
 
 // The time windows of a service come from its record in the CRM (Services page). The text labels saved on the menu card
 // and the built-in constants below are only used for a service that has no saved windows yet (migration fallback).
-function getCategoryTimeSlots(category = "Hi-Tea Buffet", configuredLabels = []) {
+function getCategoryTimeSlots(category = "", configuredLabels = []) {
   const saved = require("./categoryService").timeSlotsFor(category);
   if (saved) return saved;
   const configured = parseConfiguredTimeSlots(configuredLabels);
@@ -67,7 +58,7 @@ function getCategoryTimeSlots(category = "Hi-Tea Buffet", configuredLabels = [])
   return CATEGORY_TIME_SLOTS[category] || FIXED_TIME_SLOTS;
 }
 
-function getFixedTimeSlots(savedSlots = [], dayStatus = "available", category = "Hi-Tea Buffet", configuredLabels = []) {
+function getFixedTimeSlots(savedSlots = [], dayStatus = "available", category = "", configuredLabels = []) {
   const fixedSlots = getCategoryTimeSlots(category, configuredLabels);
   const unused = [...savedSlots];
   return fixedSlots.map((fixed) => {

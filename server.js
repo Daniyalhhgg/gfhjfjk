@@ -145,6 +145,8 @@ app.use('/api/customers', require('./routes/customerProfileRoutes'));
 app.use('/api/dashboard', require('./routes/dashboardRoutes'));
 app.use('/api/dashboard/notifications', require('./routes/dashboardNotificationRoutes'));
 app.use('/api/webhook', require('./routes/webhookRoutes'));
+app.use('/api/whatsapp', require('./routes/whatsappDeliveryRoutes'));
+app.use('/api/nav', require('./routes/navRoutes'));
 app.use('/api/reminders', require('./routes/reminderRoutes'));
 app.use('/api/agent', require('./routes/agentReply'));
 app.use('/api/slots', require('./routes/slotRoutes'));
@@ -163,6 +165,9 @@ app.use('/api/reports', require('./routes/reportRoutes'));
 app.use('/api/whatsapp-templates', require('./routes/whatsappTemplateRoutes'));
 app.use('/api/payment-accounts', require('./routes/paymentAccountRoutes'));
 app.use('/api/categories', require('./routes/categoryRoutes'));
+app.use('/api/system', require('./routes/systemRoutes'));
+app.use('/api/exports', require('./routes/exportRoutes'));
+app.use('/api/notification-settings', require('./routes/notificationSettingsRoutes'));
 app.use('/api', require('./routes/botTextRoutes'));
 
 
@@ -186,8 +191,10 @@ try {
 // ======================
 // HEALTH CHECK
 // ======================
+// The version lets the release checklist confirm which backend runs (step P10.8).
+const { version: APP_VERSION } = require('./package.json');
 app.get('/health', (req, res) => {
-  res.json({ status: 'OK' });
+  res.json({ status: 'OK', version: APP_VERSION });
 });
 
 // ======================

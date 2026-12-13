@@ -35,8 +35,8 @@ router.post("/reply", async (req, res) => {
     try {
       delivery = await sendWhatsAppMessage(phone, text);
     } catch (error) {
-      if (error.response?.data?.error?.code === 131047 && process.env.WHATSAPP_REMINDER_TEMPLATE_NAME) {
-        delivery = await sendWhatsAppTemplate(phone, text);
+      if (error.response?.data?.error?.code === 131047) {
+        delivery = await sendWhatsAppTemplate(phone, text, { restaurantId: req.admin.restaurantId });
       } else {
         if (linkedReminder) {
           const retryJob = await scheduleJob(linkedReminder._id, linkedReminder.reminderAt);

@@ -4,11 +4,14 @@ const { DEFAULT_RESTAURANT_ID } = require("../config/tenant");
 const Booking = require("../models/Booking");
 const Menu = require("../models/Menu");
 const { getFixedTimeSlots } = require("./fixedTimeSlots");
+const LEGACY_PACKAGE_PATTERNS = require("../seeds/data/legacy-package-patterns.json");
+const LEGACY_MENU_NAMES = require("../seeds/data/legacy-menu-names.json");
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const ACTIVE_BOOKING_STATUSES = ["pending", "pending_payment_verification", "confirmed", "checked_in"];
-const menuCategoryForSlot = (category) => category === "Wedding" ? "Wedding Package" : category;
+// A calendar whose menu is saved under another name (seed data, not code).
+const menuCategoryForSlot = (category) => LEGACY_MENU_NAMES[category] || category;
 
 const dateObject = (date) => {
   if (typeof date !== "string" || !DATE_RE.test(date)) return null;
@@ -95,14 +98,15 @@ async function evaluateSlot({ restaurantId, date, category, slot, persons, exclu
   };
 }
 
+// How a service's name appears inside the free-text "package" of an older booking. The exceptions are seed data,
+// so no service name is written in code.
 function packagePattern(category) {
-  if (category === "Pool/Gym") return "pool|gym|swim";
-  const escaped = String(category || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  if (category === "Rooms") return "Room(\\s+Booking)?";
-  return escaped;
+  const known = LEGACY_PACKAGE_PATTERNS[category];
+  if (known) return known;
+  return String(category || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-async function checkAvailability({ restaurantId = DEFAULT_RESTAURANT_ID, date, time, persons = 1, category = "Hi-Tea Buffet", excludeBookingId, includeAlternatives = true }) {
+async function checkAvailability({ restaurantId = DEFAULT_RESTAURANT_ID, date, time, persons = 1, category = "", excludeBookingId, includeAlternatives = true }) {
   const dateObj = dateObject(date);
   const minute = timeToMinutes(time);
   const guestCount = Number(persons);
@@ -164,7 +168,7 @@ async function checkAvailability({ restaurantId = DEFAULT_RESTAURANT_ID, date, t
   }
 }
 
-async function checkDateAvailability({ restaurantId = DEFAULT_RESTAURANT_ID, date, persons = 1, category = "Hi-Tea Buffet" }) {
+async function checkDateAvailability({ restaurantId = DEFAULT_RESTAURANT_ID, date, persons = 1, category = "" }) {
   const dateObj = dateObject(date);
   const guestCount = Number(persons);
   if (!dateObj || !Number.isInteger(guestCount) || guestCount < 1 || guestCount > 10000) {

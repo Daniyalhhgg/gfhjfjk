@@ -1,5 +1,6 @@
 const waClient = require("../services/whatsappClient");
 const logger = require("../utils/logger");
+const { sendCaughtError } = require("../middleware/safeErrors");
 const { DEFAULT_RESTAURANT_ID } = require("../config/tenant");
 const multer = require("multer");
 const path = require("path");
@@ -88,7 +89,7 @@ exports.toggleHumanMode = async (req, res) => {
     res.json({ success: true, phone, humanMode: on });
   } catch (error) {
     logger.error("toggleHumanMode error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -283,9 +284,6 @@ exports.sendMediaMessage = async (req, res) => {
     if (convertedPath) fs.unlink(convertedPath, () => {});
 
     logger.error("Send Media Error:", error.response?.data || error.message);
-    res.status(500).json({ 
-      success: false, 
-      message: error.response?.data?.error?.message || error.message 
-    });
+    sendCaughtError(req, res, error);
   }
 };

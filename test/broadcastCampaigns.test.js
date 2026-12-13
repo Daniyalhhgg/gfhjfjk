@@ -38,7 +38,7 @@ const makeRecipient = (campaign, extra = {}) => ({ phone: "923001112222", name: 
 Chat.create = async () => ({ createdAt: new Date(), mediaUrl: "" });
 
 test("each Meta code becomes one catalogue code with an action", () => {
-  const expected = { 131047: "WA_OUTSIDE_24H", 131026: "WA_UNDELIVERABLE", 130429: "WA_RATE_LIMIT", 131056: "WA_RATE_LIMIT", 190: "WA_TOKEN_EXPIRED", 132000: "WA_TEMPLATE_PARAMS", 99999: "WA_SEND_FAILED" };
+  const expected = { 131047: "WA_OUTSIDE_24H", 131026: "WA_UNDELIVERABLE", 131030: "WA_RECIPIENT_NOT_ALLOWED", 131021: "WA_UNDELIVERABLE", 130429: "WA_RATE_LIMIT", 131056: "WA_RATE_LIMIT", 190: "WA_TOKEN_EXPIRED", 132000: "WA_TEMPLATE_PARAMS", 99999: "WA_SEND_FAILED" };
   Object.entries(expected).forEach(([meta, code]) => assert.equal(classify(metaError(Number(meta))).code, code, meta));
   assert.equal(classify({ response: { status: 429, data: {} } }).code, "WA_RATE_LIMIT");
   assert.equal(classify(new Error("WhatsApp Cloud API credentials are not configured.")).code, "WHATSAPP_NOT_CONFIGURED");

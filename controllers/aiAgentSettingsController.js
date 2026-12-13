@@ -1,10 +1,12 @@
 const Setting = require("../models/Setting");
 const logger = require("../utils/logger");
+const agentTeam = require("../services/agentTeam");
+const { DUTIES, DUTY_COVERS, HANDOVER_STYLES, DEFAULT_HANDOVER_STYLE } = require("../config/agentDuties");
 
 const DEFAULT_AI_AGENTS = [
-  { id: "ava", name: "Ava", role: "Query Handling", pages: ["inquiries", "chat", "bookings", "agentrequests", "wedding-bookings", "corporate-bookings"] },
-  { id: "remy", name: "Remy", role: "Follow-up", pages: ["Reminderspage", "broadcast"] },
-  { id: "nova", name: "Nova", role: "Data Managing", pages: ["dashboard", "customers", "customer-details", "chat"] },
+  { id: "ava", name: "Ava", role: "Query Handling", duties: ["conversation", "booking", "payment", "events", "handoff"], pages: ["inquiries", "chat", "bookings", "agentrequests", "wedding-bookings", "corporate-bookings"] },
+  { id: "remy", name: "Remy", role: "Follow-up", duties: ["follow_up", "broadcast"], pages: ["Reminderspage", "broadcast"] },
+  { id: "nova", name: "Nova", role: "Data Managing", duties: ["reporting"], pages: ["dashboard", "customers", "customer-details", "chat"] },
 ];
 
 const ALLOWED_AGENT_IDS = new Set(DEFAULT_AI_AGENTS.map((agent) => agent.id));
@@ -24,6 +26,13 @@ const ALLOWED_PAGES = new Set([
   "corporate-bookings",
 ]);
 
+// What the agents page needs besides the agents: the duty list, the hand-over style and who answers for what.
+const teamExtras = (setting) => ({
+  duties: DUTIES.map((duty) => ({ duty, covers: DUTY_COVERS[duty] })),
+  handoverStyle: setting.agentHandoverStyle || DEFAULT_HANDOVER_STYLE,
+  preview: agentTeam.previewRows(setting.aiAgents),
+});
+
 exports.getAiAgentSettings = async (req, res) => {
   try {
     const setting = await Setting.findOneAndUpdate(
@@ -35,6 +44,11 @@ exports.getAiAgentSettings = async (req, res) => {
     if (!setting.aiAgents?.length) {
       setting.aiAgents = DEFAULT_AI_AGENTS;
       await setting.save();
+    } else if (!agentTeam.usesDuties(setting.aiAgents)) {
+      // This hotel was set up before duties existed: fill them in once from the pages the agents already have.
+      setting.aiAgents = agentTeam.deriveDuties(setting.aiAgents);
+      await setting.save();
+      logger.debug(`AI agent duties filled in for ${req.admin.restaurantId} from the existing page assignment.`);
     }
 
     res.json({
@@ -42,6 +56,7 @@ exports.getAiAgentSettings = async (req, res) => {
       data: {
         agents: setting.aiAgents,
         teamLabels: setting.aiTeamLabels || DEFAULT_AI_TEAM_LABELS,
+        ...teamExtras(setting),
       },
     });
   } catch (error) {
@@ -54,8 +69,14 @@ exports.updateAiAgentSettings = async (req, res) => {
   try {
     const submitted = req.body?.agents;
     const submittedLabels = req.body?.teamLabels;
-    if (!Array.isArray(submitted) || submitted.length < DEFAULT_AI_AGENTS.length || submitted.length > MAX_AI_AGENTS) {
-      return res.status(400).json({ success: false, message: `Include all three built-in agents and no more than ${MAX_AI_AGENTS} agents total.` });
+    // A team that assigns duties may rename or remove any agent, as long as every duty keeps one owner.
+    const assignsDuties = Array.isArray(submitted) && submitted.some((agent) => Array.isArray(agent?.duties) && agent.duties.length);
+    if (!Array.isArray(submitted) || submitted.length < (assignsDuties ? 1 : DEFAULT_AI_AGENTS.length) || submitted.length > MAX_AI_AGENTS) {
+      return res.status(400).json({ success: false, message: assignsDuties ? `Include at least one agent and no more than ${MAX_AI_AGENTS} agents.` : `Include all three built-in agents and no more than ${MAX_AI_AGENTS} agents total.` });
+    }
+    const handoverStyle = req.body?.handoverStyle === undefined ? undefined : req.body.handoverStyle;
+    if (handoverStyle !== undefined && !HANDOVER_STYLES.includes(handoverStyle)) {
+      return res.status(400).json({ success: false, message: "The hand-over style is not valid." });
     }
     if (!submittedLabels || typeof submittedLabels !== "object" || Array.isArray(submittedLabels)) {
       return res.status(400).json({ success: false, message: "AI team title and subtitle are required." });
@@ -73,7 +94,7 @@ exports.updateAiAgentSettings = async (req, res) => {
     const agents = [];
     for (const agent of submitted) {
       const validId = typeof agent?.id === "string" &&
-        (ALLOWED_AGENT_IDS.has(agent.id) || /^custom-[a-z0-9-]{8,80}$/.test(agent.id));
+        (ALLOWED_AGENT_IDS.has(agent.id) || /^custom-[a-z0-9-]{8,80}$/.test(agent.id) || (assignsDuties && /^[a-z0-9][a-z0-9-]{1,79}$/.test(agent.id)));
       if (!agent || typeof agent !== "object" || !validId || seenIds.has(agent.id)) {
         return res.status(400).json({ success: false, message: "The AI agent list contains an invalid or repeated profile." });
       }
@@ -91,19 +112,35 @@ exports.updateAiAgentSettings = async (req, res) => {
         return res.status(400).json({ success: false, message: "One or more assigned pages are invalid or repeated." });
       }
 
+      const duties = Array.isArray(agent.duties) ? agent.duties : [];
+      if (duties.some((duty) => !DUTIES.includes(duty)) || new Set(duties).size !== duties.length) {
+        return res.status(400).json({ success: false, message: "One or more duties are invalid or repeated." });
+      }
+      const intro = agent.introLine && typeof agent.introLine === "object" ? agent.introLine : {};
+      const clean = (value, max) => (typeof value === "string" ? value.trim().slice(0, max) : "");
+
       seenIds.add(agent.id);
       seenNames.add(normalizedName);
-      agents.push({ id: agent.id, name, role, pages: agent.pages });
+      agents.push({
+        id: agent.id, name, role, pages: agent.pages, duties,
+        active: agent.active !== false,
+        avatar: clean(agent.avatar, 500),
+        tone: clean(agent.tone, 120),
+        introLine: { en: clean(intro.en, 200), roman: clean(intro.roman, 200), ur: clean(intro.ur, 200) },
+      });
     }
 
-    if ([...ALLOWED_AGENT_IDS].some((id) => !seenIds.has(id))) {
+    try { agentTeam.validateDuties(agents); } catch (dutyError) {
+      return res.status(dutyError.httpStatus || 400).json({ success: false, code: dutyError.code, message: dutyError.message, details: dutyError.details });
+    }
+    if (!assignsDuties && [...ALLOWED_AGENT_IDS].some((id) => !seenIds.has(id))) {
       return res.status(400).json({ success: false, message: "The three built-in agent profiles must remain in the configuration." });
     }
 
     const setting = await Setting.findOneAndUpdate(
       { restaurantId: req.admin.restaurantId },
       {
-        $set: { aiAgents: agents, aiTeamLabels: teamLabels },
+        $set: { aiAgents: agents, aiTeamLabels: teamLabels, ...(handoverStyle ? { agentHandoverStyle: handoverStyle } : {}) },
         $setOnInsert: { restaurantId: req.admin.restaurantId },
       },
       { upsert: true, returnDocument: 'after', runValidators: true, setDefaultsOnInsert: true },
@@ -117,6 +154,7 @@ exports.updateAiAgentSettings = async (req, res) => {
       data: {
         agents: setting.aiAgents,
         teamLabels: setting.aiTeamLabels,
+        ...teamExtras(setting),
       },
     });
   } catch (error) {

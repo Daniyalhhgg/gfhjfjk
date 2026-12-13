@@ -1,6 +1,7 @@
 const ErrorEvent = require("../models/ErrorEvent");
 const { isKnownCode, describe } = require("../errors/catalog");
 const { recordError } = require("../services/errorEvents");
+const { sendCaughtError } = require("../middleware/safeErrors");
 
 const PAGE_SIZE = 50;
 const SOURCES = ["api", "web", "workflow"];
@@ -49,7 +50,7 @@ exports.listErrors = async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -72,6 +73,6 @@ exports.reportError = async (req, res) => {
     });
     res.status(202).json({ success: true, refId });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };

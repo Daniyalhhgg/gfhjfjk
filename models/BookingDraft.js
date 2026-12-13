@@ -12,6 +12,10 @@ const bookingDraftSchema = new mongoose.Schema({
   childrenAnswered: { type: Boolean, default: false },
   guardianAccompanied: { type: Boolean, default: null },
   pendingCounts: { type: Object, default: null },
+  // The offer the customer named, and why it could not be used (step P3.8).
+  offerText: { type: String, default: "", trim: true, maxlength: 120 },
+  offerId: { type: mongoose.Schema.Types.ObjectId, default: null },
+  offerRefused: { type: String, default: "", trim: true, maxlength: 60 },
   status: { type: String, enum: ["collecting", "quoted", "confirmed"], default: "collecting" },
   quote: { type: Object, default: null },
   updatedAt: { type: Date, default: Date.now },

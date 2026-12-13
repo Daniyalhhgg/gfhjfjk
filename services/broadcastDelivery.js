@@ -93,6 +93,11 @@ const saveHistory = async ({ campaign, recipient, part, reply, messageId, io, vi
 
 const mark = (part, patch) => Object.assign(part, patch);
 
+// Staff see the plain message; the developer needs Meta's own words, so they go to the server log too.
+const logFailure = (recipient, part, found) => {
+  logger.warn(`[Broadcast] ${part.type} to ...${String(recipient.phone || "").slice(-4)} failed: ${found.code} (Meta ${found.metaCode || "-"}) ${found.detail || ""}`);
+};
+
 // Works through the pending parts of one recipient. Mutates recipient.parts and recipient.status; the caller saves.
 const deliverRecipient = async ({ campaign, recipient, settings, language = "en", io = null, send = waClient.sendMessage, wait = sleep, pick = pickTemplate, now = () => new Date() }) => {
   const urls = mediaUrlsOf(campaign);
@@ -106,7 +111,7 @@ const deliverRecipient = async ({ campaign, recipient, settings, language = "en"
     mark(part, { messageId });
     await saveHistory({ campaign, recipient, part, reply, messageId, io, via });
   };
-  const fail = (part, via, result) => mark(part, { via, attempts: (part.attempts || 0) + result.tries, status: "failed", errorCode: result.found.code, detail: result.found.detail });
+  const fail = (part, via, result) => logFailure(recipient, part, result.found) || mark(part, { via, attempts: (part.attempts || 0) + result.tries, status: "failed", errorCode: result.found.code, detail: result.found.detail });
 
   const pending = (type) => recipient.parts.find((part) => part.type === type && part.status === "pending");
   let textCarried = false; // a media template already delivered the words

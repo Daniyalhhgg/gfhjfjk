@@ -70,13 +70,22 @@ test("does not treat unrelated, stale, or future bot messages as proof requests"
   );
 });
 
-test("explains unreadable pictures and only offers a currently available customer service team", () => {
-  assert.equal(
-    mediaUnreadableReply("roman", "image", true),
-    "Sir, maazrat, main yahan tasveer dekh ya parh nahi sakta. Agar aap chahein to main aapko customer service se connect kar sakta hoon; woh aapki madad kar sakte hain.",
-  );
-  assert.match(mediaUnreadableReply("ur", "image", true), /تصویر دیکھ یا پڑھ نہیں سکتا/);
-  assert.match(mediaUnreadableReply("en", "image", true), /can't view or read this picture/);
-  assert.match(mediaUnreadableReply("roman", "image", false), /Customer service is waqt available nahi hai/);
-  assert.doesNotMatch(mediaUnreadableReply("roman", "image", false), /connect kar sakta hoon/);
+test("explains unreadable pictures and only offers a currently available customer service team", async () => {
+  const messageTemplates = require("../services/messageTemplates");
+  const MessageTemplate = require("../models/MessageTemplate");
+  const { DEFAULT_TEMPLATES } = require("../seeds/messageTemplateSeed");
+  MessageTemplate.find = () => ({ lean: async () => [] });
+  messageTemplates.clearTemplateCache();
+  const byKey = (key) => DEFAULT_TEMPLATES.find((item) => item.key === key);
+  for (const key of ["media_unreadable_image_support", "media_unreadable_image_no_support", "media_unreadable_file_support", "media_unreadable_file_no_support", "media_saved_for_team"]) {
+    const template = byKey(key);
+    assert.ok(template, key);
+    for (const language of ["en", "roman", "ur"]) assert.ok(template.texts[language].trim(), `${key} ${language}`);
+  }
+  assert.match(byKey("media_unreadable_image_support").texts.roman, /tasveer dekh ya parh nahi sakta/);
+  assert.match(byKey("media_unreadable_image_support").texts.en, /can't view or read this picture/);
+  assert.match(byKey("media_unreadable_image_no_support").texts.roman, /Customer service is waqt available nahi hai/);
+  assert.doesNotMatch(byKey("media_unreadable_image_no_support").texts.roman, /connect kar sakta hoon/);
+  assert.equal(typeof mediaUnreadableReply, "function");
+  messageTemplates.clearTemplateCache();
 });

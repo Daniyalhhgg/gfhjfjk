@@ -43,9 +43,10 @@ const parseCount = (text, entries) => {
 const emptyDraft = (restaurantId, customerPhone) => ({
   restaurantId, customerPhone, category: "", date: "", slot: "", adults: null, children: [], childrenAnswered: false,
   guardianAccompanied: null, pendingCounts: null, status: "collecting", quote: null,
+  offerText: "", offerId: null, offerRefused: "",
 });
 
-const inputsOf = (draft) => JSON.stringify([draft.category, draft.date, draft.slot, draft.adults, draft.children, draft.childrenAnswered, draft.guardianAccompanied]);
+const inputsOf = (draft) => JSON.stringify([draft.category, draft.date, draft.slot, draft.adults, draft.children, draft.childrenAnswered, draft.guardianAccompanied, draft.offerText]);
 
 const slotLabelOf = (service, text) => {
   const wanted = String(text || "").trim().toLowerCase();
@@ -70,6 +71,11 @@ const updateDraft = async (deps, patch = {}) => {
   const entries = deps.numberEntries();
   let error = null; // { nextQuestion, code, params }
 
+  // The customer may name an offer or its code; the server decides whether it can be used.
+  if (patch.offer !== undefined) {
+    const text = String(patch.offer || "").trim().slice(0, 120);
+    if (text !== draft.offerText) { draft.offerText = text; draft.offerId = null; draft.offerRefused = ""; }
+  }
   if (patch.category !== undefined && String(patch.category).trim()) {
     const service = await deps.getService(patch.category);
     if (!service || service.active === false) error = { nextQuestion: "ask_service", code: "SERVICE_UNKNOWN" };
@@ -172,6 +178,32 @@ const updateDraft = async (deps, patch = {}) => {
   const pricing = await deps.getPricing(service);
   const quote = buildQuote({ unitPrice: pricing.unitPrice, adults: draft.adults, children: draft.children, guardianAccompanied: draft.guardianAccompanied, policy });
   if (!quote.ok) { await deps.save(draft); return reply(draft, { status: "error", code: quote.code, quote }); }
+
+  // An offer the customer named lowers the total only while it is active and its conditions are met (step P3.8).
+  draft.offerId = null;
+  draft.offerRefused = "";
+  if (draft.offerText && deps.findOffer) {
+    const found = await deps.findOffer(service, draft.offerText);
+    if (!found) draft.offerRefused = "OFFER_NOT_FOUND";
+    else {
+      const refused = deps.offerRefusedReason ? await deps.offerRefusedReason(found, quote.guests) : null;
+      if (refused) draft.offerRefused = refused;
+      else {
+        const applied = deps.applyOffer(found, { unitPrice: pricing.unitPrice, guests: quote.guests });
+        if (applied.applied) {
+          quote.offer = { id: String(found._id), title: found.title || "", code: found.code || "", discount: applied.discount, breakdown: applied.breakdown };
+          quote.totalBeforeOffer = quote.total;
+          quote.total = applied.total;
+          quote.lines = [...quote.lines, { kind: "offer", title: found.title || "", amount: -applied.discount }];
+          draft.offerId = found._id;
+        } else {
+          // A text-only offer changes no price; the booking still records which offer the customer came for.
+          draft.offerId = found._id;
+        }
+      }
+    }
+  }
+  if (draft.offerRefused) quote.offerRefused = draft.offerRefused;
 
   // A confirm only counts when nothing else changed in the same request and a quote was already shown.
   if (patch.confirm === true && draft.status === "quoted" && !changed && draft.quote) {

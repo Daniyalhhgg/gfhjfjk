@@ -5,6 +5,9 @@ const Booking = require("../models/Booking");
 const Chat = require("../models/Chat");
 const DashboardNotification = require("../models/DashboardNotification");
 const SupportSettings = require("../models/SupportSettings");
+const MessageTemplate = require("../models/MessageTemplate");
+const Setting = require("../models/Setting");
+const messageTemplates = require("../services/messageTemplates");
 const WeddingBooking = require("../models/WeddingBooking");
 const Module = require("node:module");
 const reminderQueuePath = require.resolve("../services/reminderQueue");
@@ -49,6 +52,8 @@ test("saveOnly media still links a requested payment proof and alerts the CRM nu
     dashboardFindOne: DashboardNotification.findOne,
     dashboardCreate: DashboardNotification.create,
     supportFindOne: SupportSettings.findOne,
+    templateFind: MessageTemplate.find,
+    settingFindOne: Setting.findOne,
     axiosPost: axios.post,
     env: Object.fromEntries([
       "N8N_API_KEY",
@@ -80,6 +85,10 @@ test("saveOnly media still links a requested payment proof and alerts the CRM nu
     };
     DashboardNotification.findOne = async () => null;
     DashboardNotification.create = async (data) => ({ ...data, toObject: () => data });
+    // The replies come from the message templates now; without a database the built-in starting texts are used.
+    MessageTemplate.find = () => ({ lean: async () => [] });
+    Setting.findOne = () => ({ select: () => ({ lean: async () => null }), lean: async () => null });
+    messageTemplates.clearTemplateCache();
     SupportSettings.findOne = () => ({
       lean: async () => ({ whatsappAlertNumbers: { payment_alert: "+92 300 7654321" } }),
     });
@@ -120,6 +129,9 @@ test("saveOnly media still links a requested payment proof and alerts the CRM nu
     DashboardNotification.findOne = original.dashboardFindOne;
     DashboardNotification.create = original.dashboardCreate;
     SupportSettings.findOne = original.supportFindOne;
+    MessageTemplate.find = original.templateFind;
+    Setting.findOne = original.settingFindOne;
+    messageTemplates.clearTemplateCache();
     axios.post = original.axiosPost;
     for (const [key, value] of Object.entries(original.env)) {
       if (value === undefined) delete process.env[key];

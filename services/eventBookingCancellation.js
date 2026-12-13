@@ -4,7 +4,7 @@ const Chat = require("../models/Chat");
 const { buildCustomerCancellationMessage } = require("./bookingCancellation");
 
 async function sendEventBookingCancellation({ req, booking, bookingType, reason }) {
-  const message = buildCustomerCancellationMessage(booking.customerLanguage, reason);
+  const message = await buildCustomerCancellationMessage(booking.customerLanguage, reason, { restaurantId: booking.restaurantId });
   let warning = "";
 
   try {

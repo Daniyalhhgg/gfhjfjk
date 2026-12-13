@@ -3,18 +3,15 @@ const logger = require("../utils/logger");
 const WeddingBooking = require("../models/WeddingBooking");
 const { publishDashboardNotification } = require("./dashboardNotificationService");
 const { sendWhatsAppText } = require("./whatsappText");
+const { renderMessage } = require("./messageTemplates");
 
 let running = false;
 
-const customerDeadlineMessage = (booking, cancelled) => {
+// The wording is a message template, so staff can change it (step P4.2).
+const customerDeadlineMessage = async (booking, cancelled) => {
   if (!cancelled) return "";
-  if (booking.customerLanguage === "roman") {
-    return "Payment deadline guzarne ki wajah se aapki unpaid booking cancel kar di gayi hai. Agar aap ab bhi booking chahte hain to humein yahan message kar dein.";
-  }
-  if (booking.customerLanguage === "ur") {
-    return "ادائیگی کی مقررہ مدت گزرنے کی وجہ سے آپ کی غیر ادا شدہ بکنگ منسوخ کر دی گئی ہے۔ اگر آپ اب بھی بکنگ چاہتے ہیں تو ہمیں یہیں پیغام بھیجیں۔";
-  }
-  return "Your unpaid booking was cancelled because the payment deadline passed. If you still need the booking, message us here and we will help.";
+  const rendered = await renderMessage("booking_cancelled_deadline", booking.customerLanguage, {}, { restaurantId: booking.restaurantId });
+  return rendered.text;
 };
 
 async function notifyDeadline(io, booking, cancelled) {
@@ -59,13 +56,14 @@ async function cancelStandardBooking(io, booking) {
   if (!cancelled) return;
   await notifyDeadline(io, cancelled, true);
   try {
-    await sendWhatsAppText(cancelled.customerPhone, customerDeadlineMessage(cancelled, true));
+    const message = await customerDeadlineMessage(cancelled, true);
+    await sendWhatsAppText(cancelled.customerPhone, message);
     const Chat = require("../models/Chat");
     await Chat.create({
       restaurantId: cancelled.restaurantId,
       customerPhone: cancelled.customerPhone.replace(/\D/g, ""),
       customerName: cancelled.customerName || "WhatsApp Customer",
-      botReply: customerDeadlineMessage(cancelled, true),
+      botReply: message,
       sender: "bot",
       direction: "bot_to_customer",
       source: "booking_payment_deadline",
@@ -110,7 +108,7 @@ async function cancelEventBooking(io, booking) {
   if (!cancelled) return;
   await notifyDeadline(io, cancelled, true);
   try {
-    const message = customerDeadlineMessage(cancelled, true);
+    const message = await customerDeadlineMessage(cancelled, true);
     await sendWhatsAppText(cancelled.customerPhone, message);
     const Chat = require("../models/Chat");
     await Chat.create({

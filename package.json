@@ -8,7 +8,8 @@
     "test": "node --test \"test/*.test.js\"",
     "dev": "cross-env NODE_OPTIONS=--openssl-legacy-provider nodemon server.js",
     "seed": "node seeds/index.js",
-    "check:hardcoded": "node scripts/check-hardcoded.js"
+    "check:hardcoded": "node scripts/check-hardcoded.js",
+    "check:workflow": "node scripts/check-workflow.js"
   },
   "keywords": [
     "crm",
@@ -26,8 +27,8 @@
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
+    "exceljs": "^4.4.0",
     "express": "^5.2.1",
-    "express-validator": "^7.3.2",
     "fluent-ffmpeg": "^2.1.3",
     "form-data": "^4.0.5",
     "helmet": "^8.1.0",
@@ -35,9 +36,7 @@
     "mongoose": "^9.13.1",
     "multer": "^2.1.1",
     "pino": "^10.4.0",
-    "proxy-addr": "^2.0.8",
-    "socket.io": "^4.8.4",
-    "ws": "^8.20.1"
+    "socket.io": "^4.8.4"
   },
   "devDependencies": {
     "cross-env": "^10.1.0",

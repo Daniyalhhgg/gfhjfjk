@@ -79,6 +79,54 @@ async function isKnownCategory(text, restaurantId) {
   return Boolean(await resolveCategory(text, restaurantId));
 }
 
+// The menu editor type of a service ("wedding", "rooms", "corporate", ...). Code decides what a service may hold by this
+// type, never by the service's name, so staff can rename a service. A record saved before the type existed takes the
+// type of the built-in service with the same name, otherwise "standard".
+function templateOf(category) {
+  if (!category) return null;
+  if (category.template) return category.template;
+  const base = DEFAULT_CATEGORIES.find((item) => norm(item.name) === norm(category.name));
+  return base?.template || "standard";
+}
+
+// A service found by its exact name only (no aliases, no partial match), so a stored name is never read as another service.
+const findByExactName = (list, name) => (list || []).find((category) => norm(category.name) === norm(name) && norm(name)) || null;
+
+const templateOfNameSync = (name, restaurantId) => templateOf(findByExactName(peekCategories(restaurantId), name));
+
+// The hotel's service that uses an editor type, e.g. its wedding service. An active one wins; null when there is none.
+const pickByTemplate = (list, template) =>
+  (list || []).find((category) => category.active !== false && templateOf(category) === template) ||
+  (list || []).find((category) => templateOf(category) === template) || null;
+
+const serviceForTemplateSync = (template, restaurantId) => pickByTemplate(peekCategories(restaurantId), template);
+async function serviceForTemplate(template, restaurantId) {
+  return pickByTemplate(await loadCategories(restaurantId), template);
+}
+
+// The calendar key a service books under: an older key kept in slotKey (the wedding service books halls under its own
+// key), else its name. A record saved before slotKey existed takes the key of the built-in service with the same name.
+function slotKeyOf(category) {
+  if (!category) return "";
+  if (category.slotKey) return category.slotKey;
+  const base = DEFAULT_CATEGORIES.find((item) => norm(item.name) === norm(category.name));
+  return base?.slotKey || category.name;
+}
+
+// The service whose calendar key is this key but whose name is different, e.g. a booking saved under the wedding
+// service's calendar key. Null when the key is already a service name or belongs to no service.
+const serviceForSlotKeySync = (key, restaurantId) => {
+  const wanted = norm(key);
+  if (!wanted) return null;
+  return peekCategories(restaurantId).find((category) => norm(slotKeyOf(category)) === wanted && norm(category.name) !== wanted) || null;
+};
+
+// The hotel's service of a kind ("room", "event", ...), active first.
+const serviceOfKindSync = (kind, restaurantId) => {
+  const list = peekCategories(restaurantId);
+  return list.find((category) => category.active !== false && category.kind === kind) || list.find((category) => category.kind === kind) || null;
+};
+
 // The time windows of a service, or null when the service has none saved.
 function timeSlotsFor(name, restaurantId) {
   const category = matchCategory(peekCategories(restaurantId), name);
@@ -148,4 +196,6 @@ function validateCategoryInput(body, { others = [] } = {}) {
 module.exports = {
   loadCategories, peekCategories, clearCategoryCache, matchCategory, resolveCategory, resolveCategorySync,
   assertValid, findServiceProblem, isKnownCategory, timeSlotsFor, validateCategoryInput,
+  templateOf, templateOfNameSync, findByExactName, serviceForTemplate, serviceForTemplateSync, serviceOfKindSync,
+  slotKeyOf, serviceForSlotKeySync,
 };

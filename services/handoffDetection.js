@@ -1,58 +1,38 @@
-// Detects whether a customer's WhatsApp message clearly asks to talk to a real person.
+const CUSTOM_HANDOFF_KEYWORDS = require("../seeds/data/handoff-keywords.json");
+const { wordsOf, matchedWords, peekKeywordLists } = require("./keywordService");
+
+// Detects whether a customer's WhatsApp message clearly asks to talk to a real person (steps P4.3 and P8.6).
 // Complaints, shouting or repeated messages are intentionally NOT treated as requests.
-// The active n8n workflow calls the CRM evaluator so direct-request rules stay centrally configurable.
-const HUMAN_REQUEST = /(\bhuman\b|real (person|agent)|live (agent|person)|representative|customer (care|service)|(talk|speak|chat|connect)[^.!?]{0,25}\b(person|agent|someone|manager)\b|(talk|speak) to (a |an )?(person|agent|someone|manager)|\b(call|phone) (me|back)\b|\b(can|could|please|kindly|mujhe|mujhay|ap|aap) [^.?!]{0,35}\b(call|phone)\b[^.?!]{0,30}|\b(call|phone)[^.!?]{0,25}\b(par|per|pe|about|with)\b[^.!?]{0,20}\b(baat|talk|speak)\b|\b(talk|speak)[^.!?]{0,20}\b(on|over|by)\s+(the\s+)?(phone|call)\b|insa+n se|banda?y? se|agent se ba+t|manager se ba+t|kisi se ba+a?t|call (kar|karein|karen|karain|kardo|karwa|milwa)|phone (kar|karein|karen|karain)|baat (call|phone) par|بات کرنی|انسان|ایجنٹ سے|مینیجر سے|کسٹمر کیئر|بندے سے|کسی سے بات|مجھے کال|مجھے فون|کال پر بات|فون پر بات|فون پہ بات)/i;
-const DEFAULT_CUSTOM_HANDOFF_KEYWORDS = [
-  "booking cancel karni hai",
-  "booking cancel karwani hai",
-  "booking change karni hai",
-  "booking ki date change karni hai",
-  "booking confirm nahi hui",
-  "meri booking mein masla hai",
-  "payment ka masla hai",
-  "payment nahi ho rahi",
-  "advance pay nahi kar sakta",
-  "payment screenshot ka masla hai",
-  "refund chahiye",
-  "refund lena hai",
-  "complaint register karni hai",
-  "complaint karni hai",
-  "shikayat darj karni hai",
-  "staff se shikayat hai",
-  "service se khush nahi hoon",
-  "room mein masla hai",
-  "میری بکنگ منسوخ کریں",
-  "بکنگ کی تاریخ تبدیل کرنی ہے",
-  "میری بکنگ کنفرم نہیں ہوئی",
-  "میری بکنگ میں مسئلہ ہے",
-  "ادائیگی کا مسئلہ ہے",
-  "ادائیگی نہیں ہو رہی",
-  "مجھے ریفنڈ چاہیے",
-  "شکایت درج کرنی ہے",
-  "کمرے میں مسئلہ ہے",
-  "عملے سے شکایت ہے",
-  "I want to cancel my booking",
-  "I need to change my booking",
-  "My booking is not confirmed",
-  "I have a problem with my payment",
-  "I need a refund",
-  "I want to make a complaint",
+// Every word and phrase lives in the CRM: the "human_request" word list (Bot > Keywords) and the hand-off keywords
+// page. Only the sentence shapes below stay in code, because they are logic, not words staff change.
+const ENGLISH_SHAPES = [
+  /\b(talk|speak|chat|connect)\b[^.!?]{0,25}\b(person|agent|someone|manager|human)\b/i,
+  /\b(can|could|please|kindly)\b[^.?!]{0,35}\b(call|phone)\b/i,
+  /\b(call|phone)\b[^.!?]{0,25}\b(me|back)\b/i,
+  /\b(talk|speak)\b[^.!?]{0,20}\b(on|over|by)\s+(the\s+)?(phone|call)\b/i,
 ];
-const DEFAULT_CUSTOM_HANDOFF_KEYWORDS_VERSION = 2;
+
 const normalise = (text) => String(text || "").toLowerCase().trim().replace(/\s+/g, " ");
 
+// lists: the word lists from loadKeywordLists(restaurantId). A caller that cannot wait for the database gets the
+// cached or starting lists instead, so detection never falls back to English alone.
 exports.detectHumanRequest = (text, customWords = [], options = {}) => {
   const message = normalise(text);
   if (!message) return null;
   const includeBuiltIn = options.includeBuiltIn !== false;
   const includeCustom = options.includeCustom !== false;
-  const builtIn = includeBuiltIn ? message.match(HUMAN_REQUEST) : null;
-  if (builtIn) return { keyword: builtIn[0], priority: "high" };
+  if (includeBuiltIn) {
+    const lists = options.lists || peekKeywordLists(options.restaurantId);
+    const fromList = matchedWords(message, wordsOf(lists, "human_request"));
+    if (fromList.length) return { keyword: fromList[0], priority: "high" };
+    const shape = ENGLISH_SHAPES.map((pattern) => message.match(pattern)).find(Boolean);
+    if (shape) return { keyword: shape[0], priority: "high" };
+  }
   const custom = includeCustom
     ? customWords.map(normalise).filter(Boolean).find((word) => message.includes(word))
     : null;
   return custom ? { keyword: custom, priority: "high" } : null;
 };
 
-exports.DEFAULT_CUSTOM_HANDOFF_KEYWORDS = DEFAULT_CUSTOM_HANDOFF_KEYWORDS;
-exports.DEFAULT_CUSTOM_HANDOFF_KEYWORDS_VERSION = DEFAULT_CUSTOM_HANDOFF_KEYWORDS_VERSION;
+exports.DEFAULT_CUSTOM_HANDOFF_KEYWORDS = CUSTOM_HANDOFF_KEYWORDS;
+exports.DEFAULT_CUSTOM_HANDOFF_KEYWORDS_VERSION = 2;

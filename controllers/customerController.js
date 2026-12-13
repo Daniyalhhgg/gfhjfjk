@@ -3,6 +3,7 @@
 
 const Chat = require('../models/Chat');
 const logger = require('../utils/logger');
+const { sendCaughtError } = require("../middleware/safeErrors");
 const Booking = require('../models/Booking');
 
 // ======================
@@ -44,10 +45,7 @@ exports.getAllCustomers = async (req, res) => {
 
   } catch (error) {
     logger.error("❌ Get All Customers Error:", error);
-    res.status(500).json({
-      success: false,
-      message: error.message
-    });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -90,10 +88,7 @@ exports.getCustomerDetails = async (req, res) => {
 
   } catch (error) {
     logger.error("❌ Get Customer Details Error:", error);
-    res.status(500).json({
-      success: false,
-      message: error.message
-    });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -123,9 +118,6 @@ exports.getCustomerByPhone = async (req, res) => {
 
   } catch (error) {
     logger.error("❌ Get Customer By Phone Error:", error);
-    res.status(500).json({
-      success: false,
-      message: error.message
-    });
+    sendCaughtError(req, res, error);
   }
 };

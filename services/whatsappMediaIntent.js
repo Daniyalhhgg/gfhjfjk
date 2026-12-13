@@ -1,47 +1,43 @@
-const PAYMENT_PROOF_REQUEST_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+const { wordsOf, matchedWords, peekKeywordLists } = require("./keywordService");
+const { renderMessage } = require("./messageTemplates");
 
-const isRecentPaymentProofRequest = (message, createdAt, now = Date.now()) => {
+// Did the bot ask this customer for a payment proof recently, and what do we answer when we cannot read a picture?
+// Every word comes from the CRM word lists ("send_request", "payment_proof_terms") and every sentence from the
+// message templates (steps P4.2 and P4.3). Only the time window and the sentence shapes stay in code.
+const PAYMENT_PROOF_REQUEST_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+const NEARBY = 120;
+
+// Two words of the same message close to each other: "send ... screenshot" or "screenshot ... send".
+const bothNearby = (text, first, second) => first.some((one) => second.some((two) => {
+  const a = text.indexOf(one);
+  const b = text.indexOf(two);
+  return a >= 0 && b >= 0 && Math.abs(a - b) <= NEARBY;
+}));
+
+// lists: word lists from loadKeywordLists. Without them the cached or starting lists are used.
+const isRecentPaymentProofRequest = (message, createdAt, now = Date.now(), options = {}) => {
   const timestamp = new Date(createdAt).getTime();
   if (!message || !Number.isFinite(timestamp) || timestamp > now) return false;
   if (now - timestamp > PAYMENT_PROOF_REQUEST_WINDOW_MS) return false;
 
-  const requestAction = /(?:send|share|upload|attach|resend|bhej|بھیج)/i;
-  const proofTerm = /(?:payment|advance|screenshot|screen\s*shot|receipt|proof|slip|ادائیگی|ایڈوانس|رسید|اسکرین\s*شاٹ)/i;
-  const text = String(message);
-  const explicitRequest = (
-    (requestAction.test(text) && proofTerm.test(text))
-    && /(?:send|share|upload|attach|resend|bhej|بھیج).{0,120}(?:payment|advance|screenshot|screen\s*shot|receipt|proof|slip|ادائیگی|ایڈوانس|رسید|اسکرین\s*شاٹ)|(?:payment|advance|screenshot|screen\s*shot|receipt|proof|slip|ادائیگی|ایڈوانس|رسید|اسکرین\s*شاٹ).{0,120}(?:send|share|upload|attach|resend|bhej|بھیج)/is.test(text)
-  );
-  const awaitingProofToConfirmBooking = proofTerm.test(text)
-    && (
-      /(?:payment|advance|screenshot|screen\s*shot|receipt|proof|slip).{0,100}(?:milne|milnay|receive|received|verify|verification)/i.test(text)
-      || /(?:ادائیگی|ایڈوانس|اسکرین\s*شاٹ|ثبوت|رسید).{0,100}(?:موصول|تصدیق)/u.test(text)
-    )
-    && (
-      /(?:booking|reservation).{0,80}(?:will be confirmed|confirmed only after|confirm hogi|confirm hone ke baad)/i.test(text)
-      || /بکنگ.{0,80}کنفرم.{0,40}(?:ہوگی|ہو جائے گی|ہوئے گی)/u.test(text)
-    );
-  return explicitRequest || awaitingProofToConfirmBooking;
+  const text = String(message).toLowerCase();
+  const lists = options.lists || peekKeywordLists(options.restaurantId);
+  const sendWords = matchedWords(text, wordsOf(lists, "send_request"));
+  const proofWords = matchedWords(text, wordsOf(lists, "payment_proof_terms"));
+  if (sendWords.length && proofWords.length && bothNearby(text, sendWords, proofWords)) return true;
+
+  // "the booking is confirmed once the payment is received" also counts as asking for the proof.
+  const received = matchedWords(text, wordsOf(lists, "proof_received_words"));
+  const confirms = matchedWords(text, wordsOf(lists, "booking_confirm_words"));
+  return Boolean(proofWords.length && received.length && confirms.length);
 };
 
-const mediaUnreadableReply = (language, mediaType, humanSupportAvailable = false) => {
-  const isImage = mediaType === "image";
-  if (language === "ur") {
-    const item = isImage ? "تصویر دیکھ یا پڑھ" : "فائل کھول یا پڑھ";
-    return humanSupportAvailable
-      ? `سر، معذرت، میں یہاں ${item} نہیں سکتا۔ اگر آپ چاہیں تو میں آپ کو کسٹمر سروس سے ملا سکتا ہوں؛ وہ آپ کی مدد کر سکتے ہیں۔`
-      : `سر، معذرت، میں یہاں ${item} نہیں سکتا۔ کسٹمر سروس اس وقت دستیاب نہیں ہے۔ تصویر میں موجود متن یا اپنا سوال یہاں لکھ دیں، میں مدد کی کوشش کروں گا۔`;
-  }
-  if (language === "roman") {
-    const item = isImage ? "tasveer dekh ya parh" : "file khol ya parh";
-    return humanSupportAvailable
-      ? `Sir, maazrat, main yahan ${item} nahi sakta. Agar aap chahein to main aapko customer service se connect kar sakta hoon; woh aapki madad kar sakte hain.`
-      : `Sir, maazrat, main yahan ${item} nahi sakta. Customer service is waqt available nahi hai. Tasveer ka text ya apna sawal yahan likh dein, main madad ki koshish karunga.`;
-  }
-  const item = isImage ? "view or read this picture" : "open or read this file";
-  return humanSupportAvailable
-    ? `Sorry, I can't ${item} here. If you'd like, I can connect you with customer service; they can help you.`
-    : `Sorry, I can't ${item} here. Customer service isn't available right now. Please type the text or your question, and I'll try to help.`;
+// What the customer hears when the bot cannot read what they sent. The wording lives in the message templates.
+const mediaUnreadableReply = async (language, mediaType, humanSupportAvailable = false, options = {}) => {
+  const kind = mediaType === "image" ? "image" : "file";
+  const key = `media_unreadable_${kind}_${humanSupportAvailable ? "support" : "no_support"}`;
+  const rendered = await renderMessage(key, language, {}, { restaurantId: options.restaurantId });
+  return rendered.text;
 };
 
-module.exports = { isRecentPaymentProofRequest, mediaUnreadableReply };
+module.exports = { isRecentPaymentProofRequest, mediaUnreadableReply, PAYMENT_PROOF_REQUEST_WINDOW_MS };

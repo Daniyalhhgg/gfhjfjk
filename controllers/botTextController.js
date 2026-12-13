@@ -2,6 +2,7 @@ const KeywordList = require("../models/KeywordList");
 const MessageTemplate = require("../models/MessageTemplate");
 const AppError = require("../errors/AppError");
 const { recordAudit } = require("../services/auditLog");
+const { applyAgentVoice } = require("../services/agentVoice");
 const { loadKeywordLists, clearKeywordCache, validateKeywordInput } = require("../services/keywordService");
 const { loadTemplates, clearTemplateCache, renderMessage, validateTemplateInput } = require("../services/messageTemplates");
 const { resolveLanguage, setLanguage } = require("../services/languageService");
@@ -76,7 +77,11 @@ exports.saveTemplate = async (req, res, next) => {
 // The bot asks for a finished text instead of holding any text itself.
 exports.render = async (req, res, next) => {
   try {
-    const { key, language, vars } = req.body || {};
-    res.json({ success: true, data: await renderMessage(String(key || ""), language, vars && typeof vars === "object" ? vars : {}, { restaurantId: botRestaurant(req) }) });
+    const { key, language, vars, phone } = req.body || {};
+    const restaurantId = botRestaurant(req);
+    const rendered = await renderMessage(String(key || ""), language, vars && typeof vars === "object" ? vars : {}, { restaurantId });
+    // With a phone number the reply also carries the voice of the agent who owns this message's duty (step P4.10).
+    const text = await applyAgentVoice(rendered.text, { restaurantId, phone, duty: rendered.duty, language: rendered.language });
+    res.json({ success: true, data: { ...rendered, text } });
   } catch (error) { next(error); }
 };

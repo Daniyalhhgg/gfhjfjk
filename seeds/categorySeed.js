@@ -90,6 +90,7 @@ async function seedCategories(restaurantId = DEFAULT_RESTAURANT_ID) {
       const saved = have.get(base.name);
       const missing = {};
       if (!saved.template) missing.template = base.template;
+      if (!saved.slotKey && base.slotKey) missing.slotKey = base.slotKey;
       if (!saved.menuLabel && base.menuLabel) missing.menuLabel = base.menuLabel;
       if (saved.color === FIRST_SEED_COLORS[base.name]) missing.color = base.color;
       if (!saved.keywords && base.keywords) missing.keywords = base.keywords;

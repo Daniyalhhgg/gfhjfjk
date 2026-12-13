@@ -4,6 +4,9 @@ const { getSupportSettings, isSupportTypeAvailable, getNextSupportOpening, DEFAU
 const { sendWhatsAppText } = require("./whatsappText");
 const { digitsOnly } = require("../utils/phone");
 const { runDueBookingPaymentDeadlines } = require("./bookingPaymentDeadlineService");
+const { runOfferLifecycleIfDue } = require("./offerLifecycle");
+const { runSystemStatusAlertsIfDue } = require("./systemStatusAlerts");
+const { runNotificationEscalationIfDue } = require("./notificationEscalation");
 
 let timer = null;
 let running = false;
@@ -118,6 +121,12 @@ const runDueSupportActions = async (io) => {
     await expirePendingRequests(io);
     await processEscalations();
     await runDueBookingPaymentDeadlines(io);
+    // Offers end on their last day and staff hear a day before (step P3.8); this was imported but never called.
+    await runOfferLifecycleIfDue(io);
+    // Admins hear on the dashboard when a System status check fails (step P10.5).
+    await runSystemStatusAlertsIfDue(io);
+    // Unacknowledged events marked for WhatsApp go to the next person (step P8.9).
+    await runNotificationEscalationIfDue();
   } catch (error) {
     logger.error("Support automation run failed:", error);
   } finally {

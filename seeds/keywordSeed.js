@@ -3,6 +3,8 @@
 const KeywordList = require("../models/KeywordList");
 const { DEFAULT_RESTAURANT_ID } = require("../config/tenant");
 
+const EXTRA_KEYWORD_LISTS = require("./data/keyword-lists-extra.json");
+
 const DEFAULT_KEYWORD_LISTS = [
   {
     "key": "roman_urdu_strong",
@@ -252,7 +254,7 @@ const DEFAULT_KEYWORD_LISTS = [
       ]
     }
   }
-];
+].concat(EXTRA_KEYWORD_LISTS);
 
 async function seedKeywordLists(restaurantId = DEFAULT_RESTAURANT_ID) {
   for (const item of DEFAULT_KEYWORD_LISTS) {

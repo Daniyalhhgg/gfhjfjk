@@ -1,5 +1,6 @@
 const SupportSettings = require("../models/SupportSettings");
 const logger = require("../utils/logger");
+const { sendCaughtError } = require("../middleware/safeErrors");
 const {
   getSupportSettings,
   getSupportAvailability,
@@ -10,6 +11,7 @@ const {
   getLegacyServerFallbackNumber,
 } = require("../services/supportSettings");
 const { detectHumanRequest } = require("../services/handoffDetection");
+const { loadKeywordLists } = require("../services/keywordService");
 const { getCustomHandoffKeywords } = require("../services/handoffKeywords");
 const AgentRequest = require("../models/AgentRequest");
 
@@ -144,7 +146,7 @@ exports.getSettings = async (req, res) => {
     res.json({ success: true, data });
   } catch (error) {
     logger.error("Could not load support settings:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -183,7 +185,7 @@ exports.saveSettings = async (req, res) => {
     res.json({ success: true, data: settings.toObject() });
   } catch (error) {
     logger.error("Could not save support settings:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -200,7 +202,7 @@ exports.saveWhatsappAlertNumbers = async (req, res) => {
     res.json({ success: true, data: settings.whatsappAlertNumbers });
   } catch (error) {
     logger.error("Could not save WhatsApp alert numbers:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -220,6 +222,7 @@ exports.evaluateHandoff = async (req, res) => {
       ? detectHumanRequest(message, customWords, {
         includeBuiltIn: settings.explicitRequestsEnabled,
         includeCustom: settings.customKeywordsEnabled,
+        lists: await loadKeywordLists(restaurantId),
       })
       : null;
     const supportAvailability = getSupportAvailability(settings);
@@ -243,6 +246,6 @@ exports.evaluateHandoff = async (req, res) => {
     });
   } catch (error) {
     logger.error("Could not evaluate dynamic handoff rules:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };

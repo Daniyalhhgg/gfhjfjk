@@ -9,6 +9,7 @@ const {
 } = require("../controllers/serviceClosureController");
 const {
   getAgentPrompt,
+  previewAgentPrompt,
   updateAgentPrompt,
   resetAgentPrompt,
   getPublicAgentPrompt,
@@ -31,6 +32,7 @@ router.get("/booking-payment-policy/public", botAuth, getPublicBookingPaymentPol
 router.get("/agent-prompt/public", botAuth, getPublicAgentPrompt);
 router.get("/service-closures/status", botAuth, getPublicServiceClosures);
 router.get("/agent-prompt", auth, getAgentPrompt);
+router.get("/agent-prompt/preview", auth, previewAgentPrompt);
 router.put("/agent-prompt", auth, updateAgentPrompt);
 router.post("/agent-prompt/reset", auth, resetAgentPrompt);
 router.get("/ai-agents", auth, getAiAgentSettings);

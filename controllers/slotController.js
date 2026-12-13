@@ -1,5 +1,6 @@
 const Slot = require("../models/Slot");
 const logger = require("../utils/logger");
+const { sendCaughtError } = require("../middleware/safeErrors");
 const { getTimezone } = require("../services/hotelConfig");
 const Menu = require("../models/Menu");
 const { checkAvailability, checkDateAvailability, dateObject } = require("../services/availabilityService");
@@ -8,6 +9,10 @@ const { loadCategories, resolveCategorySync } = require("../services/categorySer
 
 // The names the slot calendar uses for services: every active service that has time windows or is not an event service.
 // A service can keep an older calendar key (slotKey) so slots saved before the Services page still match.
+// When a caller names no service, use the hotel's first service that has time windows. Nothing is named in code,
+// so a hotel with other services works the same (step P3.1).
+const defaultSlotCategory = async (restaurantId) => (await slotKeys(restaurantId))[0] || "";
+
 const slotKeys = async (restaurantId, { skipRooms = false } = {}) => (await loadCategories(restaurantId))
   .filter((item) => item.active !== false && (item.timeSlots?.length || item.kind !== "event") && !(skipRooms && item.kind === "room"))
   .map((item) => item.slotKey || item.name);
@@ -32,22 +37,24 @@ const parseDate = (s) => {
 
 exports.getAvailability = async (req, res) => {
   try {
-    const { date, time, persons, category = "Hi-Tea Buffet" } = req.query;
     const restaurantId = req.restaurantId;
     const CATEGORIES = await slotKeys(restaurantId);
+    const { date, time, persons } = req.query;
+    const category = req.query.category || CATEGORIES[0] || "";
     if (!CATEGORIES.includes(category)) return res.status(400).json({ success: false, message: `Invalid category. Must be one of: ${CATEGORIES.join(", ")}` });
     const data = await checkAvailability({ restaurantId, date, time, persons, category });
     res.json({ success: true, ...data });
   } catch (error) {
-    res.status(error.status || 500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
 exports.getDateAvailability = async (req, res) => {
   try {
-    const { date, persons, category = "Hi-Tea Buffet" } = req.query;
     const restaurantId = req.restaurantId;
     const CATEGORIES = await slotKeys(restaurantId);
+    const { date, persons } = req.query;
+    const category = req.query.category || CATEGORIES[0] || "";
     if (!CATEGORIES.includes(category)) {
       return res.status(400).json({ success: false, message: `Invalid category. Must be one of: ${CATEGORIES.join(", ")}` });
     }
@@ -63,7 +70,7 @@ exports.getDateAvailability = async (req, res) => {
     }
     res.json({ success: true, data });
   } catch (error) {
-    res.status(error.status || 500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -75,6 +82,9 @@ exports.getHiTeaSchedule = async (req, res) => {
     const restaurantId = req.restaurantId;
     if (!start) return res.status(400).json({ success: false, message: "from must be YYYY-MM-DD" });
     if (!Number.isInteger(days) || days < 1 || days > 31) return res.status(400).json({ success: false, message: "days must be an integer from 1 to 31" });
+    // The calendar this endpoint shows: the service the caller asked for, else the hotel's first one with windows.
+    const category = req.query.category || await defaultSlotCategory(restaurantId);
+    if (!category) return res.status(400).json({ success: false, message: "No service with time slots is set up yet." });
     const data = [];
     for (let offset = 0; offset < days; offset++) {
       const date = new Date(start);
@@ -84,15 +94,15 @@ exports.getHiTeaSchedule = async (req, res) => {
         restaurantId,
         date: dateKey,
         persons: 1,
-        category: "Hi-Tea Buffet",
+        category,
       });
-      const day = await Slot.findOne({ restaurantId, date, category: "Hi-Tea Buffet" }).select("note").lean();
+      const day = await Slot.findOne({ restaurantId, date, category }).select("note").lean();
       data.push({ date: dateKey, status: availability.dayStatus, note: day?.note || "", timeSlots: availability.timeSlots });
     }
     res.json({ success: true, data });
   } catch (error) {
     logger.error("getHiTeaSchedule error:", error);
-    res.status(error.status || 500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -123,7 +133,7 @@ const deriveStatus = (capacity, booked, manual) => {
   return "available";
 };
 
-const cleanTimeSlots = (input, category = "Hi-Tea Buffet", configuredLabels = []) => {
+const cleanTimeSlots = (input, category = "", configuredLabels = []) => {
   const fixedSlots = getCategoryTimeSlots(category, configuredLabels);
   if (!Array.isArray(input)) return { error: "timeSlots must be an array" };
   if (input.length !== fixedSlots.length) return { error: `Exactly ${fixedSlots.length} fixed time slots are required for ${category}` };
@@ -226,7 +236,7 @@ exports.getSlotsByMonth = async (req, res) => {
     res.json({ success: true, data: map, slotConfigs });
   } catch (error) {
     logger.error("❌ getSlotsByMonth Error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -272,7 +282,7 @@ exports.upsertSlot = async (req, res) => {
     res.json({ success: true, data: serialize(slot) });
   } catch (error) {
     logger.error("❌ upsertSlot Error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -347,7 +357,7 @@ exports.bulkUpdateSlots = async (req, res) => {
     res.json({ success: true, data: map });
   } catch (error) {
     logger.error("❌ bulkUpdateSlots Error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -356,7 +366,7 @@ exports.bulkUpdateSlots = async (req, res) => {
    GET /api/slots/public
        ?date=2026-10-15        (defaults to today in the restaurant timezone)
        &time=17:30             (defaults to the current time when date is today)
-       &category=Hi-Tea Buffet (optional)
+       &category=<service name>  (optional; the hotel's first service with time slots by default)
    Response includes status, timeSlots, activeSlot (the slot currently in progress),
    nextSlot, statusAtTime (available | limited | full | no_slot)
    ============================================= */
@@ -413,7 +423,7 @@ exports.getPublicSlots = async (req, res) => {
 
     res.json({ success: true, date, time, timezone: getTimezone(), data: result });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -474,6 +484,6 @@ exports.getUpcomingAvailability = async (req, res) => {
     res.json(body);
   } catch (error) {
     logger.error("getUpcomingAvailability error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };

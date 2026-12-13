@@ -4,6 +4,7 @@
 //   PRICE_CHECK_MODE=enforce  a difference stops the booking so staff can look at it
 //   PRICE_CHECK_TOLERANCE     the largest difference ignored, in the hotel currency (default 1)
 const { recordError } = require('./errorEvents');
+const { applyOffer } = require('./offers');
 
 const getMode = () => (String(process.env.PRICE_CHECK_MODE || '').trim().toLowerCase() === 'enforce' ? 'enforce' : 'shadow');
 
@@ -24,14 +25,16 @@ const billableGuests = (numberOfPersons, childPolicySnapshot) => {
 
 // Returns { status, expected, received, difference, billableGuests }.
 // status is "match", "mismatch" or "not_checked" (no per-person menu price to compute from).
-const checkBookingPrice = ({ menu, numberOfPersons, childPolicySnapshot, receivedTotal }) => {
+// An offer that can be used for this booking (already checked by offers.unusableReason) lowers the expected price.
+const checkBookingPrice = ({ menu, numberOfPersons, childPolicySnapshot, receivedTotal, offer = null }) => {
   const received = round2(receivedTotal);
   const unitPrice = Number(menu?.price);
   const guests = billableGuests(numberOfPersons, childPolicySnapshot);
   if (!Number.isFinite(unitPrice) || unitPrice <= 0 || guests === null) {
     return { status: 'not_checked', expected: null, received, difference: null, billableGuests: guests };
   }
-  const expected = round2(unitPrice * guests);
+  const offerResult = offer ? applyOffer(offer, { unitPrice, guests }) : null;
+  const expected = offerResult && offerResult.applied ? offerResult.total : round2(unitPrice * guests);
   const difference = round2(received - expected);
   return {
     status: Math.abs(difference) > getTolerance() ? 'mismatch' : 'match',
@@ -39,6 +42,7 @@ const checkBookingPrice = ({ menu, numberOfPersons, childPolicySnapshot, receive
     received,
     difference,
     billableGuests: guests,
+    ...(offerResult && offerResult.applied ? { offerDiscount: offerResult.discount, breakdown: offerResult.breakdown } : {}),
   };
 };
 

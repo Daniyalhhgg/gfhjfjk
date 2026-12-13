@@ -24,6 +24,23 @@ const MIN_JWT_SECRET_LENGTH = 16;
 
 const present = (env, key) => typeof env[key] === 'string' && env[key].trim() !== '';
 
+// Host names of a MongoDB connection string (a replica-set URI can list several).
+const mongoHosts = (uri) => {
+  const match = String(uri || '').match(/^mongodb(?:\+srv)?:\/\/(?:[^@/]*@)?([^/?]+)/i);
+  return match ? match[1].split(',').map((host) => host.replace(/:\d+$/, '').trim().toLowerCase()).filter(Boolean) : [];
+};
+
+// Step P10.1: a staging server must never reach the production database. With NODE_ENV=staging, PRODUCTION_DB_HOSTS
+// (comma separated host names of the production MongoDB) must be set and MONGODB_URI must not use any of them.
+const stagingProblems = (env) => {
+  if (String(env.NODE_ENV || '').trim().toLowerCase() !== 'staging') return [];
+  if (!present(env, 'PRODUCTION_DB_HOSTS')) return ['PRODUCTION_DB_HOSTS is missing: staging must list the production database hosts so it can refuse them'];
+  const production = env.PRODUCTION_DB_HOSTS.split(',').map((host) => host.trim().toLowerCase()).filter(Boolean);
+  const used = mongoHosts(env.MONGODB_URI);
+  const clash = used.filter((host) => production.includes(host));
+  return clash.length ? [`MONGODB_URI points at the production database (${clash.join(', ')}) while NODE_ENV=staging`] : [];
+};
+
 const checkEnv = (env = process.env) => {
   const errors = [];
   const warnings = [];
@@ -35,6 +52,8 @@ const checkEnv = (env = process.env) => {
     }
     if (!present(env, key)) errors.push(`${key} is missing: ${purpose}`);
   }
+
+  errors.push(...stagingProblems(env));
 
   if (present(env, 'JWT_SECRET') && env.JWT_SECRET.trim().length < MIN_JWT_SECRET_LENGTH) {
     errors.push(`JWT_SECRET is too short: use at least ${MIN_JWT_SECRET_LENGTH} random characters`);
@@ -62,4 +81,4 @@ const assertEnv = (env = process.env, { log = console, exit = process.exit } = {
   return false;
 };
 
-module.exports = { checkEnv, assertEnv, REQUIRED, RECOMMENDED };
+module.exports = { checkEnv, assertEnv, mongoHosts, REQUIRED, RECOMMENDED };

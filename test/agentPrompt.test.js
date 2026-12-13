@@ -35,18 +35,18 @@ test("uses the assigned Customer Inquiries agent name for customer-facing identi
     { name: "Nova", role: "Data Managing", pages: ["customers"] },
   ]);
 
-  assert.ok(instruction.includes('assigned to the Customer Inquiries page is "Sana"'));
+  assert.ok(instruction.includes('owns the conversation duty is "Sana"'));
   assert.ok(instruction.includes('identify yourself as "Sana"'));
 });
 
-test("uses the fallback name when no agent is assigned to Customer Inquiries", () => {
+test("never invents a name when no agent owns the conversation", () => {
   const instruction = buildCustomerAgentIdentityInstruction([
     { name: "Remy", role: "Follow-up", pages: ["Reminderspage"] },
     { name: "Nova", role: "Data Managing", pages: ["customers"] },
   ]);
 
-  assert.ok(instruction.includes('use the fallback name "Ava"'));
-  assert.ok(instruction.includes('identify yourself as "Ava"'));
+  assert.ok(instruction.includes("No agent owns the conversation duty yet"));
+  assert.ok(!instruction.includes("Ava"));
 });
 
 test("prefers the Query Handling agent among multiple Customer Inquiries assignments", () => {

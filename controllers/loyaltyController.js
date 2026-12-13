@@ -1,11 +1,12 @@
 const Booking = require("../models/Booking");
 const logger = require("../utils/logger");
+const { sendCaughtError } = require("../middleware/safeErrors");
 const Setting = require("../models/Setting");
 const Menu = require("../models/Menu");
 const { resolveCategory } = require("../services/categoryService");
 const menuCategoryForPackage = require("../utils/menuCategory");
 
-const normalizePhone = (value) => String(value || "").replace(/\D/g, "");
+const { digitsOnly: normalizePhone } = require("../utils/phone");
 const ordinal = (number) => {
   const mod100 = number % 100;
   if (mod100 >= 11 && mod100 <= 13) return `${number}th`;
@@ -42,7 +43,7 @@ exports.getLoyalty = async (req, res) => {
     res.json({ success: true, data: { visitCount, visitsForReward, visitsRemaining, rewardText: config.rewardText, rewardEarned, enabled: config.enabled, message } });
   } catch (error) {
     logger.error("getLoyalty error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -57,7 +58,7 @@ exports.getLoyaltySettings = async (req, res) => {
     res.json({ success: true, data: setting.loyalty });
   } catch (error) {
     logger.error("getLoyaltySettings error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -85,6 +86,6 @@ exports.updateLoyaltySettings = async (req, res) => {
     res.json({ success: true, data: setting.loyalty });
   } catch (error) {
     logger.error("updateLoyaltySettings error:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };

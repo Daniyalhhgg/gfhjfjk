@@ -22,6 +22,7 @@ router.post("/message-templates/render", botAuth, controller.render);
 // Booking draft and child policy engine (step P4.11).
 router.post("/bot/draft/update", botAuth, draftController.update);
 router.post("/bot/check-reply", botAuth, draftController.checkReply);
+router.get("/bot/customer-brief", botAuth, draftController.customerBrief);
 // Customer profile for the bot (step P5.2).
 router.get("/bot/customer/:phone", botAuth, customerProfile.botView);
 router.post("/bot/customer/preferences", botAuth, customerProfile.botUpdate);

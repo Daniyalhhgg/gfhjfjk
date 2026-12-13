@@ -55,3 +55,21 @@ test('assertEnv returns true and does not exit for a complete environment', () =
   assert.equal(ok, true);
   assert.equal(exited, false);
 });
+
+// P10.1: staging refuses the production database.
+test('a staging server with the production database host refuses to start', () => {
+  const staging = { ...complete, NODE_ENV: 'staging', PRODUCTION_DB_HOSTS: 'prodcluster.abc12.mongodb.net' };
+  assert.deepEqual(checkEnv({ ...staging, MONGODB_URI: 'mongodb+srv://user:pass@stagingcluster.abc12.mongodb.net/hotel_bot' }).errors, []);
+  const clash = checkEnv({ ...staging, MONGODB_URI: 'mongodb+srv://user:pass@ProdCluster.abc12.mongodb.net/hotel_bot?retryWrites=true' }).errors;
+  assert.ok(clash.some((line) => line.includes('production database (prodcluster.abc12.mongodb.net)')));
+  assert.equal(clash.join(' ').includes('pass'), false, 'the password is never printed');
+  const missing = checkEnv({ ...complete, NODE_ENV: 'staging' }).errors;
+  assert.ok(missing.some((line) => line.startsWith('PRODUCTION_DB_HOSTS is missing')));
+  assert.deepEqual(checkEnv({ ...complete, NODE_ENV: 'production' }).errors, [], 'only staging is checked');
+});
+
+test('replica-set connection strings are read host by host', () => {
+  const { mongoHosts } = require('../config/env');
+  assert.deepEqual(mongoHosts('mongodb://u:p@a.example.com:27017,b.example.com:27018/db?replicaSet=rs0'), ['a.example.com', 'b.example.com']);
+  assert.deepEqual(mongoHosts('not a uri'), []);
+});

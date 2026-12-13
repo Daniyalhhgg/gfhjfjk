@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const logger = require("../utils/logger");
+const { sendCaughtError } = require("../middleware/safeErrors");
 const BroadcastSchedule = require("../models/BroadcastSchedule");
 const { validateBroadcastSchedule } = require("../utils/serverBroadcastSchedule");
 const { validateBroadcastScheduleCampaign } = require("./broadcastController");
@@ -29,8 +30,8 @@ function campaignPayload(body) {
   };
 }
 
-function sendError(res, error) {
-  return res.status(error.status || 500).json({ success: false, message: error.message || "Broadcast schedule request failed." });
+function sendError(req, res, error) {
+  return sendCaughtError(req, res, error);
 }
 
 exports.listBroadcastSchedules = async (req, res) => {
@@ -39,7 +40,7 @@ exports.listBroadcastSchedules = async (req, res) => {
     return res.json({ success: true, jobs });
   } catch (error) {
     logger.error("listBroadcastSchedules error:", error.message);
-    return sendError(res, error);
+    return sendError(req, res, error);
   }
 };
 
@@ -58,7 +59,7 @@ exports.createBroadcastSchedule = async (req, res) => {
     return res.status(201).json({ success: true, job });
   } catch (error) {
     logger.error("createBroadcastSchedule error:", error.message);
-    return sendError(res, error);
+    return sendError(req, res, error);
   }
 };
 
@@ -95,7 +96,7 @@ exports.updateBroadcastSchedule = async (req, res) => {
     return res.json({ success: true, job: update });
   } catch (error) {
     logger.error("updateBroadcastSchedule error:", error.message);
-    return sendError(res, error);
+    return sendError(req, res, error);
   }
 };
 
@@ -111,7 +112,7 @@ exports.runBroadcastScheduleNow = async (req, res) => {
     return res.json({ success: true, job, message: "Broadcast queued to run now." });
   } catch (error) {
     logger.error("runBroadcastScheduleNow error:", error.message);
-    return sendError(res, error);
+    return sendError(req, res, error);
   }
 };
 
@@ -127,6 +128,6 @@ exports.deleteBroadcastSchedule = async (req, res) => {
     return res.json({ success: true });
   } catch (error) {
     logger.error("deleteBroadcastSchedule error:", error.message);
-    return sendError(res, error);
+    return sendError(req, res, error);
   }
 };

@@ -1,5 +1,6 @@
 const Setting = require("../models/Setting");
 const logger = require("../utils/logger");
+const { sendCaughtError } = require("../middleware/safeErrors");
 
 const { DEFAULT_RESTAURANT_ID: DEFAULT_RESTAURANT } = require("../config/tenant");
 const { getHotel, clearHotelCache, isValidTimezone } = require("../services/hotelConfig");
@@ -43,7 +44,7 @@ exports.getHotelSettings = async (req, res) => {
     });
   } catch (error) {
     logger.error("Could not load hotel settings:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -63,7 +64,7 @@ exports.saveHotelSettings = async (req, res) => {
     res.json({ success: true, data: { stored: setting.hotel, effective: await getHotel(req.admin.restaurantId) } });
   } catch (error) {
     logger.error("Could not save hotel settings:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -99,7 +100,7 @@ exports.getHotelInfo = async (req, res) => {
     });
   } catch (error) {
     logger.error("Could not load hotel information:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -124,7 +125,7 @@ exports.saveHotelInfo = async (req, res) => {
     res.json({ success: true, data: setting.hotelInfo });
   } catch (error) {
     logger.error("Could not save hotel information:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };
 
@@ -145,6 +146,6 @@ exports.getPublicHotelInfo = async (req, res) => {
     });
   } catch (error) {
     logger.error("Could not load hotel information for WhatsApp:", error);
-    res.status(500).json({ success: false, message: error.message });
+    sendCaughtError(req, res, error);
   }
 };

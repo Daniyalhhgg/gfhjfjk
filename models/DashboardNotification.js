@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { EVENT_CODES } = require("../config/notificationEvents");
 
 const dashboardNotificationSchema = new mongoose.Schema({
   restaurantId: { type: String, required: true, trim: true, index: true },
@@ -6,13 +7,18 @@ const dashboardNotificationSchema = new mongoose.Schema({
   type: {
     type: String,
     required: true,
-    enum: ["new_booking", "booking_cancelled", "customer_agreed", "customer_declined", "human_agent", "customer_frustrated", "customer_info_needed", "payment_received", "payment_proof_received", "payment_deadline", "security_account_changed", "broadcast_failed"],
+    // The event catalogue (step P8.9): config/notificationEvents.js.
+    enum: EVENT_CODES,
   },
   title: { type: String, required: true, trim: true, maxlength: 160 },
   message: { type: String, required: true, trim: true, maxlength: 1000 },
   entityType: { type: String, default: "", trim: true, maxlength: 40 },
   entityId: { type: String, default: "", trim: true, maxlength: 100 },
   readAt: { type: Date, default: null, index: true },
+  // Acknowledged: someone has taken care of it; a repeating sound stops and no escalation follows (step P8.9).
+  acknowledgedAt: { type: Date, default: null, index: true },
+  acknowledgedBy: { id: { type: String, default: "" }, name: { type: String, default: "" } },
+  escalatedAt: { type: Date, default: null },
 }, { timestamps: true });
 
 dashboardNotificationSchema.index({ restaurantId: 1, sourceKey: 1 }, { unique: true });

@@ -5,6 +5,8 @@
 const SEVERITY = Object.freeze({ INFO: 'info', WARNING: 'warning', ERROR: 'error', CRITICAL: 'critical' });
 
 const ERROR_CATALOG = Object.freeze({
+  PAYMENT_PROOF_AI_NOT_CONFIGURED: { severity: SEVERITY.WARNING, httpStatus: 503, actionKey: 'configure_payment_proof_ai', message: 'Payment screenshot reading is on, but the AI model or API key is missing. Screenshots are handled by the older rule until it is fixed.' },
+  PAYMENT_PROOF_AI_FAILED: { severity: SEVERITY.WARNING, httpStatus: 502, actionKey: 'retry_or_report', message: 'A payment screenshot could not be read by the AI. It was handled by the older rule and staff should check it.' },
   INTERNAL_ERROR: { severity: SEVERITY.ERROR, httpStatus: 500, actionKey: 'retry_or_report', message: 'Something went wrong on our side. Please try again. If it keeps happening, quote the reference id.' },
   VALIDATION_FAILED: { severity: SEVERITY.WARNING, httpStatus: 400, actionKey: 'fix_input', message: 'Some of the information sent is missing or not valid.' },
   INVALID_JSON: { severity: SEVERITY.WARNING, httpStatus: 400, actionKey: 'fix_input', message: 'The request body is not valid JSON.' },
@@ -20,6 +22,7 @@ const ERROR_CATALOG = Object.freeze({
   WHATSAPP_SEND_FAILED: { severity: SEVERITY.ERROR, httpStatus: 502, actionKey: 'resend_message', message: 'The WhatsApp message could not be sent.' },
   WHATSAPP_RATE_LIMITED: { severity: SEVERITY.WARNING, httpStatus: 429, actionKey: 'wait_and_retry', message: 'WhatsApp is limiting messages right now. Please try again shortly.' },
   WA_OUTSIDE_24H: { severity: SEVERITY.WARNING, httpStatus: 422, actionKey: 'use_template', message: 'The customer has not written in the last 24 hours, so only an approved template can be sent.' },
+  WA_RECIPIENT_NOT_ALLOWED: { severity: SEVERITY.WARNING, httpStatus: 422, actionKey: 'add_allowed_recipient', message: 'This number is not on the allowed list of the WhatsApp app (test mode). Add it in Meta, or move the app to live mode.' },
   WA_UNDELIVERABLE: { severity: SEVERITY.WARNING, httpStatus: 422, actionKey: 'check_number', message: 'WhatsApp could not deliver to this number. Check the number or remove it.' },
   WA_RATE_LIMIT: { severity: SEVERITY.WARNING, httpStatus: 429, actionKey: 'retried_automatically', message: 'WhatsApp is limiting messages right now. The message is retried automatically.' },
   WA_TOKEN_EXPIRED: { severity: SEVERITY.CRITICAL, httpStatus: 401, actionKey: 'renew_whatsapp_token', message: 'The WhatsApp access token has expired. An admin must renew it.' },
@@ -39,6 +42,8 @@ const ERROR_CATALOG = Object.freeze({
   TEMPLATE_INVALID: { severity: SEVERITY.WARNING, httpStatus: 400, actionKey: 'fix_input', message: 'The message template is not valid.' },
   TEMPLATE_MISSING: { severity: SEVERITY.ERROR, httpStatus: 404, actionKey: 'add_template', message: 'No message template exists with this key.' },
   TEMPLATE_TRANSLATION_MISSING: { severity: SEVERITY.WARNING, httpStatus: 200, actionKey: 'add_translation', message: 'A message template has no text in the customer language, so the default language was used.' },
+  AGENT_DUTY_UNASSIGNED: { severity: SEVERITY.WARNING, httpStatus: 400, actionKey: 'fix_input', message: 'Every duty needs an agent. Assign the missing duty before saving.' },
+  AGENT_DUTY_CONFLICT: { severity: SEVERITY.WARNING, httpStatus: 400, actionKey: 'fix_input', message: 'A duty can belong to one agent only. Remove it from the other agent.' },
   LANGUAGE_INVALID: { severity: SEVERITY.WARNING, httpStatus: 400, actionKey: 'fix_input', message: 'The language is not valid. Use en, roman or ur.' },
   ADULTS_REQUIRED: { severity: SEVERITY.WARNING, httpStatus: 200, actionKey: 'fix_input', message: 'At least one adult is needed for a booking.' },
   CHILD_BAND_UNCLEAR: { severity: SEVERITY.WARNING, httpStatus: 200, actionKey: 'fix_input', message: 'The children need to be counted per age group.' },
@@ -60,6 +65,7 @@ const ERROR_CATALOG = Object.freeze({
   ACTIVITY_APPEND_ONLY: { severity: SEVERITY.ERROR, httpStatus: 403, actionKey: 'none', message: 'The activity history cannot be changed or deleted.' },
   REPLY_LANGUAGE_MISMATCH: { severity: SEVERITY.WARNING, httpStatus: 200, actionKey: 'none', message: 'The bot reply was written in a different language than the customer uses.' },
   CLIENT_ERROR_REPORTED: { severity: SEVERITY.ERROR, httpStatus: 202, actionKey: 'none', message: 'A problem in the CRM screen was reported.' },
+  EXPORT_TOO_LARGE: { severity: SEVERITY.WARNING, httpStatus: 413, actionKey: 'narrow_filters', message: 'The export is too large for one file. Choose a shorter period or fewer columns.' },
   WORKFLOW_ERROR_REPORTED: { severity: SEVERITY.ERROR, httpStatus: 202, actionKey: 'none', message: 'A problem in the WhatsApp bot workflow was reported.' },
 });
 

@@ -94,6 +94,7 @@ const weddingBookingSchema = new mongoose.Schema({
     generatedAt: { type: Date, default: null },
   },
   paymentProofUrl: { type: String, default: "" },
+  paymentProofCheck: { type: mongoose.Schema.Types.Mixed, default: null }, // AI reading of the proof (step P2.7)
   paymentProofConfirmedByCustomer: { type: Boolean, default: null },
   paymentProofRejectionReason: { type: String, default: "", maxlength: 500 },
   paymentVerified: { type: Boolean, default: false },

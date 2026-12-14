@@ -9,6 +9,17 @@ const MEDIA_TEMPLATE_ENV = {
   },
 };
 
+// Meta rejects a template field that holds a line break, a tab or more than 4 spaces in a row (error 132018).
+// Lines are kept apart with " | " so a multi-line broadcast still reads in order.
+function templateParamText(value, max = 1024) {
+  return String(value || "")
+    .split(/[\r\n]+/)
+    .map((line) => line.replace(/[\t ]+/g, " ").trim())
+    .filter(Boolean)
+    .join(" | ")
+    .slice(0, max);
+}
+
 function getMediaTemplateConfig(type, env = process.env) {
   const keys = MEDIA_TEMPLATE_ENV[type];
   if (!keys) return null;
@@ -51,7 +62,7 @@ function buildMediaTemplatePayload(to, message, media, template) {
         },
         {
           type: "body",
-          parameters: [{ type: "text", text: message.slice(0, 1024) }],
+          parameters: [{ type: "text", text: templateParamText(message) }],
         },
       ],
     },
@@ -59,6 +70,7 @@ function buildMediaTemplatePayload(to, message, media, template) {
 }
 
 module.exports = {
+  templateParamText,
   getMediaTemplateConfig,
   buildNativeMediaPayload,
   buildMediaTemplatePayload,

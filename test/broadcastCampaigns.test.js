@@ -315,6 +315,13 @@ test("template parameters are filled from the CRM values chosen for each positio
   assert.deepEqual(bodyParameters({ bodyParams: [] }, { message: "Offer" }), [{ type: "text", text: "Offer" }]);
 });
 
+// Meta error 132018: a template field cannot hold a line break, a tab or more than 4 spaces in a row.
+test("template parameters never carry line breaks, tabs or long runs of spaces", () => {
+  const [param] = bodyParameters({ bodyParams: ["message"] }, { message: "Special offer!\r\n\n20% off\tHi-Tea      today \n  " });
+  assert.equal(param.text, "Special offer! | 20% off Hi-Tea today");
+  assert.doesNotMatch(param.text, /[\r\n\t]| {5,}/);
+});
+
 test("the old .env templates are used until the library has an approved one", async () => {
   const WhatsAppTemplate = require("../models/WhatsAppTemplate");
   WhatsAppTemplate.find = () => ({ lean: async () => [] });

@@ -1,7 +1,7 @@
 const WhatsAppTemplate = require("../models/WhatsAppTemplate");
 const waClient = require("./whatsappClient");
 const AppError = require("../errors/AppError");
-const { getMediaTemplateConfig } = require("../utils/broadcastMedia");
+const { getMediaTemplateConfig, templateParamText } = require("../utils/broadcastMedia");
 
 // The library of Meta-approved templates (step P7.6). Meta owns name, status and parameters; staff choose the purposes and
 // the default per purpose, header type and language. The old .env template names stay as a fallback until the library is filled.
@@ -115,7 +115,7 @@ const bodyParameters = (template, context) => {
   const count = template.bodyParamCount || (template.bodyParams || []).length || 1;
   const sources = template.bodyParams && template.bodyParams.length ? template.bodyParams : ["message"];
   const values = { message: context.message || "", customer_name: context.customerName || "", category: context.category || "" };
-  return Array.from({ length: count }, (_, index) => ({ type: "text", text: String(values[sources[index] || sources[0]] || "").slice(0, 1024) }));
+  return Array.from({ length: count }, (_, index) => ({ type: "text", text: templateParamText(values[sources[index] || sources[0]]) }));
 };
 
 // The environment-variable templates used before the library existed.

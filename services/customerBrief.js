@@ -52,7 +52,9 @@ const bookingLine = (row, kind) => ({
 // Warnings the bot must respect. Each one is a stored fact, such as a refused advance or a request for a person.
 const cautionsOf = ({ standard, events, requests, profile }) => {
   const cautions = [];
-  for (const row of [...standard, ...events]) {
+  // Only an open booking can still be refused: a cancelled or finished one keeps its old reason, which is not a warning.
+  const open = (row) => !CLOSED_STATUSES.includes(row.status) && !CLOSED_STAGES.includes(row.stage);
+  for (const row of [...standard, ...events].filter(open)) {
     if (row.paymentDeclineReason) cautions.push({ code: "advance_refused", detail: clip(row.paymentDeclineReason), bookingId: String(row._id) });
     else if (["payment_declined", "rejected"].includes(row.paymentStatus)) cautions.push({ code: "advance_refused", detail: "", bookingId: String(row._id) });
   }

@@ -84,3 +84,13 @@ test("the endpoint is bot-only and returns the brief", async () => {
   assert.equal(layer.route.stack[0].name, "botAuth");
   assert.equal(typeof controller.customerBrief, "function");
 });
+
+test("a cancelled or finished booking is not a refused-advance warning", async () => {
+  const brief = await buildBrief(HOTEL, PHONE, models({
+    Booking: { find: () => chain([
+      { _id: "b1", status: "cancelled", paymentStatus: "rejected", paymentDeclineReason: "Duplicate booking" },
+      { _id: "b2", status: "completed", paymentStatus: "payment_declined", paymentDeclineReason: "Old reason" },
+    ]) },
+  }));
+  assert.deepEqual(brief.cautions.map((item) => item.code), []);
+});

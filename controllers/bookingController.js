@@ -40,6 +40,7 @@ const { isRecentPaymentProofRequest, mediaUnreadableReply } = require("../servic
 const { renderMessage } = require("../services/messageTemplates");
 const { loadKeywordLists, wordsOf, matchedWords } = require("../services/keywordService");
 const paymentProof = require("../services/paymentProofService");
+const { findSameOpenBooking } = require("../services/bookingDuplicates");
 const { detectLanguageNow } = require("../services/languageService");
 
 const cleanEnvValue = (value) => String(value ?? "")
@@ -782,6 +783,9 @@ exports.createBookingFromWhatsApp = async (req, res) => {
         }).format(new Date(payload.bookingDate))
         : "";
     if (!requestedDate) return res.status(400).json({ success: false, message: "A valid booking date is required." });
+    // The customer confirmed the same booking again: answer with the booking already saved, never a second one.
+    const sameOpenBooking = await findSameOpenBooking(payload);
+    if (sameOpenBooking) return respondWithExistingBooking(res, sameOpenBooking);
     const serviceSetting = await Setting.findOne({ restaurantId: assignedRestaurantId }).select("serviceClosures").lean();
     let requestDates = [requestedDate];
     if (roomBooking) {

@@ -927,8 +927,11 @@ exports.updateBookingStatus = async (req, res) => {
     }
     let cancellationWarning = "";
     let cancellationMessage = "";
+    // A staff cancellation whose message never went out ("failed", or stuck on "not_sent") can be sent again.
+    const messageStillOwed = booking.cancellationMessageStatus === "failed" ||
+      (booking.cancellationMessageStatus === "not_sent" && booking.cancelledBy?.type === "staff");
     const shouldNotifyCancellation = status === "cancelled" &&
-      (previousStatus !== "cancelled" || booking.cancellationMessageStatus === "failed");
+      (previousStatus !== "cancelled" || messageStillOwed);
     if (status === "cancelled" && previousStatus !== "cancelled") {
       booking.cancellationMessageStatus = "not_sent";
       booking.cancellationMessageError = "";
@@ -948,7 +951,7 @@ exports.updateBookingStatus = async (req, res) => {
         void notifyDashboard(req, booking, "booking_cancelled", "Booking cancelled", `${booking.customerName || "Customer"} · ${booking.package || "Booking"}`);
       }
       if (shouldNotifyCancellation) {
-        cancellationMessage = await buildCustomerCancellationMessage(booking.customerLanguage, cancellationReason, { restaurantId });
+        cancellationMessage = await buildCustomerCancellationMessage(booking.customerLanguage, cancellationReason, { restaurantId: booking.restaurantId });
         try {
           await sendWhatsAppText(booking.customerPhone, cancellationMessage);
           booking.cancellationMessageStatus = "sent";

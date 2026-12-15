@@ -23,7 +23,7 @@ const toClient = (doc) => {
     id: String(item._id),
     phone: item.customerPhone,
     name: item.customerName || "",
-    type: item.reason === "bot_handoff" ? "bot" : "human",
+    type: item.reason === "bot_error" ? "error" : item.reason === "bot_handoff" ? "bot" : "human",
     keyword: item.keyword || "",
     priority: item.priority,
     status: item.status,
@@ -80,12 +80,13 @@ const requestDeadlines = (settings, createdAt = new Date()) => {
  * Create a new agent request for a customer, or add to the one that is already open/taken.
  * Used by the n8n hand-off route and by the chat logger when a customer asks for a person.
  */
-async function upsertAgentRequest({ io, restaurantId = DEFAULT_RESTAURANT, phone, name = "", text = "", reason = "human_requested", keyword = "", priority = "high" }) {
+// ignoreSchedule: the bot itself failed, so staff must see the request even outside support hours.
+async function upsertAgentRequest({ io, restaurantId = DEFAULT_RESTAURANT, phone, name = "", text = "", reason = "human_requested", keyword = "", priority = "high", ignoreSchedule = false }) {
   const key = phoneKey(phone);
   if (key.length < 7) return null;
 
   const existing = await AgentRequest.findOne({ restaurantId, phoneKey: key, status: { $in: ["open", "taken"] } }).sort({ createdAt: -1 });
-  if (!existing) {
+  if (!existing && !ignoreSchedule) {
     const settings = await getSupportSettings(restaurantId);
     const supportAvailability = getSupportAvailability(settings);
     if (!isSupportTypeAvailable(settings, "human_request")) {
@@ -185,9 +186,10 @@ exports.createFromWhatsApp = async (req, res) => {
       phone,
       name: String(req.body.customerName || "").trim(),
       text: String(req.body.message || "").trim(),
-      reason: req.body.reason === "human_requested" ? "human_requested" : "bot_handoff",
-      keyword: String(req.body.keyword || "").trim(),
+      reason: ["human_requested", "bot_error"].includes(req.body.reason) ? req.body.reason : "bot_handoff",
+      keyword: String(req.body.keyword || "").trim().slice(0, 160),
       priority: "high",
+      ignoreSchedule: req.body.reason === "bot_error",
     });
     // Optional WhatsApp alert for the CS team (used when the bot could not finish something, e.g. saving a booking).
     let csWarning = "";

@@ -104,6 +104,38 @@ const getNextSupportOpening = (settings, now = new Date(), type = "human_request
   return null;
 };
 
+// The weekly support hours as one line, for example "Monday–Saturday 10:00 AM–5:00 PM". Day names come from the
+// language's own calendar words (Intl), so no translation lives in code. Monday comes first, as staff read the week.
+const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
+const dayName = (day, language) => new Intl.DateTimeFormat(language === "ur" ? "ur-PK" : "en-US", { weekday: "long", timeZone: "UTC" })
+  .format(new Date(Date.UTC(2024, 0, 7 + day))); // 7 January 2024 was a Sunday
+const clockTime = (value) => {
+  const [hours, minutes] = String(value || "00:00").split(":").map(Number);
+  const suffix = hours >= 12 ? "PM" : "AM";
+  return `${hours % 12 || 12}:${String(minutes || 0).padStart(2, "0")} ${suffix}`;
+};
+const formatSupportHours = (settings, language = "en", type = "human_request") => {
+  const mode = settings.supportAvailabilityMode || "scheduled";
+  if (mode !== "scheduled") return "";
+  const schedule = normalizeWeeklySchedule(settings, type);
+  const slotOf = (day) => {
+    const entry = schedule.find((item) => item.day === day);
+    if (!entry || entry.mode === "closed") return "";
+    return entry.mode === "all_day" ? "12:00 AM–11:59 PM" : `${clockTime(entry.startTime)}–${clockTime(entry.endTime)}`;
+  };
+  const groups = [];
+  for (const day of WEEK_ORDER) {
+    const slot = slotOf(day);
+    const last = groups[groups.length - 1];
+    if (slot && last && last.slot === slot && WEEK_ORDER.indexOf(last.to) === WEEK_ORDER.indexOf(day) - 1) last.to = day;
+    else if (slot) groups.push({ from: day, to: day, slot });
+  }
+  return groups.map((group) => {
+    const days = group.from === group.to ? dayName(group.from, language) : `${dayName(group.from, language)}–${dayName(group.to, language)}`;
+    return `${days} ${group.slot}`;
+  }).join(", ");
+};
+
 const DEFAULT_SETTINGS = {
   supportAvailabilityMode: "scheduled",
   supportDays: [0, 1, 2, 3, 4, 5, 6],
@@ -165,6 +197,8 @@ const getLegacyServerFallbackNumber = (value = process.env.WHATSAPP_CS_TEAM_NUMB
 
 module.exports = {
   getSupportSettings,
+  formatSupportHours,
+  DEFAULT_SETTINGS,
   getSupportAvailability,
   isSupportTypeAvailable,
   getNextSupportOpening,

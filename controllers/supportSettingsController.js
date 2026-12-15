@@ -9,7 +9,26 @@ const {
   SCHEDULE_TYPES,
   normalizeWhatsappAlertNumbers,
   getLegacyServerFallbackNumber,
+  formatSupportHours,
+  DEFAULT_SETTINGS,
 } = require("../services/supportSettings");
+const { renderMessage } = require("../services/messageTemplates");
+
+// The "team unavailable" message with the support hours, in the customer's language. The default message is replaced
+// by its translated template; a message staff wrote themselves is kept and the hours line is added after it.
+const unavailableMessageWithHours = async (settings, language, restaurantId) => {
+  const message = settings.supportUnavailableMessage;
+  const hours = formatSupportHours(settings, language);
+  if (!hours) return message;
+  try {
+    const isDefault = !String(message || "").trim() || message === DEFAULT_SETTINGS.supportUnavailableMessage;
+    if (isDefault) return (await renderMessage("support_unavailable_hours", language, { HOURS: hours }, { restaurantId })).text;
+    return `${message}\n${(await renderMessage("support_hours_line", language, { HOURS: hours }, { restaurantId })).text}`;
+  } catch (error) {
+    logger.warn(`Support hours could not be added to the unavailable message: ${error.message}`);
+    return message;
+  }
+};
 const { detectHumanRequest } = require("../services/handoffDetection");
 const { loadKeywordLists } = require("../services/keywordService");
 const { getCustomHandoffKeywords } = require("../services/handoffKeywords");
@@ -234,7 +253,8 @@ exports.evaluateHandoff = async (req, res) => {
       matched: Boolean(match),
       humanHandoffAvailable: isSupportTypeAvailable(settings, "human_request"),
       supportAvailability,
-      supportUnavailableMessage: settings.supportUnavailableMessage,
+      supportUnavailableMessage: await unavailableMessageWithHours(settings, ["en", "roman", "ur"].includes(req.body.language) ? req.body.language : "en", restaurantId),
+      supportHours: formatSupportHours(settings, "en"),
       keyword: match?.keyword || "",
       aiHandoffEnabled: settings.aiHandoffEnabled,
       handoffMessage: settings.handoffMessage,

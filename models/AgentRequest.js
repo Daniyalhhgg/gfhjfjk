@@ -13,7 +13,7 @@ const agentRequestSchema = new mongoose.Schema({
   customerPhone: { type: String, required: true, trim: true },
   phoneKey: { type: String, required: true, index: true },
   customerName: { type: String, default: "", trim: true },
-  reason: { type: String, enum: ["human_requested", "bot_handoff"], default: "human_requested" },
+  reason: { type: String, enum: ["human_requested", "bot_handoff", "bot_error"], default: "human_requested" },
   keyword: { type: String, default: "", trim: true },
   priority: { type: String, enum: ["high", "medium"], default: "high" },
   status: { type: String, enum: ["open", "taken", "resolved", "expired"], default: "open", index: true },

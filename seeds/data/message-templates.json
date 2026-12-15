@@ -1204,5 +1204,33 @@
       "roman": "aur",
       "ur": "اور"
     }
+  },
+  {
+    "key": "support_unavailable_hours",
+    "channel": "whatsapp",
+    "duty": "handoff",
+    "description": "The customer asked for a person outside support hours. {{HOURS}} is the weekly support hours.",
+    "placeholders": [
+      "HOURS"
+    ],
+    "texts": {
+      "en": "Our support team is not available right now. Team hours: {{HOURS}} (Pakistan time). I can still help you here.",
+      "roman": "Abhi hamari support team available nahi hai. Team ke auqaat: {{HOURS}} (Pakistan time). Main yahan aapki madad kar sakti hoon.",
+      "ur": "اس وقت ہماری سپورٹ ٹیم دستیاب نہیں ہے۔ ٹیم کے اوقات: {{HOURS}} (پاکستان وقت)۔ میں یہاں آپ کی مدد کر سکتی ہوں۔"
+    }
+  },
+  {
+    "key": "support_hours_line",
+    "channel": "whatsapp",
+    "duty": "handoff",
+    "description": "Added after a staff-written 'team unavailable' message. {{HOURS}} is the weekly support hours.",
+    "placeholders": [
+      "HOURS"
+    ],
+    "texts": {
+      "en": "Team hours: {{HOURS}} (Pakistan time).",
+      "roman": "Team ke auqaat: {{HOURS}} (Pakistan time).",
+      "ur": "ٹیم کے اوقات: {{HOURS}} (پاکستان وقت)۔"
+    }
   }
 ]

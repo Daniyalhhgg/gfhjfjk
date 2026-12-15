@@ -651,7 +651,7 @@
         "operation": "send",
         "phoneNumberId": "={{ $('Read message details').first().json.toNumber }}",
         "recipientPhoneNumber": "={{ (() => { let settings = {}; try { settings = $('Evaluate dynamic handoff rules').first().json; } catch (e) { try { settings = $('Evaluate media-caption handoff rules').first().json; } catch (e2) {} } return settings.humanRequestWhatsappNumber || settings.legacyServerFallbackNumber || ''; })() }}",
-        "textBody": "=*Customer needs a human agent*\nWhatsApp: +{{ $('Read message details').first().json.fromNumber }}\nMessage: {{ $('Read message details').first().json.userMessage }}\n\nOpen the CRM > Human Agent Requests to take over.",
+        "textBody": "={{ (() => { let aiFailed = false; try { aiFailed = $('Report AI failure to CRM').isExecuted; } catch (e) {} const details = $('Read message details').first().json; let name = ''; try { name = (($('Customer sends WhatsApp message').first().json.contacts || [])[0] || {}).profile?.name || ''; } catch (e) {} if (aiFailed) return ['*Bot could not reply - please take over*', '', 'This customer was chatting with the WhatsApp bot, but the AI could not write a reply (the AI usage limit may be full or the AI service may be down). The customer was told that a team member will help, so please reply to them yourself.', '', name ? 'Customer: ' + name : '', 'WhatsApp: +' + details.fromNumber, 'Last message: ' + (details.userMessage || ''), '', 'The request is on CRM > Human Agent Requests as \"Bot could not reply\".'].filter((line, index, list) => line || (index > 0 && list[index - 1])).join('\\n'); return '*Customer needs a human agent*\\nWhatsApp: +' + details.fromNumber + '\\nMessage: ' + (details.userMessage || '') + '\\n\\nOpen the CRM > Human Agent Requests to take over.'; })() }}",
         "additionalFields": {}
       },
       "id": "b0d62fa1-68cc-4a52-af22-1986e44d3710",
@@ -1491,7 +1491,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ { restaurantId: $('Workflow settings').first().json.restaurantId, phone: $('Final customer message').first().json.fromNumber, message: $('Final customer message').first().json.userMessage || '' } }}",
+        "jsonBody": "={{ { restaurantId: $('Workflow settings').first().json.restaurantId, phone: $('Final customer message').first().json.fromNumber, message: $('Final customer message').first().json.userMessage || '', language: ((($('Resolve customer language').first().json || {}).data || {}).language || 'en') } }}",
         "options": {
           "response": {
             "response": {
@@ -3408,6 +3408,44 @@
         448,
         2992
       ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Workflow settings').first().json.crmBaseUrl }}/api/agent-requests/from-whatsapp",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ (() => { const error = $json.error; const detail = typeof error === 'string' ? error : (error && (error.message || error.description)) || (String($json.output || '').trim() ? '' : 'the AI returned an empty answer'); let message = ''; try { message = $('Final customer message').first().json.userMessage || ''; } catch (e) {} let name = ''; try { name = (($('Customer sends WhatsApp message').first().json.contacts || [])[0] || {}).profile?.name || ''; } catch (e) {} return { restaurantId: $('Workflow settings').first().json.restaurantId, phone: $('Read message details').first().json.fromNumber, customerName: name, message: message || $('Read message details').first().json.userMessage || '', reason: 'bot_error', keyword: ('AI could not reply' + (detail ? ': ' + String(detail) : '')).slice(0, 160) }; })() }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "c348ea9a-b1a2-4043-aa26-255eb00d3ab9",
+      "name": "Report AI failure to CRM",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        608,
+        4608
+      ],
+      "notesInFlow": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "UZM13VINjtxTpr2S",
+          "name": "Header Auth account"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "notes": "The AI could not reply (usage limit, service down or empty answer): shows the customer as 'Bot could not reply' on Human Agent Requests, even outside support hours."
     }
   ],
   "pinData": {},
@@ -4082,7 +4120,7 @@
             "index": 0
           },
           {
-            "node": "Create Human Agent Request in CRM",
+            "node": "Report AI failure to CRM",
             "type": "main",
             "index": 0
           }
@@ -4565,7 +4603,18 @@
             "index": 0
           },
           {
-            "node": "Create Human Agent Request in CRM",
+            "node": "Report AI failure to CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report AI failure to CRM": {
+      "main": [
+        [
+          {
+            "node": "Reply: connecting you to a person",
             "type": "main",
             "index": 0
           }

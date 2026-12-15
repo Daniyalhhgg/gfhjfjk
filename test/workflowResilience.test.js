@@ -23,7 +23,7 @@ test("when the AI fails the customer gets a holding message and the team is aske
   const agent = byName["AI Agent (the brain)"];
   assert.equal(agent.onError, "continueErrorOutput");
   const failureBranch = connections["AI Agent (the brain)"].main[1].map((target) => target.node);
-  assert.deepEqual(failureBranch.sort(), ["Create Human Agent Request in CRM", "Write holding reply (AI failed)"]);
+  assert.deepEqual(failureBranch.sort(), ["Report AI failure to CRM", "Write holding reply (AI failed)"]);
   assert.deepEqual(connections["Write holding reply (AI failed)"].main[0].map((target) => target.node), ["Reply: holding message (AI failed)"]);
   assert.match(byName["Write holding reply (AI failed)"].parameters.jsonBody, /holding_reply/);
 });
@@ -37,7 +37,24 @@ test("an empty AI answer gets the holding message and a request for the team, ne
   assert.match(check.parameters.conditions.conditions[0].leftValue, /trim\(\)\.length > 0/);
   const [answered, empty] = connections["AI gave an answer?"].main.map((branch) => branch.map((target) => target.node).sort());
   assert.deepEqual(answered, ["Check AI reply (safety)"]);
-  assert.deepEqual(empty, ["Create Human Agent Request in CRM", "Write holding reply (AI failed)"]);
+  assert.deepEqual(empty, ["Report AI failure to CRM", "Write holding reply (AI failed)"]);
+});
+
+// When the AI cannot reply (usage limit, service down, empty answer) the team must know it was the bot that failed.
+test("an AI failure opens a 'Bot could not reply' request and the staff alert says the bot failed", () => {
+  const report = byName["Report AI failure to CRM"];
+  assert.match(report.parameters.url, /\/api\/agent-requests\/from-whatsapp$/);
+  assert.match(report.parameters.jsonBody, /reason: 'bot_error'/);
+  assert.equal(report.onError, "continueRegularOutput");
+  assert.deepEqual(connections["Report AI failure to CRM"].main[0].map((target) => target.node), ["Reply: connecting you to a person"]);
+  const alert = byName["Alert CS team on WhatsApp"].parameters.textBody;
+  assert.match(alert, /\$\('Report AI failure to CRM'\)\.isExecuted/);
+  assert.match(alert, /Bot could not reply - please take over/);
+  assert.match(alert, /Customer needs a human agent/);
+});
+
+test("the hand-off check sends the customer's language, so the support hours come in that language", () => {
+  assert.match(byName["Evaluate dynamic handoff rules"].parameters.jsonBody, /language: \(\(\(\$\('Resolve customer language'\)/);
 });
 
 // A customer wrote "Mujy menu 1 chahye" during a wedding booking and got the whole wedding menu again instead of the

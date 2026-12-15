@@ -4,6 +4,7 @@ const { sendCaughtError } = require("../middleware/safeErrors");
 const waClient = require("../services/whatsappClient");
 const { getTimezone, getHotel, todayKey } = require("../services/hotelConfig");
 const { statusToRestore, holdsSlot } = require("../services/bookingRestore");
+const { changeLines, recalculatedTotal, customerUpdateMessage } = require("../services/bookingChange");
 const { roomCheckInBookingTime } = require("../services/roomTimes");
 const roomDefaults = require("../config/roomDefaults");
 const axios = require("axios");
@@ -1071,6 +1072,53 @@ exports.restoreBooking = async (req, res) => {
   }
 };
 
+// Sends the customer the update after staff change their booking, and keeps it in the chat history.
+// Returns a warning for staff when the message could not be sent.
+async function sendBookingUpdate(req, booking, changes) {
+  let message = "";
+  let warning = "";
+  try {
+    message = await customerUpdateMessage({
+      booking,
+      changes,
+      detailLines: [...bookingDetailLines(booking), `Total bill: ${moneyPk(booking.totalAmount)}`, `Advance: ${moneyPk(booking.advanceAmount)}`],
+    });
+    await sendWhatsAppText(booking.customerPhone, message);
+  } catch (error) {
+    const reason = error.response?.data?.error?.message || error.message || "unknown error";
+    warning = `The booking was saved, but the update message to the customer could not be sent: ${reason}. Open Chat History to send it manually.`;
+    logger.error(`Booking ${booking._id} update message failed:`, reason);
+  }
+  if (!message) return warning;
+  try {
+    const chat = await Chat.create({
+      restaurantId: booking.restaurantId,
+      customerPhone: booking.customerPhone,
+      customerName: booking.customerName,
+      botReply: message,
+      sender: "admin",
+      direction: "admin_to_customer",
+      source: "booking_update",
+      status: warning ? "failed" : "sent",
+      isBookingRelated: true,
+      bookingId: booking._id,
+      metadata: warning ? { error: warning } : {},
+    });
+    req.app.get("io")?.to("chat-admins").emit("whatsapp-new-message", {
+      phone: String(booking.customerPhone).replace(/\D/g, ""),
+      customerName: booking.customerName,
+      botReply: message,
+      sender: "admin",
+      isBot: false,
+      timestamp: chat.createdAt,
+      chatId: chat._id,
+    });
+  } catch (error) {
+    logger.error(`Booking ${booking._id} update message history save failed:`, error.message);
+  }
+  return warning;
+}
+
 // ======================
 // Update full booking details (CRM edit)
 // ======================
@@ -1117,6 +1165,20 @@ exports.updateBooking = async (req, res) => {
       updateData.numberOfPersons = newGuestCount;
       availabilityData.numberOfPersons = newGuestCount;
     }
+    // A new guest count changes the price. Unless staff typed a different total, the total follows the guests.
+    let priceWarning = "";
+    const personsChanged = updateData.numberOfPersons !== undefined && Number(updateData.numberOfPersons) !== Number(existingBooking.numberOfPersons);
+    const staffSetTotal = updateData.totalAmount !== undefined && Number(updateData.totalAmount) !== Number(existingBooking.totalAmount);
+    const sameService = (updateData.bookingCategory === undefined || updateData.bookingCategory === existingBooking.bookingCategory)
+      && (updateData.package === undefined || updateData.package === existingBooking.package);
+    if (personsChanged && !staffSetTotal && sameService && !isRoomBooking(availabilityData)) {
+      const menu = existingBooking.bookingCategory
+        ? await Menu.findOne({ restaurantId: req.admin.restaurantId, category: existingBooking.bookingCategory }).select("childPolicy price offers").lean()
+        : null;
+      const newTotal = recalculatedTotal({ booking: existingBooking, newPersons: updateData.numberOfPersons, menu });
+      if (newTotal === null) priceWarning = "The guest count changed, but this service has no per-person menu price, so the total was not changed. Check the total and save again.";
+      else updateData.totalAmount = newTotal;
+    }
     const availability = await checkBookingCapacity(availabilityData, req.admin.restaurantId, id);
     if (availability && !availability.available) {
       return res.status(409).json({ success: false, message: availability.reason || "The selected availability is no longer open.", availability });
@@ -1155,7 +1217,16 @@ exports.updateBooking = async (req, res) => {
 
     logger.debug(`✅ Booking fully updated: ${booking._id}`);
 
-    res.json({ success: true, data: booking });
+    // The customer hears about every change that matters to them, with the booking as it is now and its status.
+    const changes = changeLines(existingBooking.toObject(), booking.toObject(), { date: formatPkDate, money: moneyPk });
+    const wantsMessage = req.body.notifyCustomer !== false && booking.status !== "cancelled" && Boolean(booking.customerPhone);
+    const customerWarning = changes.length && wantsMessage ? await sendBookingUpdate(req, booking, changes) : "";
+    res.json({
+      success: true,
+      data: booking,
+      customerNotified: Boolean(changes.length && wantsMessage && !customerWarning),
+      ...(priceWarning || customerWarning ? { warning: [priceWarning, customerWarning].filter(Boolean).join(" ") } : {}),
+    });
   } catch (error) {
     logger.error("❌ Update Booking Error:", error);
     sendCaughtError(req, res, error);
@@ -1882,3 +1953,5 @@ exports.getCustomerBookingContext = async (req, res) => {
 
 // Shared with the agent-request controller (hand-off alerts to the CS team).
 exports.notifyCsTeam = notifyCsTeam;
+exports.bookingDetailLines = bookingDetailLines;
+exports.moneyPk = moneyPk;

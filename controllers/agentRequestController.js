@@ -12,6 +12,8 @@ const { publishDashboardNotification } = require("../services/dashboardNotificat
 const { getSupportSettings, getSupportAvailability, isSupportTypeAvailable } = require("../services/supportSettings");
 const { getCustomHandoffKeywords } = require("../services/handoffKeywords");
 const { loadKeywordLists } = require("../services/keywordService");
+const { findOpenBookingForPhone, statusLabel } = require("../services/bookingChange");
+const { renderMessage } = require("../services/messageTemplates");
 const { sendWhatsAppText } = require("../services/whatsappText");
 
 const MAX_MESSAGES = 8;
@@ -23,7 +25,7 @@ const toClient = (doc) => {
     id: String(item._id),
     phone: item.customerPhone,
     name: item.customerName || "",
-    type: item.reason === "bot_error" ? "error" : item.reason === "bot_handoff" ? "bot" : "human",
+    type: item.reason === "bot_error" ? "error" : item.reason === "booking_change" ? "change" : item.reason === "bot_handoff" ? "bot" : "human",
     keyword: item.keyword || "",
     priority: item.priority,
     status: item.status,
@@ -99,6 +101,7 @@ async function upsertAgentRequest({ io, restaurantId = DEFAULT_RESTAURANT, phone
       pushMessage(existing, "customer", text);
     }
     existing.lastAt = new Date();
+    if (reason === "booking_change" && keyword) existing.keyword = keyword;
     if (name && !existing.customerName) existing.customerName = name;
     if (existing.status === "open") {
       existing.count += 1;
@@ -130,7 +133,7 @@ async function upsertAgentRequest({ io, restaurantId = DEFAULT_RESTAURANT, phone
       restaurantId,
       sourceKey: `handoff:${created._id}`,
       type: "human_agent",
-      title: "Customer needs a human agent",
+      title: reason === "booking_change" ? "Customer wants to change a booking" : "Customer needs a human agent",
       message: `${name ? `${name} · ` : ""}+${digitsOnly(phone)}${text ? `: ${String(text).slice(0, 800)}` : ""}`,
       entityType: "customer",
       entityId: digitsOnly(phone),
@@ -176,6 +179,31 @@ exports.upsertAgentRequest = upsertAgentRequest;
 exports.trackCustomerMessage = trackCustomerMessage;
 
 // ---------------------------------------------------------------- n8n route
+// The booking a change request is about, as lines for the CS alert, and the reply for the customer in their language.
+// A failure here must not stop the request itself, so it gives back what it could find.
+async function bookingChangeDetails(restaurantId, phone, language) {
+  const details = { bookingId: "", bookingLines: [], customerReply: "" };
+  try {
+    const { bookingDetailLines, moneyPk } = require("./bookingController");
+    const booking = await findOpenBookingForPhone(restaurantId, phone);
+    if (booking) {
+      details.bookingId = String(booking._id);
+      details.bookingLines = [
+        ...bookingDetailLines(booking),
+        `Total bill: ${moneyPk(booking.totalAmount)}`,
+        `Advance: ${moneyPk(booking.advanceAmount)}`,
+        `Status: ${statusLabel(booking.status, "en")}`,
+        `Booking ID: ${booking._id}`,
+      ];
+    }
+    const replyLanguage = ["en", "roman", "ur"].includes(language) ? language : (booking && booking.customerLanguage) || "en";
+    details.customerReply = (await renderMessage("booking_change_received", replyLanguage, {}, { restaurantId })).text;
+  } catch (error) {
+    logger.error("Booking change details failed:", error.message);
+  }
+  return details;
+}
+
 exports.createFromWhatsApp = async (req, res) => {
   try {
     const phone = digitsOnly(req.body.phone || req.body.fromNumber);
@@ -186,11 +214,16 @@ exports.createFromWhatsApp = async (req, res) => {
       phone,
       name: String(req.body.customerName || "").trim(),
       text: String(req.body.message || "").trim(),
-      reason: ["human_requested", "bot_error"].includes(req.body.reason) ? req.body.reason : "bot_handoff",
+      reason: ["human_requested", "bot_error", "booking_change"].includes(req.body.reason) ? req.body.reason : "bot_handoff",
       keyword: String(req.body.keyword || "").trim().slice(0, 160),
       priority: "high",
-      ignoreSchedule: req.body.reason === "bot_error",
+      // The bot could not answer, or the customer wants a booking changed: staff must see it even outside support hours.
+      ignoreSchedule: ["bot_error", "booking_change"].includes(req.body.reason),
     });
+    // A change request carries the booking it is about, so the CS alert can show it, and the customer's reply.
+    const bookingChange = req.body.reason === "booking_change"
+      ? await bookingChangeDetails(req.restaurantId, phone, req.body.language)
+      : null;
     // Optional WhatsApp alert for the CS team (used when the bot could not finish something, e.g. saving a booking).
     let csWarning = "";
     if (result?.created && req.body.notifyCs === true) {
@@ -218,6 +251,7 @@ exports.createFromWhatsApp = async (req, res) => {
       success: true,
       data: result?.request ? toClient(result.request) : null,
       ...(result?.unavailable ? { unavailable: true, supportAvailability: result.availability } : {}),
+      ...(bookingChange ? { bookingChange } : {}),
       ...(csWarning ? { warning: csWarning } : {}),
     });
   } catch (error) {

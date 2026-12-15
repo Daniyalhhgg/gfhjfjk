@@ -1247,5 +1247,34 @@
       "roman": "Assalam-o-Alaikum! 👋\n*{{HOTEL_NAME}}* mein khush aamdeed. Main *{{AGENT_NAME}}* hoon, aapki madad ke liye haazir hoon.\n\nAap kya jaanna chahenge? Bas number bhej dein:\n\n1️⃣ Hamari services aur menus\n2️⃣ Booking kaise hoti hai\n3️⃣ Apni booking track karein\n4️⃣ Hamari team se baat karein\n\nYa apna sawal seedha likh dein 😊",
       "ur": "السلام علیکم! 👋\n*{{HOTEL_NAME}}* میں خوش آمدید۔ میں *{{AGENT_NAME}}* ہوں، آپ کی مدد کے لیے حاضر ہوں۔\n\nآپ کیا جاننا چاہیں گے؟ بس نمبر بھیج دیں:\n\n1️⃣ ہماری سروسز اور مینیو\n2️⃣ بکنگ کیسے ہوتی ہے\n3️⃣ اپنی بکنگ ٹریک کریں\n4️⃣ ہماری ٹیم سے بات کریں\n\nیا اپنا سوال سیدھا لکھ دیں 😊"
     }
+  },
+  {
+    "key": "booking_updated_customer",
+    "channel": "whatsapp",
+    "duty": "booking",
+    "description": "Sent to the customer when staff save a change to their booking. {{CHANGES}} lists what changed, {{DETAILS}} is the booking as it is now and {{STATUS}} is its status in the customer's language.",
+    "placeholders": [
+      "NAME",
+      "CHANGES",
+      "DETAILS",
+      "STATUS"
+    ],
+    "texts": {
+      "en": "Hello {{NAME}}! ✅ Your booking has been updated as you asked.\n\n*What changed:*\n{{CHANGES}}\n\n*Your booking now:*\n{{DETAILS}}\n\nBooking status: *{{STATUS}}*\n\nIf anything is not right, just reply here.",
+      "roman": "Assalam-o-Alaikum {{NAME}}! ✅ Aap ki request par aap ki booking update kar di gayi hai.\n\n*Kya badla:*\n{{CHANGES}}\n\n*Ab aap ki booking:*\n{{DETAILS}}\n\nBooking status: *{{STATUS}}*\n\nAgar kuch theek na ho to yahin reply kar dein.",
+      "ur": "السلام علیکم {{NAME}}! ✅ آپ کی درخواست پر آپ کی بکنگ اپڈیٹ کر دی گئی ہے۔\n\n*کیا تبدیل ہوا:*\n{{CHANGES}}\n\n*اب آپ کی بکنگ:*\n{{DETAILS}}\n\nبکنگ اسٹیٹس: *{{STATUS}}*\n\nاگر کچھ درست نہ ہو تو یہیں جواب دے دیں۔"
+    }
+  },
+  {
+    "key": "booking_change_received",
+    "channel": "whatsapp",
+    "duty": "booking",
+    "description": "Sent when a customer asks to change a saved booking. The request goes to the team, who edit the booking.",
+    "placeholders": [],
+    "texts": {
+      "en": "Thank you! 🙏 I have sent your change request to our team. They will update your booking, and you will get the updated details and price here on WhatsApp.",
+      "roman": "Shukriya! 🙏 Aap ki change request hamari team ko bhej di hai. Team aap ki booking update kar degi, aur nayi details aur price aap ko yahin WhatsApp par mil jayegi.",
+      "ur": "شکریہ! 🙏 آپ کی تبدیلی کی درخواست ہماری ٹیم کو بھیج دی گئی ہے۔ ٹیم آپ کی بکنگ اپڈیٹ کر دے گی، اور نئی تفصیلات اور قیمت آپ کو یہیں واٹس ایپ پر مل جائیں گی۔"
+    }
   }
 ]

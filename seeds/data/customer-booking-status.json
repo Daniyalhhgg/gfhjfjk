@@ -1,0 +1,37 @@
+{
+  "pending": {
+    "en": "Pending (not confirmed yet)",
+    "roman": "Pending (abhi confirm nahi hui)",
+    "ur": "زیرِ التوا (ابھی کنفرم نہیں ہوئی)"
+  },
+  "pending_payment_verification": {
+    "en": "Payment received, being verified",
+    "roman": "Payment mil gayi, verify ho rahi hai",
+    "ur": "ادائیگی موصول، تصدیق ہو رہی ہے"
+  },
+  "confirmed": {
+    "en": "Confirmed ✅",
+    "roman": "Confirmed ✅",
+    "ur": "کنفرم ✅"
+  },
+  "checked_in": {
+    "en": "Checked in",
+    "roman": "Checked in",
+    "ur": "چیک اِن ہو چکا"
+  },
+  "completed": {
+    "en": "Completed",
+    "roman": "Mukammal",
+    "ur": "مکمل"
+  },
+  "no_show": {
+    "en": "Marked as not attended",
+    "roman": "Aap tashreef nahi laaye",
+    "ur": "آپ تشریف نہیں لائے"
+  },
+  "cancelled": {
+    "en": "Cancelled",
+    "roman": "Cancel",
+    "ur": "منسوخ"
+  }
+}

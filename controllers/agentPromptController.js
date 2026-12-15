@@ -64,6 +64,13 @@ const WELCOME_MENU_INSTRUCTION = [
   "For the option to talk to the team, reply with ***HUMAN_HANDOFF*** only. For tracking a booking, use the live customer CRM booking context and say each booking's real status; if there is none, say so and offer to make one.",
 ].join(" ");
 
+const BOOKING_CHANGE_INSTRUCTION = [
+  "CHANGES TO A SAVED BOOKING (authoritative):",
+  "When the customer asks to change a booking that is already saved in the live customer CRM booking context (for example a different guest count, date, time, service or special request), do not create a new booking, do not send booking JSON and do not say it is changed: staff change saved bookings.",
+  "Reply with ***BOOKING_CHANGE*** followed by one short line in English for the staff, saying what to change from what to what and which booking, for example: ***BOOKING_CHANGE*** Guests 10 to 8 for the booking on 16 Dec at 5 PM. Write nothing else; the system sends the customer a reply in their language.",
+  "If it is not clear which booking or what should change, ask one short question first. A change before the booking is saved is a change to the quote: handle it as usual.",
+].join(" ");
+
 const buildCustomerAgentIdentityInstruction = (agents) => {
   // The agent who owns the conversation duty is the bot's name. With no owner the bot signs as the hotel, never as an invented name.
   const owner = agentTeam.ownerOf(agents, "conversation");
@@ -116,6 +123,7 @@ const buildLiveAgentPrompt = ({ content, delayMinutes, livePolicy, agents, value
   SERVICE_MEDIA_AND_BOOKING_INSTRUCTION,
   buildCustomerAgentIdentityInstruction(agents),
   WELCOME_MENU_INSTRUCTION,
+  BOOKING_CHANGE_INSTRUCTION,
   ...buildContextBlocks({ agents, brief, blocks }),
 ].join("\n\n");
 

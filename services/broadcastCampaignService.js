@@ -1,4 +1,5 @@
 const axios = require("axios");
+const { CUSTOMER_INBOUND_FILTER } = require("../utils/inboundChat");
 const BroadcastCampaign = require("../models/BroadcastCampaign");
 const BroadcastRecipient = require("../models/BroadcastRecipient");
 const BroadcastSchedule = require("../models/BroadcastSchedule");
@@ -55,7 +56,7 @@ const skipReasons = async (restaurantId, phones) => {
 
 // Customers who wrote to the hotel since `cutoff`: only they can still get free messages.
 const inWindowPhones = async (restaurantId, cutoff) => {
-  const rows = await Chat.find({ restaurantId, sender: "customer", createdAt: { $gte: cutoff } }).select("customerPhone").lean();
+  const rows = await Chat.find({ restaurantId, ...CUSTOMER_INBOUND_FILTER, createdAt: { $gte: cutoff } }).select("customerPhone").lean();
   return new Set(rows.map((row) => normalizeWhatsAppPhone(row.customerPhone)));
 };
 

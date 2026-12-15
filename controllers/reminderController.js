@@ -1,4 +1,5 @@
 const { pickTemplate } = require("../services/whatsappTemplates");
+const { CUSTOMER_INBOUND_FILTER } = require("../utils/inboundChat");
 const mongoose = require("mongoose");
 const logger = require("../utils/logger");
 const { getTimezone } = require("../services/hotelConfig");
@@ -109,7 +110,7 @@ async function createScheduledReminder({ data, restaurantId, source, sourceMessa
     const latestInbound = await Chat.findOne({
       restaurantId,
       customerPhone: fromNumber,
-      $or: [{ sender: "customer" }, { direction: "customer_to_bot" }],
+      ...CUSTOMER_INBOUND_FILTER,
     }).sort({ createdAt: -1 }).select("createdAt").lean();
     if (latestInbound?.createdAt) customerWindowExpiresAt = new Date(new Date(latestInbound.createdAt).getTime() + 24 * 60 * 60 * 1000);
   }

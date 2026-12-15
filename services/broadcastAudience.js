@@ -7,6 +7,7 @@ const WeddingHall = require("../models/WeddingHall");
 const AppError = require("../errors/AppError");
 const { loadCategories } = require("./categoryService");
 const { normalizeWhatsAppPhone } = require("../utils/phoneNumber");
+const { isCustomerInbound } = require("../utils/inboundChat");
 const VENUE_GROUPS = require("../seeds/data/broadcast-venue-groups.json");
 
 // Who a broadcast can reach (steps P7.5 and P7.8): customers whose bookings or messages match a service of the hotel.
@@ -94,7 +95,7 @@ async function loadAudienceData(restaurantId) {
   for (const chat of chats) {
     const customer = getCustomer(chat.customerPhone, chat.customerName);
     if (!customer) continue;
-    if ((chat.sender === "customer" || chat.direction === "customer_to_bot") && chat.createdAt) {
+    if (isCustomerInbound(chat) && chat.createdAt) {
       const message = String(chat.customerMessage || "").trim();
       customer.conversations.push(message);
       const timestamp = new Date(chat.createdAt);

@@ -28,6 +28,18 @@ test("when the AI fails the customer gets a holding message and the team is aske
   assert.match(byName["Write holding reply (AI failed)"].parameters.jsonBody, /holding_reply/);
 });
 
+// An execution failed because the AI answered with nothing and WhatsApp refused the empty message
+// ("text.body is required"). An empty answer must take the same path as an AI failure.
+test("an empty AI answer gets the holding message and a request for the team, never an empty WhatsApp message", () => {
+  assert.deepEqual(connections["AI Agent (the brain)"].main[0].map((target) => target.node), ["AI gave an answer?"]);
+  const check = byName["AI gave an answer?"];
+  assert.match(check.parameters.conditions.conditions[0].leftValue, /\$json\.output/);
+  assert.match(check.parameters.conditions.conditions[0].leftValue, /trim\(\)\.length > 0/);
+  const [answered, empty] = connections["AI gave an answer?"].main.map((branch) => branch.map((target) => target.node).sort());
+  assert.deepEqual(answered, ["Check AI reply (safety)"]);
+  assert.deepEqual(empty, ["Create Human Agent Request in CRM", "Write holding reply (AI failed)"]);
+});
+
 test("every message sent to a customer is retried", () => {
   const sends = workflow.nodes.filter((node) => node.type === "n8n-nodes-base.whatsApp" && node.parameters.operation === "send");
   assert.ok(sends.length >= 15);

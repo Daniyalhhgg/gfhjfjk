@@ -1232,5 +1232,20 @@
       "roman": "Team ke auqaat: {{HOURS}} (Pakistan time).",
       "ur": "ٹیم کے اوقات: {{HOURS}} (پاکستان وقت)۔"
     }
+  },
+  {
+    "key": "welcome_new_conversation",
+    "channel": "whatsapp",
+    "duty": "conversation",
+    "description": "Sent when a customer starts a new conversation. {{AGENT_NAME}} is the agent who owns the conversation duty and {{HOTEL_NAME}} is the hotel name from Hotel Information. The bot treats a number reply as the matching option. Switch it off to stop the welcome.",
+    "placeholders": [
+      "AGENT_NAME",
+      "HOTEL_NAME"
+    ],
+    "texts": {
+      "en": "Assalam-o-Alaikum! 👋\nWelcome to *{{HOTEL_NAME}}*. I am *{{AGENT_NAME}}*, here to help you.\n\nWhat would you like to know? Just reply with a number:\n\n1️⃣ Our services and menus\n2️⃣ How booking works\n3️⃣ Track my booking\n4️⃣ Talk to our team\n\nOr simply type your question 😊",
+      "roman": "Assalam-o-Alaikum! 👋\n*{{HOTEL_NAME}}* mein khush aamdeed. Main *{{AGENT_NAME}}* hoon, aapki madad ke liye haazir hoon.\n\nAap kya jaanna chahenge? Bas number bhej dein:\n\n1️⃣ Hamari services aur menus\n2️⃣ Booking kaise hoti hai\n3️⃣ Apni booking track karein\n4️⃣ Hamari team se baat karein\n\nYa apna sawal seedha likh dein 😊",
+      "ur": "السلام علیکم! 👋\n*{{HOTEL_NAME}}* میں خوش آمدید۔ میں *{{AGENT_NAME}}* ہوں، آپ کی مدد کے لیے حاضر ہوں۔\n\nآپ کیا جاننا چاہیں گے؟ بس نمبر بھیج دیں:\n\n1️⃣ ہماری سروسز اور مینیو\n2️⃣ بکنگ کیسے ہوتی ہے\n3️⃣ اپنی بکنگ ٹریک کریں\n4️⃣ ہماری ٹیم سے بات کریں\n\nیا اپنا سوال سیدھا لکھ دیں 😊"
+    }
   }
 ]

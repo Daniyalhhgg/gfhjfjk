@@ -2,7 +2,8 @@ const mongoose = require("mongoose");
 const logger = require("../utils/logger");
 const { sendCaughtError } = require("../middleware/safeErrors");
 const waClient = require("../services/whatsappClient");
-const { getTimezone, getHotel } = require("../services/hotelConfig");
+const { getTimezone, getHotel, todayKey } = require("../services/hotelConfig");
+const { statusToRestore, holdsSlot } = require("../services/bookingRestore");
 const { roomCheckInBookingTime } = require("../services/roomTimes");
 const roomDefaults = require("../config/roomDefaults");
 const axios = require("axios");
@@ -919,9 +920,12 @@ exports.updateBookingStatus = async (req, res) => {
     if (String(remarks || "").trim()) booking.csRemarks = String(remarks).trim().slice(0, 1000);
     if (status === "cancelled" && previousStatus !== "cancelled") {
       booking.cancellationReason = cancellationReason;
+      booking.statusBeforeCancellation = previousStatus;
+      booking.paymentStatusBeforeCancellation = "";
       booking.cancelledBy = { type: "staff", id: String(req.admin._id), name: req.admin.name || req.admin.email || "" };
     }
     if (status === "cancelled" && ["verifying", "proof_received", "unpaid", "payment_declined"].includes(booking.paymentStatus)) {
+      if (previousStatus !== "cancelled") booking.paymentStatusBeforeCancellation = booking.paymentStatus;
       booking.paymentStatus = "rejected";
       booking.paymentDeclineReason = cancellationReason.slice(0, 500);
     }
@@ -1023,6 +1027,46 @@ exports.confirmBooking = async (req, res) => {
     res.json({ success: true, data: result.booking, ...(result.warning ? { warning: result.warning } : {}) });
   } catch (error) {
     logger.error("confirmBooking error:", error);
+    sendCaughtError(req, res, error);
+  }
+};
+
+// PATCH /bookings/:id/restore - a cancelled booking goes back to the status it had before it was cancelled.
+exports.restoreBooking = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid booking id" });
+    const booking = await Booking.findOne({ _id: req.params.id, restaurantId: req.admin.restaurantId });
+    if (!booking) return res.status(404).json({ success: false, message: "Booking not found" });
+    if (booking.status !== "cancelled") return res.status(409).json({ success: false, message: "Only a cancelled booking can be restored." });
+    const status = statusToRestore(booking);
+    // A booking that is still to come takes its place again, so the slot or room must still be free.
+    const day = booking.bookingDate ? new Date(booking.bookingDate).toISOString().slice(0, 10) : "";
+    if (holdsSlot(status) && day && day >= todayKey(new Date(), getTimezone(booking.restaurantId))) {
+      const availability = await checkBookingCapacity(booking.toObject(), booking.restaurantId);
+      if (availability && !availability.available) {
+        return res.status(409).json({
+          success: false,
+          message: `This booking cannot be restored: ${availability.reason || "its time is no longer free"}. Change its date or time first, then restore it.`,
+          availability,
+        });
+      }
+    }
+    booking.status = status;
+    if (booking.paymentStatusBeforeCancellation) {
+      if (booking.paymentDeclineReason === String(booking.cancellationReason || "").slice(0, 500)) booking.paymentDeclineReason = "";
+      booking.paymentStatus = booking.paymentStatusBeforeCancellation;
+    }
+    booking.statusBeforeCancellation = "";
+    booking.paymentStatusBeforeCancellation = "";
+    booking.cancellationReason = "";
+    booking.cancelledBy = { type: "", id: "", name: "" };
+    await booking.save();
+    const warning = status === "confirmed" ? await scheduleBookingReminder(booking) : "";
+    void notifyDashboard(req, booking, "booking_changed", "Booking restored", `${booking.customerName || "Customer"} · ${booking.package || "Booking"}`);
+    emitBooking(req, "booking_updated", booking);
+    res.json({ success: true, data: booking, ...(warning ? { warning } : {}) });
+  } catch (error) {
+    logger.error("restoreBooking error:", error);
     sendCaughtError(req, res, error);
   }
 };

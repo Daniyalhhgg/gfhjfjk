@@ -7,7 +7,7 @@ const { PLACEHOLDERS, unknownPlaceholders, fillPrompt, loadPromptValues, buildLi
 const { getHotel } = require("../services/hotelConfig");
 const agentTeam = require("../services/agentTeam");
 const { buildBrief } = require("../services/customerBrief");
-const { offersBlock, draftBlock } = require("../services/promptContext");
+const { offersBlock, draftBlock, welcomeBlock } = require("../services/promptContext");
 const defaultPrompt = defaultConfig.prompt;
 const DEFAULT_VERSION = Number(defaultConfig.version) || 1;
 // Prompts stored before version 7 are replaced by a newer built-in prompt as before. From version 7 on, a prompt staff
@@ -56,6 +56,12 @@ const SERVICE_MEDIA_AND_BOOKING_INSTRUCTION = [
   "Interpret child-count answers using the question and conversation context, including Roman Urdu variants such as 'Koi bhi nahi ha bacha' and 'Sab 5 year sy bary hau' when they clearly mean zero children under the configured age. Preserve total guests. Once the count is known, calculate and present the configured total and advance, then ask for confirmation of that priced quote. Never replace an answered child count with 'details are saved' or a promise that the team will contact the customer.",
   "BOOKING STATUS (authoritative):",
   "Create a booking only after the customer confirms the priced quote and all required details are known. After the workflow saves it, describe it as pending while payment or staff verification is still required. Never claim the booking is confirmed until the CRM/workflow reports that status.",
+].join(" ");
+
+const WELCOME_MENU_INSTRUCTION = [
+  "WELCOME MENU REPLIES (authoritative):",
+  "When your last message was the numbered welcome list and the customer answers with only a number, treat it as the option with that number in the list you sent.",
+  "For the option to talk to the team, reply with ***HUMAN_HANDOFF*** only. For tracking a booking, use the live customer CRM booking context and say each booking's real status; if there is none, say so and offer to make one.",
 ].join(" ");
 
 const buildCustomerAgentIdentityInstruction = (agents) => {
@@ -109,6 +115,7 @@ const buildLiveAgentPrompt = ({ content, delayMinutes, livePolicy, agents, value
   SERVICE_DETAILS_INSTRUCTION,
   SERVICE_MEDIA_AND_BOOKING_INSTRUCTION,
   buildCustomerAgentIdentityInstruction(agents),
+  WELCOME_MENU_INSTRUCTION,
   ...buildContextBlocks({ agents, brief, blocks }),
 ].join("\n\n");
 
@@ -267,12 +274,13 @@ exports.getPublicAgentPrompt = async (req, res) => {
     const safely = async (what, work) => {
       try { return await work(); } catch (error) { logger.warn(`${what} unavailable for the prompt:`, error.message); return null; }
     };
-    const [brief, offers, draft] = await Promise.all([
+    const [brief, offers, draft, welcome] = await Promise.all([
       req.query.phone ? safely("Customer brief", () => buildBrief(restaurantId, req.query.phone)) : null,
       safely("Offers", () => offersBlock(restaurantId)),
       req.query.phone ? safely("Booking draft", () => draftBlock(restaurantId, req.query.phone)) : null,
+      req.query.phone ? safely("Welcome", () => welcomeBlock(restaurantId, req.query.phone, { agentName: values.AGENT_NAME, hotelName: values.HOTEL_NAME })) : null,
     ]);
-    const blocks = [offers, draft].filter(Boolean);
+    const blocks = [offers, draft, welcome].filter(Boolean);
     res.json({
       success: true,
       data: {

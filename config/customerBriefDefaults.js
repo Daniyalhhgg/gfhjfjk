@@ -8,4 +8,6 @@ module.exports = Object.freeze({
   requests: 10,
   notes: 20,
   phoneTailDigits: 10,
+  // A message after this many quiet hours starts a new conversation, and the bot welcomes the customer again.
+  newConversationAfterHours: 12,
 });

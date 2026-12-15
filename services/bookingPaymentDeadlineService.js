@@ -44,6 +44,7 @@ async function cancelStandardBooking(io, booking) {
     {
       $set: {
         status: "cancelled",
+        statusBeforeCancellation: "pending",
         paymentDeadlineHandledAt: now,
         csRemarks: "Automatically cancelled because the configured payment deadline passed.",
         cancelledBy: { type: "system", id: "", name: "Payment deadline" },

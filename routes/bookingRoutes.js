@@ -9,6 +9,7 @@ const {
   updateBookingStatus,
   updateBooking,
   confirmBooking,
+  restoreBooking,
   capturePaymentScreenshot,
   confirmPaymentProof,
   declineAdvancePayment,
@@ -36,6 +37,7 @@ router.post("/:id/payment-screenshot", botOrAdminAuth, capturePaymentScreenshot)
 // ======================
 router.patch("/:id/status", auth, updateBookingStatus); // Quick status update (confirm/cancel buttons)
 router.patch("/:id/confirm", auth, confirmBooking);
+router.patch("/:id/restore", auth, restoreBooking);
 router.patch("/:id/verify-payment", auth, verifyPayment);
 router.patch("/:id/check-in", auth, checkInBooking);
 router.post("/:id/follow-up-message", auth, sendTodayBookingFollowUp);

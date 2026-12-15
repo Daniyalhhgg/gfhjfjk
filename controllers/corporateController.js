@@ -12,6 +12,7 @@ const { scheduleJob } = require("../services/reminderQueue");
 const { publishDashboardNotification } = require("../services/dashboardNotificationService");
 const { getBookingPaymentPolicyForCategory, fallbackAdvancePercent, calculateAdvanceAmount, setPaymentDeadline, deadlinePolicySnapshot } = require("../services/bookingPaymentPolicy");
 const { sendEventBookingCancellation } = require("../services/eventBookingCancellation");
+const { stageToRestore, holdsVenue, CLOSED_EVENT_STAGE } = require("../services/bookingRestore");
 const { validateReason } = require("../services/cancellationReasons");
 
 const { DEFAULT_RESTAURANT_ID: RESTAURANT_ID } = require("../config/tenant");
@@ -444,6 +445,29 @@ exports.cancelBooking = async (req, res) => {
     });
   } catch (error) {
     logger.error("cancelCorporateBooking error:", error);
+    sendCaughtError(req, res, error);
+  }
+};
+
+// PATCH /bookings/:id/restore - a cancelled corporate booking goes back to the stage it was at before it was cancelled.
+exports.restoreBooking = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid corporate booking id." });
+    const booking = await WeddingBooking.findOne({ _id: req.params.id, restaurantId: req.admin.restaurantId, bookingType: "corporate" });
+    if (!booking) return res.status(404).json({ success: false, message: "Corporate booking not found." });
+    if (booking.stage !== CLOSED_EVENT_STAGE) return res.status(409).json({ success: false, message: "Only a cancelled corporate booking can be restored." });
+    const previousStage = stageToRestore(booking);
+    if (holdsVenue(previousStage)) {
+      try { await reserveVenue(booking, req.admin); } catch (error) {
+        return res.status(409).json({ success: false, message: `This booking cannot be restored: ${error.message}` });
+      }
+    }
+    stage(booking, previousStage, req.admin, "Restored after cancellation.");
+    booking.cancellationReason = "";
+    await booking.save();
+    res.json({ success: true, data: await populated(WeddingBooking.findById(booking._id)) });
+  } catch (error) {
+    logger.error("restore corporate booking error:", error);
     sendCaughtError(req, res, error);
   }
 };

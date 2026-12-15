@@ -22,6 +22,7 @@ const weddingCategory = async (restaurantId) => (await serviceForTemplate("weddi
 const { resolvePaymentAccount } = require("../services/paymentAccountService");
 const { getBookingPaymentPolicyForCategory, fallbackAdvancePercent, calculateAdvanceAmount, setPaymentDeadline, deadlinePolicySnapshot } = require("../services/bookingPaymentPolicy");
 const { sendEventBookingCancellation } = require("../services/eventBookingCancellation");
+const { stageToRestore, holdsVenue, CLOSED_EVENT_STAGE } = require("../services/bookingRestore");
 const { validateReason } = require("../services/cancellationReasons");
 const { detectLanguageNow } = require("../services/languageService");
 
@@ -894,6 +895,29 @@ exports.cancelBooking = async (req, res) => {
     });
   } catch (error) {
     logger.error("cancelWeddingBooking error:", error);
+    sendCaughtError(req, res, error);
+  }
+};
+
+// PATCH /bookings/:id/restore - a cancelled wedding booking goes back to the stage it was at before it was cancelled.
+exports.restoreBooking = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid wedding booking id." });
+    const booking = await WeddingBooking.findOne({ _id: req.params.id, restaurantId: req.admin.restaurantId, bookingType: "wedding" });
+    if (!booking) return res.status(404).json({ success: false, message: "Wedding booking not found." });
+    if (booking.stage !== CLOSED_EVENT_STAGE) return res.status(409).json({ success: false, message: "Only a cancelled wedding booking can be restored." });
+    const previousStage = stageToRestore(booking);
+    if (holdsVenue(previousStage)) {
+      try { await reserveHall(booking, req.admin); } catch (error) {
+        return res.status(409).json({ success: false, message: `This booking cannot be restored: ${error.message}` });
+      }
+    }
+    await changeStage(booking, previousStage, req.admin, "Restored after cancellation.");
+    booking.cancellationReason = "";
+    await booking.save();
+    res.json({ success: true, data: await populatedBooking(WeddingBooking.findById(booking._id)) });
+  } catch (error) {
+    logger.error("restore wedding booking error:", error);
     sendCaughtError(req, res, error);
   }
 };

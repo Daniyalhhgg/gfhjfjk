@@ -207,6 +207,9 @@ const bookingSchema = new mongoose.Schema(
       name: { type: String, default: "", trim: true },
     },
     cancellationReason: { type: String, default: "", trim: true, maxlength: 500 },
+    // Where the booking was before it was cancelled, so staff can restore it there.
+    statusBeforeCancellation: { type: String, default: "", trim: true },
+    paymentStatusBeforeCancellation: { type: String, default: "", trim: true },
     statusChangedAt: { type: Date, default: null },
     offerApplied: { type: String, default: "", trim: true },
     // The offer the booking used and what it was at that moment (step P3.8).

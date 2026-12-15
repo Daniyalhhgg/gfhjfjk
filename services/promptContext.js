@@ -1,8 +1,11 @@
 const Menu = require("../models/Menu");
+const Chat = require("../models/Chat");
 const BookingDraft = require("../models/BookingDraft");
 const offers = require("./offers");
 const { getTimezone } = require("./hotelConfig");
 const { normalizePhone } = require("./languageService");
+const { renderMessage } = require("./messageTemplates");
+const briefDefaults = require("../config/customerBriefDefaults");
 
 // Extra context blocks the CRM adds to the prompt (step P4.13). Only facts the workflow does not already send go here,
 // so the AI never sees the same thing twice: the workflow sends the menu, availability, closures and the booking history.
@@ -67,4 +70,41 @@ const draftBlock = async (restaurantId, phone, { load } = {}) => {
   ].join("\n");
 };
 
-module.exports = { offersBlock, draftBlock, clearPromptContextCache, offerLine };
+const WELCOME_TEMPLATE = "welcome_new_conversation";
+const WELCOME_LANGUAGES = Object.freeze([["en", "English"], ["roman", "Roman Urdu"], ["ur", "Urdu"]]);
+// Numbers are stored with and without "+" and spaces, so match on the last digits with any separators between them.
+const phoneTail = (digits) => new RegExp(`${digits.slice(-briefDefaults.phoneTailDigits).split("").join("\\D*")}\\D*$`);
+
+// The welcome for a customer who starts a new conversation: there is no chat with them in the last quiet hours.
+// The text is the "welcome_new_conversation" template, so staff can change it or switch it off.
+const welcomeBlock = async (restaurantId, phone, { agentName = "", hotelName = "", now = new Date(), lastChat, render = renderMessage } = {}) => {
+  const key = normalizePhone(phone);
+  if (key.length < 7) return "";
+  const last = lastChat
+    ? await lastChat()
+    : await Chat.findOne({ restaurantId, customerPhone: { $regex: phoneTail(key) } }).sort({ createdAt: -1 }).select("createdAt").lean();
+  const quietHours = briefDefaults.newConversationAfterHours;
+  if (last && now.getTime() - new Date(last.createdAt).getTime() < quietHours * 60 * 60 * 1000) return "";
+  const versions = [];
+  for (const [language, label] of WELCOME_LANGUAGES) {
+    let rendered;
+    try {
+      rendered = await render(WELCOME_TEMPLATE, language, { AGENT_NAME: agentName, HOTEL_NAME: hotelName }, { restaurantId });
+    } catch (error) {
+      if (error && error.code === "TEMPLATE_MISSING") return "";
+      throw error;
+    }
+    if (rendered.language === language) versions.push(`${label}:\n${rendered.text}`);
+  }
+  if (!versions.length) return "";
+  return [
+    "<new_conversation>",
+    `This customer is starting a new conversation: there is no chat with them in the last ${quietHours} hours. For this one reply, this block overrides the rule never to greet or introduce yourself again.`,
+    "Start your reply with the welcome below in the customer's language and script. Use the matching version as it is written, with its line breaks, emojis and numbered list. If a name in it is blank, leave that part out.",
+    "If the customer only greeted you, send only the welcome. If they already asked something, send the welcome first and then answer them in the same reply. When your reply must be booking JSON only, leave the welcome out.",
+    ...versions,
+    "</new_conversation>",
+  ].join("\n");
+};
+
+module.exports = { offersBlock, draftBlock, welcomeBlock, clearPromptContextCache, offerLine };

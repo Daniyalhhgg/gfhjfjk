@@ -119,3 +119,37 @@ test("a cancelled wedding booking goes back to the stage it was at", async () =>
   assert.equal(booking.stage, "proposal");
   assert.equal(booking.stageHistory.at(-1).note, "Restored after cancellation.");
 });
+
+test("a booking cancelled before restore existed gets its payment back from its own data", async () => {
+  const withProof = pastBooking({ status: "cancelled", paymentStatus: "rejected", cancellationReason: "Duplicate booking", paymentDeclineReason: "Duplicate booking", paymentScreenshotUrl: "https://example.com/proof.jpg", advancePercent: 20 });
+  Booking.findOne = async () => withProof;
+  await bookingController.restoreBooking(staffRequest(), fakeResponse());
+  assert.equal(withProof.status, "pending_payment_verification");
+  assert.equal(withProof.paymentStatus, "proof_received");
+  assert.equal(withProof.paymentDeclineReason, "");
+
+  const noProof = pastBooking({ status: "cancelled", paymentStatus: "rejected", cancellationReason: "Duplicate booking", paymentDeclineReason: "Duplicate booking", advancePercent: 20 });
+  Booking.findOne = async () => noProof;
+  await bookingController.restoreBooking(staffRequest(), fakeResponse());
+  assert.equal(noProof.status, "pending");
+  assert.equal(noProof.paymentStatus, "unpaid");
+
+  // A payment staff rejected for another reason stays rejected.
+  const rejectedByStaff = pastBooking({ status: "cancelled", paymentStatus: "rejected", cancellationReason: "Duplicate booking", paymentDeclineReason: "Wrong amount", advancePercent: 20 });
+  Booking.findOne = async () => rejectedByStaff;
+  await bookingController.restoreBooking(staffRequest(), fakeResponse());
+  assert.equal(rejectedByStaff.paymentStatus, "rejected");
+});
+
+test("a confirmed booking that was cancelled comes back confirmed", async () => {
+  const booking = pastBooking({ status: "confirmed", paymentStatus: "advance_received" });
+  Booking.findOne = async () => booking;
+  await bookingController.updateBookingStatus(staffRequest({ status: "cancelled", remarks: "Customer changed plans" }), fakeResponse());
+  assert.equal(booking.status, "cancelled");
+  assert.equal(booking.paymentStatus, "advance_received");
+  const res = fakeResponse();
+  await bookingController.restoreBooking(staffRequest(), res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(booking.status, "confirmed");
+  assert.equal(booking.paymentStatus, "advance_received");
+});

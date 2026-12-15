@@ -3,7 +3,7 @@ const logger = require("../utils/logger");
 const { sendCaughtError } = require("../middleware/safeErrors");
 const waClient = require("../services/whatsappClient");
 const { getTimezone, getHotel, todayKey } = require("../services/hotelConfig");
-const { statusToRestore, holdsSlot } = require("../services/bookingRestore");
+const { statusToRestore, legacyPaymentRestore, holdsSlot } = require("../services/bookingRestore");
 const { changeLines, recalculatedTotal, customerUpdateMessage } = require("../services/bookingChange");
 const { roomCheckInBookingTime } = require("../services/roomTimes");
 const roomDefaults = require("../config/roomDefaults");
@@ -1039,7 +1039,8 @@ exports.restoreBooking = async (req, res) => {
     const booking = await Booking.findOne({ _id: req.params.id, restaurantId: req.admin.restaurantId });
     if (!booking) return res.status(404).json({ success: false, message: "Booking not found" });
     if (booking.status !== "cancelled") return res.status(409).json({ success: false, message: "Only a cancelled booking can be restored." });
-    const status = statusToRestore(booking);
+    const legacy = legacyPaymentRestore(booking);
+    const status = legacy ? legacy.status : statusToRestore(booking);
     // A booking that is still to come takes its place again, so the slot or room must still be free.
     const day = booking.bookingDate ? new Date(booking.bookingDate).toISOString().slice(0, 10) : "";
     if (holdsSlot(status) && day && day >= todayKey(new Date(), getTimezone(booking.restaurantId))) {
@@ -1053,7 +1054,10 @@ exports.restoreBooking = async (req, res) => {
       }
     }
     booking.status = status;
-    if (booking.paymentStatusBeforeCancellation) {
+    if (legacy) {
+      booking.paymentStatus = legacy.paymentStatus;
+      booking.paymentDeclineReason = "";
+    } else if (booking.paymentStatusBeforeCancellation) {
       if (booking.paymentDeclineReason === String(booking.cancellationReason || "").slice(0, 500)) booking.paymentDeclineReason = "";
       booking.paymentStatus = booking.paymentStatusBeforeCancellation;
     }

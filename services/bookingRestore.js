@@ -31,7 +31,19 @@ const stageToRestore = (booking) => {
   return DEFAULT_EVENT_STAGE;
 };
 
+// A booking cancelled before restore existed did not keep its status or payment status. When the cancellation itself
+// marked the payment rejected (the decline reason is the cancellation reason), the booking's own data says where it was:
+// a payment screenshot on file means the proof waits for staff to verify it; otherwise the advance is still unpaid.
+const legacyPaymentRestore = (booking) => {
+  if (!booking || booking.statusBeforeCancellation || booking.paymentStatusBeforeCancellation) return null;
+  const reason = String(booking.cancellationReason || "").slice(0, 500);
+  if (booking.paymentStatus !== "rejected" || !reason || booking.paymentDeclineReason !== reason) return null;
+  if (Number(booking.advancePercent) === 0) return { status: "pending", paymentStatus: "not_required" };
+  if (booking.paymentScreenshotUrl) return { status: "pending_payment_verification", paymentStatus: "proof_received" };
+  return { status: "pending", paymentStatus: "unpaid" };
+};
+
 const holdsSlot = (status) => SLOT_HOLDING_STATUSES.includes(status);
 const holdsVenue = (stage) => VENUE_HOLDING_STAGES.includes(stage);
 
-module.exports = { statusToRestore, stageToRestore, holdsSlot, holdsVenue, CLOSED_EVENT_STAGE, RESTORABLE_STATUSES };
+module.exports = { statusToRestore, legacyPaymentRestore, stageToRestore, holdsSlot, holdsVenue, CLOSED_EVENT_STAGE, RESTORABLE_STATUSES };

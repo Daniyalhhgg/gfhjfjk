@@ -1154,6 +1154,8 @@ exports.updateBooking = async (req, res) => {
         updateData[field] = req.body[field];
       }
     });
+    // An empty form field means "none": an empty room id or check-out date cannot be stored as one.
+    for (const field of ["roomTypeId", "checkOutDate"]) if (updateData[field] === "") updateData[field] = null;
     logger.debug(`\n✏️ updateBooking:`);
     logger.debug(`   ID: ${id}`);
     logger.debug(`   Fields:`, updateData);

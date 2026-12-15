@@ -183,3 +183,21 @@ test("the workflow knows its own child-count question in English, Roman Urdu and
   assert.equal(asksForChildCount("133 مہمانوں میں سے کتنے بچے عمر 5 سال سے کم ہیں؟"), true);
   assert.equal(asksForChildCount("How many guests?"), false);
 });
+
+test("an edit form with an empty room id and check-out date saves (Mongoose cannot store an empty string as an id)", async () => {
+  const existing = savedBooking();
+  let update = null;
+  Booking.findOne = async () => existing;
+  Booking.findOneAndUpdate = async (filter, changes) => {
+    // Cast the way Mongoose does for the real update, so an empty id fails here as it does on the server.
+    for (const field of ["roomTypeId", "checkOutDate"]) Booking.schema.path(field).castForQuery(null, changes[field]);
+    update = changes;
+    return savedBooking(changes);
+  };
+  assert.throws(() => Booking.schema.path("roomTypeId").castForQuery(null, ""), /Cast to ObjectId failed/);
+  const res = fakeResponse();
+  await bookingController.updateBooking({ params: { id: ID }, body: { roomTypeId: "", checkOutDate: "", customerName: "Usman", notifyCustomer: false }, admin: { _id: "admin1", restaurantId: HOTEL }, app: { get: () => null } }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(update.roomTypeId, null);
+  assert.equal(update.checkOutDate, null);
+});

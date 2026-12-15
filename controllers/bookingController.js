@@ -1828,7 +1828,9 @@ exports.declineAdvancePayment = async (req, res) => {
     const recentPaymentRequest = lastBotMessage
       && Date.now() - new Date(lastBotMessage.createdAt).getTime() <= 7 * 24 * 60 * 60 * 1000
       && matchedWords(lastBotMessage.botReply, wordsOf(declineLists, "payment_words")).length > 0;
-    const declined = explicitPaymentDecline || (generalRefusal && recentPaymentRequest);
+    // "No, I have not paid yet" answers the bot's question about the payment; it does not refuse the advance.
+    const notPaidYet = matchedWords(message, wordsOf(declineLists, "not_paid_yet")).length > 0;
+    const declined = explicitPaymentDecline || (generalRefusal && recentPaymentRequest && !notPaidYet);
     if (!declined) return res.json({ success: true, data: { active: false, replyText: "" } });
     const booking = pendingBooking;
     if (!booking) return res.json({ success: true, data: { active: false, replyText: "" } });

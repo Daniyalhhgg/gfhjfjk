@@ -155,3 +155,31 @@ test("the workflow sends a change request the hand-off way, with the CRM's reply
   const { buildLiveAgentPrompt } = require("../controllers/agentPromptController");
   assert.match(buildLiveAgentPrompt({ content: "", delayMinutes: 1440, livePolicy: "", agents: [] }), /CHANGES TO A SAVED BOOKING[\s\S]*\*\*\*BOOKING_CHANGE\*\*\*/);
 });
+
+// ---------- "no, not paid yet" is not a refusal ----------
+const KeywordList = require("../models/KeywordList");
+test("'Nahi abhi kuch ni kiya' after 'have you paid?' does not mark the advance as refused", async () => {
+  KeywordList.find = () => ({ lean: async () => [] });
+  Setting.findOne = () => ({ select: () => ({ lean: async () => ({ hotel: { defaultLanguage: "en" }, bookingPaymentPolicy: { advancePercent: 20 } }) }) });
+  let saved = false;
+  const booking = { _id: ID, customerPhone: "923001234567", status: "pending", paymentStatus: "unpaid", advancePercent: 20, save: async () => { saved = true; } };
+  Booking.find = () => ({ sort: () => ({ limit: async () => [booking] }) });
+  Chat.findOne = () => ({ sort: () => ({ select: () => ({ lean: async () => ({ botReply: "Kya aapne payment kar di hai ya abhi karenge?", createdAt: new Date() }) }) }) });
+  const res = fakeResponse();
+  await bookingController.declineAdvancePayment({ restaurantId: HOTEL, body: { customerPhone: "923001234567", message: "Nahi abhi Kuch ni kiya" }, app: { get: () => null } }, res);
+  assert.equal(res.body.data.active, false);
+  assert.equal(saved, false);
+  assert.equal(booking.paymentStatus, "unpaid");
+});
+
+test("the workflow knows its own child-count question in English, Roman Urdu and Urdu, so a bare '0' answers it", () => {
+  const workflow = require("../n8n-workflows/Hotel d'GATES - WhatsApp AI Booking Bot.json");
+  const code = workflow.nodes.find((node) => node.name === "Check AI reply (safety)").parameters.jsCode;
+  const start = code.indexOf("const asksForChildCount = ");
+  const body = code.slice(start + "const asksForChildCount = ".length, code.indexOf("const asksForGuardian")).trim().replace(/;$/, "");
+  const asksForChildCount = new Function(`return ${body}`)();
+  assert.equal(asksForChildCount("Before I confirm, how many of the 133 guests are younger than 5?"), true);
+  assert.equal(asksForChildCount("Aapke 133 guests mein se kitne bachay 5 saal se chhotay hain?"), true);
+  assert.equal(asksForChildCount("133 مہمانوں میں سے کتنے بچے عمر 5 سال سے کم ہیں؟"), true);
+  assert.equal(asksForChildCount("How many guests?"), false);
+});

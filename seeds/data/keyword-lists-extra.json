@@ -359,5 +359,38 @@
         "رقم"
       ]
     }
+  },
+  {
+    "key": "not_paid_yet",
+    "purpose": "Words that mean the customer has not paid yet. After the bot asks whether they have paid, these are an answer, not a refusal to pay.",
+    "words": {
+      "en": [
+        "not yet",
+        "haven't paid",
+        "have not paid",
+        "didn't pay",
+        "did not pay",
+        "not paid yet",
+        "haven't done",
+        "not done yet"
+      ],
+      "roman": [
+        "nahi kiya",
+        "nahin kiya",
+        "ni kiya",
+        "nhi kiya",
+        "nahi ki",
+        "ni ki",
+        "nhi ki",
+        "abhi tak nahi",
+        "abhi nahi kiya",
+        "abhi ni kiya"
+      ],
+      "ur": [
+        "نہیں کیا",
+        "نہیں کی",
+        "ابھی تک نہیں"
+      ]
+    }
   }
 ]

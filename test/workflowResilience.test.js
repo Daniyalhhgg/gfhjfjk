@@ -40,6 +40,18 @@ test("an empty AI answer gets the holding message and a request for the team, ne
   assert.deepEqual(empty, ["Create Human Agent Request in CRM", "Write holding reply (AI failed)"]);
 });
 
+// A customer wrote "Mujy menu 1 chahye" during a wedding booking and got the whole wedding menu again instead of the
+// quote: choosing a numbered menu or package is a booking answer, not a request to see the menu.
+test("choosing a numbered menu or package continues the booking instead of resending the menu", () => {
+  const rule = byName["Route the AI answer"].parameters.rules.values[2].conditions.conditions[0].leftValue;
+  const pattern = rule.match(/const picksAPackage = (\/.*?\/i)\.test\(user\) && !(\/.*?\/i)\.test\(user\);/);
+  assert.ok(pattern, "the details rule knows when a package is chosen");
+  const picks = (text) => eval(pattern[1]).test(text) && !eval(pattern[2]).test(text);
+  for (const text of ["Mujy menu 1 chahye", "Ok menu 1 thik ha", "package 2", "Menu no. 3 final"]) assert.equal(picks(text), true, text);
+  for (const text of ["menu 1 ki details bhejo", "menu dikhao", "show me menu 2 pictures", "wedding menu"]) assert.equal(picks(text), false, text);
+  assert.match(rule, /asksForDetails && hasService && !picksAPackage/);
+});
+
 test("every message sent to a customer is retried", () => {
   const sends = workflow.nodes.filter((node) => node.type === "n8n-nodes-base.whatsApp" && node.parameters.operation === "send");
   assert.ok(sends.length >= 15);
